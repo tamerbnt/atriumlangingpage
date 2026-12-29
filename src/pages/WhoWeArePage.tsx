@@ -81,32 +81,35 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
     setHeroTypedCount(0);
     let current = 0;
     let scrollTimer: number | null = null;
-    let typeInterval: number | null = null;
-    const stepMs = isRtl ? 220 : 62;
+    let stepTimer: number | null = null;
+    const baseStepMs = isRtl ? 210 : 58;
 
-    const startDelay = window.setTimeout(() => {
-      typeInterval = window.setInterval(() => {
-        current += 1;
-        setHeroTypedCount(current);
-        if (current >= heroTokens.total) {
-          if (typeInterval !== null) window.clearInterval(typeInterval);
-          scrollTimer = window.setTimeout(() => {
-            if (hasAutoScrolledRef.current || window.scrollY > 90) return;
-            const nextSection = document.getElementById('story-reel');
-            if (nextSection) {
-              hasAutoScrolledRef.current = true;
-              scrollToElement(nextSection, { offset: 0 });
-            }
-          }, 760);
-        }
-      }, stepMs);
-    }, 360);
+    const tick = () => {
+      current += 1;
+      setHeroTypedCount(current);
+      if (current >= heroTokens.total) {
+        scrollTimer = window.setTimeout(() => {
+          if (hasAutoScrolledRef.current || window.scrollY > 90) return;
+          const nextSection = document.getElementById('story-reel');
+          if (nextSection) {
+            hasAutoScrolledRef.current = true;
+            scrollToElement(nextSection, { offset: 0 });
+          }
+        }, 820);
+        return;
+      }
+      // Natural cinema breath between "Nous sommes" and "Atrium"
+      const delay = current === heroTokens.a.length ? 300 : baseStepMs;
+      stepTimer = window.setTimeout(tick, delay);
+    };
+
+    const startDelay = window.setTimeout(tick, 340);
 
     return () => {
       window.removeEventListener('wheel', cancelAutoScroll);
       window.removeEventListener('touchstart', cancelAutoScroll);
       window.clearTimeout(startDelay);
-      if (typeInterval !== null) window.clearInterval(typeInterval);
+      if (stepTimer !== null) window.clearTimeout(stepTimer);
       if (scrollTimer !== null) window.clearTimeout(scrollTimer);
     };
   }, [heroTokens.total, isRtl, prefersReduced]);
@@ -260,11 +263,11 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
                     {t(col.title, lang)}
                   </h3>
 
-                  <ul className="space-y-3.5">
+                  <ul className="space-y-3">
                     {col.items.map((item, idx) => (
                       <li
                         key={idx}
-                        className="text-[15px] font-normal leading-[1.45] text-[#0D0D0D]/80 transition-[padding,color] duration-200 hover:ps-1.5 hover:text-[#0D0D0D]"
+                        className="text-[15px] font-normal leading-[1.42] text-[#0D0D0D]/80 transition-[padding,color] duration-200 hover:ps-1.5 hover:text-[#B8471E]"
                       >
                         {t(item, lang)}
                       </li>

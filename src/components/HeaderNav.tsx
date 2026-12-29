@@ -118,9 +118,25 @@ export const HeaderNav = memo(function HeaderNav({
   const isRtl = lang === 'ar';
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const dropdownOpen = activeDropdown !== null;
-  const isDarkHeroTop = currentPage === 'method' || currentPage === 'services' || currentPage === 'about';
+  const defaultDarkTop = currentPage === 'method' || currentPage === 'services' || currentPage === 'about';
+  const [zoneTone, setZoneTone] = useState<'dark' | 'light'>('dark');
+  const isDarkHeroTop = currentPage === 'about' ? zoneTone === 'dark' : defaultDarkTop;
 
   useEffect(() => {
+    const syncTone = () => {
+      if (currentPage !== 'about') return;
+      const sampleY = 44;
+      const zones = document.querySelectorAll<HTMLElement>('[data-zone-tone]');
+      let matched: 'dark' | 'light' = 'dark';
+      zones.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= sampleY && rect.bottom > sampleY) {
+          matched = el.dataset.zoneTone === 'light' ? 'light' : 'dark';
+        }
+      });
+      setZoneTone((prev) => (prev === matched ? prev : matched));
+    };
+
     const sync = (y: number, dir: 1 | -1) => {
       if (y < 90) {
         setScrolledHeaderMode((prev) => (prev === 'top' ? prev : 'top'));
@@ -129,6 +145,7 @@ export const HeaderNav = memo(function HeaderNav({
       } else if (y > 200 && dir === 1) {
         setScrolledHeaderMode((prev) => (prev === 'hidden' ? prev : 'hidden'));
       }
+      syncTone();
     };
     const unsub = subscribeScrollVelocity((t) => sync(t.y, t.direction));
     sync(window.scrollY || 0, 1);

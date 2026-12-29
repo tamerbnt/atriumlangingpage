@@ -22,12 +22,17 @@ export type FilmRevealMode = 'slit' | 'iris' | 'curtain' | 'wide';
 export interface AboutFilmFrame {
   id: string;
   statement: LocalizedText;
+  /**
+   * Optional Method-page Left · Center · Right midline micro-type triplet.
+   * When omitted (long emotional confessions), renders as a refined centered
+   * cinema whisper subtitle along the horizontal midline.
+   */
+  midlineParts?: Record<'en' | 'fr' | 'ar', [string, string, string]>;
   image: string;
   imageAlt: LocalizedText;
   objectPosition: string;
   reveal: FilmRevealMode;
   driftDir: 1 | -1;
-  isLong?: boolean;
 }
 
 export interface CapabilityColumn {
@@ -43,6 +48,11 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
       en: 'Business deserves better than guesswork and recycled templates.',
       fr: 'Une entreprise mérite mieux que l’improvisation et les modèles recyclés.',
       ar: 'الأعمال تستحق ما هو أصدق من التخمين والقوالب المكرّرة.',
+    },
+    midlineParts: {
+      en: ['Business deserves better', 'than guesswork', 'and recycled templates.'],
+      fr: ['Une entreprise mérite mieux', 'que l’improvisation', 'et les modèles recyclés.'],
+      ar: ['الأعمال تستحق', 'ما هو أصدق من التخمين', 'والقوالب المكرّرة.'],
     },
     image: ABOUT_MEDIA.filmM1,
     imageAlt: {
@@ -70,7 +80,6 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
     objectPosition: '50% 48%',
     reveal: 'iris',
     driftDir: -1,
-    isLong: true,
   },
   {
     id: 'manifesto-3',
@@ -78,6 +87,11 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
       en: 'When everyone runs the same way, building it properly is the greatest opportunity.',
       fr: 'Quand tout le monde travaille de la même façon, bien construire devient le plus grand avantage.',
       ar: 'حين يسير الجميع بنفس الطريقة، يصبح البناء الصحيح هو أعظم فرصة.',
+    },
+    midlineParts: {
+      en: ['When everyone runs the same way,', 'building it properly is', 'the greatest opportunity.'],
+      fr: ['Quand tout le monde travaille ainsi,', 'bien construire devient', 'le plus grand avantage.'],
+      ar: ['حين يسير الجميع بنفس الطريقة،', 'يصبح البناء الصحيح', 'هو أعظم فرصة.'],
     },
     image: ABOUT_MEDIA.filmM3,
     imageAlt: {
@@ -93,8 +107,13 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
     id: 'mission-challenge',
     statement: {
       en: 'Help ambitious founders escape the culture of “that’s just how it’s done here.”',
-      fr: 'Aider les dirigeants ambitieux à sortir du « c’est comme ça qu’on fait ici ».',
+      fr: 'Aider les dirigeants ambitieux à sortir du «\u00A0c’est comme ça qu’on fait ici\u00A0».',
       ar: 'مساعدة المؤسسين الطموحين على تجاوز فكرة «هكذا يُدار الأمر هنا».',
+    },
+    midlineParts: {
+      en: ['Help ambitious founders', 'escape the culture of', '“that’s just how it’s done here.”'],
+      fr: ['Aider les dirigeants ambitieux', 'à sortir du', '«\u00A0c’est comme ça qu’on fait ici\u00A0».'],
+      ar: ['مساعدة المؤسسين الطموحين', 'على تجاوز فكرة', '«هكذا يُدار الأمر هنا».'],
     },
     image: ABOUT_MEDIA.filmChallenge,
     imageAlt: {
@@ -112,6 +131,11 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
       en: 'Build a better way forward.',
       fr: 'Construire une meilleure façon d’avancer.',
       ar: 'بناء طريق أفضل للأمام.',
+    },
+    midlineParts: {
+      en: ['Build', 'a better way', 'forward.'],
+      fr: ['Construire', 'une meilleure façon', 'd’avancer.'],
+      ar: ['بناء', 'طريق أفضل', 'للأمام.'],
     },
     image: ABOUT_MEDIA.filmGoal,
     imageAlt: {
@@ -139,14 +163,18 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
     objectPosition: '50% 46%',
     reveal: 'slit',
     driftDir: -1,
-    isLong: true,
   },
   {
     id: 'uniting-vision',
     statement: {
       en: 'We’re united by a singular vision to create an unusual kind of company.',
-      fr: 'Nous sommes unis par une vision simple : bâtir une entreprise d’un autre genre.',
+      fr: 'Nous sommes unis par une vision simple\u00A0: bâtir une entreprise d’un autre genre.',
       ar: 'تجمعنا رؤية واحدة: أن نبني شركة مختلفة تماماً عمّا اعتدت عليه.',
+    },
+    midlineParts: {
+      en: ['We’re united', 'by a singular vision', 'to create an unusual kind of company.'],
+      fr: ['Nous sommes unis', 'par une vision simple\u00A0:', 'bâtir une entreprise d’un autre genre.'],
+      ar: ['تجمعنا رؤية واحدة:', 'أن نبني شركة مختلفة', 'تماماً عمّا اعتدت عليه.'],
     },
     image: ABOUT_MEDIA.filmUnity,
     imageAlt: {
@@ -160,10 +188,9 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
   },
   {
     id: 'quote-founders',
-    isLong: true,
     statement: {
       en: 'Nobody needs another speech. What actually lifts the weight is laying what’s broken on the table—and facing it together.',
-      fr: 'Personne n’a besoin d’un discours de plus. Ce qui soulage vraiment, c’est de poser ce qui bloque sur la table — et de le regarder en face, ensemble.',
+      fr: 'Personne n’a besoin d’un discours de plus. Ce qui soulage vraiment, c’est de poser ce qui bloque sur la table\u00A0— et de le regarder en face, ensemble.',
       ar: 'لا أحد يحتاج إلى خطاب جديد. ما يزيل الثقل حقاً هو وضع ما يتعطّل على الطاولة، ومواجهته معاً بوضوح.',
     },
     image: ABOUT_MEDIA.filmGroundTruth,
@@ -178,7 +205,6 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
   },
   {
     id: 'quote-teams',
-    isLong: true,
     statement: {
       en: 'When a team stops guessing and finally trusts the numbers in front of them, the whole room changes. That is the work we care about.',
       fr: 'Quand une équipe arrête de deviner et fait enfin confiance aux chiffres devant elle, toute la dynamique change. C’est ce travail-là qui compte.',
@@ -199,11 +225,15 @@ export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
 export const ABOUT_PROMISE_FRAMES: AboutFilmFrame[] = [
   {
     id: 'promise-side-by-side',
-    isLong: true,
     statement: {
       en: 'We step inside your walls, and your people become our people.',
       fr: 'Nous entrons dans vos murs, et vos équipes deviennent notre équipe.',
       ar: 'ندخل داخل ميدانكم، ويصبح فريقكم فريقنا.',
+    },
+    midlineParts: {
+      en: ['We step inside your walls,', 'and your people become', 'our people.'],
+      fr: ['Nous entrons dans vos murs,', 'et vos équipes deviennent', 'notre équipe.'],
+      ar: ['ندخل داخل ميدانكم،', 'ويصبح فريقكم', 'فريقنا.'],
     },
     image: ABOUT_MEDIA.promiseSide,
     imageAlt: {
@@ -217,11 +247,15 @@ export const ABOUT_PROMISE_FRAMES: AboutFilmFrame[] = [
   },
   {
     id: 'promise-builders-first',
-    isLong: true,
     statement: {
       en: 'No handoffs. No spectators. Everyone in the room is here to make it hold.',
       fr: 'Aucun relais. Aucun spectateur. Chaque personne présente est là pour que ça tienne.',
       ar: 'بلا وسطاء. بلا متفرجين. كل من في الغرفة هنا ليثبت الأثر.',
+    },
+    midlineParts: {
+      en: ['No handoffs. No spectators.', 'Everyone in the room is here', 'to make it hold.'],
+      fr: ['Aucun relais. Aucun spectateur.', 'Chaque personne présente est là', 'pour que ça tienne.'],
+      ar: ['بلا وسطاء. بلا متفرجين.', 'كل من في الغرفة هنا', 'ليثبت الأثر.'],
     },
     image: ABOUT_MEDIA.promiseBuilders,
     imageAlt: {
@@ -235,11 +269,15 @@ export const ABOUT_PROMISE_FRAMES: AboutFilmFrame[] = [
   },
   {
     id: 'promise-day-one',
-    isLong: true,
     statement: {
       en: 'The work starts the moment we talk. Every detail already counts.',
       fr: 'Le travail commence dès notre premier échange. Chaque détail compte déjà.',
       ar: 'يبدأ العمل من أول حديث. كل تفصيلة تصنع الفارق.',
+    },
+    midlineParts: {
+      en: ['The work starts', 'the moment we talk.', 'Every detail already counts.'],
+      fr: ['Le travail commence', 'dès notre premier échange.', 'Chaque détail compte déjà.'],
+      ar: ['يبدأ العمل', 'من أول حديث.', 'كل تفصيلة تصنع الفارق.'],
     },
     image: ABOUT_MEDIA.promiseDayOne,
     imageAlt: {
@@ -253,11 +291,15 @@ export const ABOUT_PROMISE_FRAMES: AboutFilmFrame[] = [
   },
   {
     id: 'promise-beyond-deal',
-    isLong: true,
     statement: {
       en: 'We don’t show up for a contract. We show up for what you’re building.',
       fr: 'Nous ne venons pas pour un contrat. Nous venons pour ce que vous bâtissez.',
       ar: 'لا نحضر من أجل عقد. نحن نحضر من أجل ما تبنونه.',
+    },
+    midlineParts: {
+      en: ['We don’t show up for a contract.', 'We show up for', 'what you’re building.'],
+      fr: ['Nous ne venons pas pour un contrat.', 'Nous venons pour', 'ce que vous bâtissez.'],
+      ar: ['لا نحضر من أجل عقد.', 'نحن نحضر من أجل', 'ما تبنونه.'],
     },
     image: ABOUT_MEDIA.promiseBeyond,
     imageAlt: {
