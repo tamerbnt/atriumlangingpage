@@ -60,10 +60,13 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
   const rightPoleRef = useRef<HTMLDivElement>(null);
   const heroOverlayRef = useRef<HTMLDivElement>(null);
   const gridPanelRef = useRef<HTMLDivElement>(null);
+  const gridLineRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const gridCtaRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<number>(0);
   const exitProgressRef = useRef<number>(0);
   const velocityRef = useRef<number>(0);
   const pausedRef = useRef<boolean>(false);
+  const renderFrameRef = useRef<((now: number, dt: number) => void) | null>(null);
   const portalRef = useRef<PortalMetrics>({
     uvX: 0.5,
     uvY: 0.55,
@@ -109,36 +112,59 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
     };
 
     const applyDomLayers = (p: number) => {
-      // Morph occupies 0..0.77 (~209vh), corridor exit spans 0.77..0.94 (~46vh), 0.94..1.00 holds settled before unpin.
-      const morphP = clamp01(p / 0.77);
-      const exitLinear = clamp01((p - 0.77) / 0.17);
-      const exitCubic = exitLinear < 0.5
-        ? 4 * exitLinear * exitLinear * exitLinear
-        : 1 - Math.pow(-2 * exitLinear + 2, 3) / 2;
+      // 4-beat choreography on 380vh runway (~280vh scroll span):
+      //   0.00..0.46  Hero -> tilted 5-column mosaic morph & decisive lock (~129vh)
+      //   0.46..0.60  Calm architectural hold (razor-sharp, clickable CTA, ~39vh)
+      //   0.60..0.94  Unidirectional 5-column upward cascade (~95vh)
+      //   0.94..1.00  Brief pure-white exhale before unpin (~17vh)
+      const morphP = clamp01(p / 0.46);
+      const exitLinear = clamp01((p - 0.6) / 0.34);
       progressRef.current = morphP;
       exitProgressRef.current = exitLinear;
 
-      // Hero typography gently drifts up & fades out as cards peel away into the tilted wall
+      // Hero typography lifts & dissolves early so the radial field opens cleanly into the mosaic
       if (heroOverlayRef.current) {
-        const fadeOut = 1 - smoothstep(0.06, 0.42, morphP);
-        const liftY = -smoothstep(0.05, 0.46, morphP) * 44;
+        const fadeOut = 1 - smoothstep(0.05, 0.38, morphP);
+        const liftY = -smoothstep(0.04, 0.42, morphP) * 44;
         heroOverlayRef.current.style.opacity = fadeOut.toFixed(3);
         heroOverlayRef.current.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0)`;
         heroOverlayRef.current.style.visibility = fadeOut < 0.01 ? 'hidden' : 'visible';
       }
 
-      // Section 2 panel glides into place, holds calmly, then sweeps laterally outward with its half of the parting wall
+      // Section 2 panel enters decisively, holds completely still, then lifts upward line-by-line
+      // along the exact same vector as the ascending 5-column film strips.
       if (gridPanelRef.current) {
-        const panelIn = smoothstep(0.46, 0.9, morphP);
-        const panelVis = panelIn * (1 - clamp01((exitCubic - 0.08) / 0.78));
-        const sweepDir = isRtl ? -1 : 1;
-        const shiftX = exitCubic * 98 * sweepDir;
-        const shiftY = (1 - panelIn) * 34 - exitCubic * 16;
-        const scale = 1 - exitCubic * 0.025;
-        gridPanelRef.current.style.opacity = panelVis.toFixed(3);
-        gridPanelRef.current.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        gridPanelRef.current.style.pointerEvents = panelVis > 0.55 ? 'auto' : 'none';
-        gridPanelRef.current.style.visibility = panelVis < 0.01 ? 'hidden' : 'visible';
+        const panelEnter = smoothstep(0.42, 0.86, morphP);
+        const panelExitAll = clamp01((p - 0.66) / 0.24);
+        const panelVis = panelEnter * (1 - smoothstep(0.0, 1.0, panelExitAll));
+        gridPanelRef.current.style.visibility = panelEnter > 0.01 && panelExitAll < 0.99 ? 'visible' : 'hidden';
+        gridPanelRef.current.style.pointerEvents = panelEnter > 0.72 && panelExitAll < 0.18 ? 'auto' : 'none';
+        gridPanelRef.current.style.opacity = panelVis > 0.005 ? '1' : '0';
+
+        // Per-line upward mask stagger (3 headline lines + CTA) echoing the column wave
+        for (let idx = 0; idx < gridLineRefs.current.length; idx++) {
+          const lineEl = gridLineRefs.current[idx];
+          if (!lineEl) continue;
+          const enterStart = 0.42 + idx * 0.055;
+          const lineIn = smoothstep(enterStart, enterStart + 0.34, morphP);
+          const exitStart = 0.66 + idx * 0.025;
+          const exitT = clamp01((p - exitStart) / 0.16);
+          const exitEased = exitT * exitT * (1.85 - 0.85 * exitT);
+          const yPct = (1 - lineIn) * 108 - exitEased * 112;
+          const lineOpacity = lineIn * (1 - smoothstep(0.15, 0.96, exitT));
+          lineEl.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0)`;
+          lineEl.style.opacity = lineOpacity.toFixed(3);
+        }
+
+        if (gridCtaRef.current) {
+          const ctaIn = smoothstep(0.62, 0.94, morphP);
+          const ctaExitT = clamp01((p - 0.74) / 0.16);
+          const ctaExitEased = ctaExitT * ctaExitT * (1.85 - 0.85 * ctaExitT);
+          const ctaY = (1 - ctaIn) * 26 - ctaExitEased * 44;
+          const ctaOpacity = ctaIn * (1 - smoothstep(0.08, 0.9, ctaExitT));
+          gridCtaRef.current.style.transform = `translate3d(0, ${ctaY.toFixed(2)}px, 0)`;
+          gridCtaRef.current.style.opacity = ctaOpacity.toFixed(3);
+        }
       }
     };
 
@@ -182,13 +208,15 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       lastTime = now;
 
       const targetP = measureTargetProgress();
-      // Lenis owns wheel inertia globally; read progress directly for crisp 1:1 tracking
+      // Lenis owns wheel inertia globally; read progress once and synchronously drive DOM + WebGL
       const instantVel = (targetP - lastP) / dt;
       smoothedP = targetP;
       lastP = targetP;
       velocityRef.current = velocityRef.current * Math.exp(-dt * 10) + instantVel * 0.25;
 
       applyDomLayers(smoothedP);
+      // Same-frame synchronous WebGL draw eliminates 1-frame phase drift between cards & headlines
+      renderFrameRef.current?.(now, dt);
 
       rafId = requestAnimationFrame(loop);
     };
@@ -351,9 +379,9 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       ref={runwayRef}
       dir={isRtl ? 'rtl' : 'ltr'}
       data-hero-root="true"
-      className="relative w-full h-[315vh] bg-[#FFFFFF]"
+      className="relative w-full h-[380vh] bg-[#FFFFFF]"
     >
-      {/* Single pinned viewport: 32 hero cards continuously morph into the tilted 3D grid on scroll */}
+      {/* Single pinned viewport: 32 hero cards morph -> hold calmly -> cascade upward column by column */}
       <div ref={stickyRef} className="sticky top-0 w-full h-[100dvh] overflow-hidden bg-[#FFFFFF]">
         {/* Persistent 32-image WebGL field — NO z-index wrapper so mix-blend-difference reaches canvas directly */}
         <PremotioHeroCanvas
@@ -364,6 +392,7 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
           portalRef={portalRef}
           velocityRef={velocityRef}
           pausedRef={pausedRef}
+          renderFrameRef={renderFrameRef}
         />
 
         {/* PHASE 1: Hero Split Headline + 3 Stepped Micro-Story Beats */}
@@ -440,12 +469,24 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
         >
           <div className="w-full max-w-[540px] text-start">
             <h2 className="font-display font-bold text-[#0D0D0D] text-[clamp(2.5rem,5.6vw,5.6rem)] leading-[1.0] rtl:leading-[1.16] tracking-[-0.028em]">
-              {gridHeadline.map((line) => (
-                <span key={line} className="block">{line}</span>
+              {gridHeadline.map((line, idx) => (
+                <span key={line} className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
+                  <span
+                    ref={(el) => {
+                      gridLineRefs.current[idx] = el;
+                    }}
+                    className="block will-change-transform"
+                  >
+                    {line}
+                  </span>
+                </span>
               ))}
             </h2>
 
-            <div className="mt-8 sm:mt-10 lg:mt-11">
+            <div
+              ref={gridCtaRef}
+              className="mt-8 sm:mt-10 lg:mt-11 will-change-transform"
+            >
               <AtriumButton
                 isRtl={isRtl}
                 variant="obsidian"

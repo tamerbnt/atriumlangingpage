@@ -7,7 +7,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { scrollTelemetry } from '../lib/smoothScroll';
+import { subscribeScrollVelocity } from '../lib/smoothScroll';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 import { ResilientImage } from './ResilientImage';
 
@@ -286,44 +286,38 @@ export function FloatingFieldStories({
   const endLaneX = useTransform(scrollYProgress, [0.68, 0.94], [0, 148 * pullDir], { ease: easeInOutCubicFn });
   const startLaneRot = useTransform(scrollYProgress, [0.68, 0.94], [0, -4.2 * pullDir], { ease: easeInOutCubicFn });
   const endLaneRot = useTransform(scrollYProgress, [0.68, 0.94], [0, 4.2 * pullDir], { ease: easeInOutCubicFn });
-  const headlineEnterOpacity = useTransform(scrollYProgress, [0.06, 0.2, 0.85, 0.9], [0, 1, 1, 0]);
-  const headlineMaskY = useTransform(scrollYProgress, [0.06, 0.2, 0.72, 0.87], ['28%', '0%', '0%', '-114%'], { ease: easeInOutCubicFn });
-  const headlineCtaOpacity = useTransform(scrollYProgress, [0.08, 0.22, 0.7, 0.81], [0, 1, 1, 0]);
-  const headlineCtaY = useTransform(scrollYProgress, [0.08, 0.22, 0.7, 0.81], [18, 0, 0, -20], { ease: easeInOutCubicFn });
-  const streamOpacity = useTransform(scrollYProgress, [0.02, 0.12, 0.91, 0.99], [0.22, 1, 1, 0.55]);
+  const headlineEnterOpacity = useTransform(scrollYProgress, [0.02, 0.14, 0.85, 0.9], [0, 1, 1, 0]);
+  const headlineMaskY = useTransform(scrollYProgress, [0.02, 0.16, 0.72, 0.87], ['24%', '0%', '0%', '-114%'], { ease: easeInOutCubicFn });
+  const headlineCtaOpacity = useTransform(scrollYProgress, [0.04, 0.18, 0.7, 0.81], [0, 1, 1, 0]);
+  const headlineCtaY = useTransform(scrollYProgress, [0.04, 0.18, 0.7, 0.81], [16, 0, 0, -20], { ease: easeInOutCubicFn });
+  const streamOpacity = useTransform(scrollYProgress, [0.0, 0.1, 0.91, 0.99], [0.35, 1, 1, 0.55]);
 
-  // Subtle velocity-reactive skew coupling on scrolling portrait stream (zero React re-renders)
+  // Unified velocity skew driven directly by Lenis's single scroll event clock (no extra competing rAF or lerp lag)
   useEffect(() => {
     if (prefersReduced) return;
     const el = laneStreamRef.current;
     if (!el) return;
-    let rafId = 0;
-    let smoothSkew = 0;
     let inView = false;
 
     const io = new IntersectionObserver(
       (entries) => {
         inView = Boolean(entries[0]?.isIntersecting);
+        if (!inView) {
+          el.style.transform = 'skewY(0deg)';
+        }
       },
       { rootMargin: '140px 0px' }
     );
     io.observe(el);
 
-    const tick = () => {
-      if (inView) {
-        const target = Math.max(-2.1, Math.min(2.1, scrollTelemetry.velocity * 0.085));
-        smoothSkew += (target - smoothSkew) * 0.14;
-        if (Math.abs(smoothSkew) > 0.01) {
-          el.style.transform = `skewY(${smoothSkew.toFixed(2)}deg)`;
-        } else {
-          el.style.transform = 'skewY(0deg)';
-        }
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
+    const unsubscribe = subscribeScrollVelocity((telemetry) => {
+      if (!inView) return;
+      const skew = Math.max(-1.8, Math.min(1.8, telemetry.velocity * 0.068));
+      el.style.transform = Math.abs(skew) > 0.01 ? `skewY(${skew.toFixed(2)}deg)` : 'skewY(0deg)';
+    });
+
     return () => {
-      window.cancelAnimationFrame(rafId);
+      unsubscribe();
       io.disconnect();
     };
   }, [prefersReduced]);
@@ -369,7 +363,7 @@ export function FloatingFieldStories({
         {/* Sticky Anchor Headline enters crisp and exits via a hard baseline mask-wipe upward */}
         <motion.div
           style={prefersReduced ? undefined : { opacity: headlineEnterOpacity }}
-          className="sticky top-0 h-[84vh] flex flex-col items-center justify-center text-center max-w-2xl mx-auto z-10 pointer-events-none will-change-opacity"
+          className="sticky top-0 h-[74vh] flex flex-col items-center justify-center text-center max-w-2xl mx-auto z-10 pointer-events-none will-change-opacity"
         >
           <div className="overflow-hidden pb-[0.12em]">
             <motion.h2
@@ -398,10 +392,10 @@ export function FloatingFieldStories({
           </motion.button>
         </motion.div>
 
-        {/* Scrolling Portrait Lanes — flank centered sticky headline cleanly with subtle velocity tilt */}
+        {/* Scrolling Portrait Lanes — flank centered sticky headline cleanly with unified velocity tilt */}
         <motion.div
           style={prefersReduced ? undefined : { opacity: streamOpacity }}
-          className={`relative -mt-[68vh] pb-24 pointer-events-none will-change-opacity overflow-x-clip ${
+          className={`relative -mt-[56vh] pb-24 pointer-events-none will-change-opacity overflow-x-clip ${
             activeId ? 'z-40' : 'z-20'
           }`}
         >

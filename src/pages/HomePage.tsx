@@ -203,11 +203,11 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
       </div>
 
       <div className="relative z-[2]">
-        {/* 2. EVERYDAY PAIN / RECOGNITION — rises transparently into Hero's parting 3D WebGL corridor on desktop */}
+        {/* 2. EVERYDAY PAIN / RECOGNITION — rises cleanly below Hero after the 5-column upward cascade clears */}
         <section
           data-color-zone="stories"
           data-zone-tone="light"
-          className="relative bg-transparent lg:-mt-[38vh] lg:pt-[14vh] py-16 sm:py-24"
+          className="relative bg-[#FFFFFF] pt-4 sm:pt-8 lg:pt-0 pb-16 sm:pb-24"
         >
           <FloatingFieldStories
             isRtl={isRtl}
