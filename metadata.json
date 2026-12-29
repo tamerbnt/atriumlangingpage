@@ -1,0 +1,6 @@
+{
+  "name": "Atrium — Restructuration & Digitalisation d'Entreprise",
+  "description": "Cabinet de restructuration, gestion opérationnelle et digitalisation pour PME en Algérie. Des décisions claires, pas des tendances.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,4425 @@
+[
+  {
+    "id": "U01",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "Do you know your profit last month?",
+    "options": [
+      "No idea",
+      "A rough feeling from the bank balance",
+      "I know sales and main costs, roughly",
+      "I know profit per month and per product or service, from written figures"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Profit unknown",
+    "fixEn": "Build a one-page monthly profit sheet",
+    "solo": null
+  },
+  {
+    "id": "U02",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you know if your ads or social posts bring customers?",
+    "options": [
+      "We don't track; we just post",
+      "We watch likes and messages",
+      "We sometimes ask customers where they came from",
+      "Every enquiry has a source; we know the cost per customer"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Ads without tracking",
+    "fixEn": "Note the source of every enquiry from today",
+    "solo": null
+  },
+  {
+    "id": "U03",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "Does each person know exactly what they are responsible for?",
+    "options": [
+      "Everyone does a bit of everything",
+      "Roles are verbal",
+      "Written roles for key people",
+      "Written roles, weekly targets and reviews for everyone"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unclear roles",
+    "fixEn": "Write a one-page role sheet per person",
+    "solo": {
+      "textEn": "How much of your week goes to work that earns money?",
+      "options": [
+        "Mostly urgent tasks and admin",
+        "About half",
+        "Most of it, but admin piles up",
+        "Protected time for paid work; admin done in blocks"
+      ],
+      "leakEn": "Time lost to non-paid work",
+      "fixEn": "Block 3 fixed hours a week for paid work"
+    }
+  },
+  {
+    "id": "U04",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "STRAT",
+      "ROUT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "Do you have written targets, and do you check them?",
+    "options": [
+      "No targets",
+      "Targets in my head",
+      "Written sales targets, checked rarely",
+      "Written targets for sales and margin, checked every week"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No clear targets",
+    "fixEn": "Write 3 targets for the next 90 days",
+    "solo": null
+  },
+  {
+    "id": "U05",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "DATA"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "Where do you keep your business records?",
+    "options": [
+      "Paper or memory",
+      "Chat messages and notebooks",
+      "Spreadsheets, partly updated",
+      "One system, updated daily"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Scattered records",
+    "fixEn": "Move records into one system",
+    "solo": null
+  },
+  {
+    "id": "U06",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "A new customer enquiry arrives (call, WhatsApp, social media). What happens?",
+    "options": [
+      "Whoever sees it replies, sometimes late or never",
+      "I reply myself when I have time",
+      "Someone is responsible, but we don't track reply time",
+      "One person owns it, reply within minutes, every enquiry noted and followed up"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow or lost enquiries",
+    "fixEn": "Note every enquiry and reply within 15 minutes",
+    "solo": null
+  },
+  {
+    "id": "U07",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How many customers come back?",
+    "options": [
+      "Few come back and we do nothing about it",
+      "Some return by chance",
+      "We follow up some customers",
+      "We track returns and have a system to bring customers back"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No repeat-customer system",
+    "fixEn": "Keep a customer list and contact them monthly",
+    "solo": null
+  },
+  {
+    "id": "U08",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "If you were away for two weeks, what would happen?",
+    "options": [
+      "Work would stop or go wrong",
+      "Only simple tasks would continue",
+      "Most would continue; key decisions would wait",
+      "The team runs on written procedures; I get a weekly report"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Business depends on the owner",
+    "fixEn": "Write the 5 procedures only you know",
+    "solo": {
+      "textEn": "If you were ill for two weeks, what would happen to your income?",
+      "options": [
+        "It would stop",
+        "Most of it would stop",
+        "Part would continue",
+        "Work continues thanks to a backup person and written handover"
+      ],
+      "leakEn": "Income stops without you",
+      "fixEn": "Write a handover sheet and find one backup person"
+    }
+  },
+  {
+    "id": "U09",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How far ahead do you know your cash position?",
+    "options": [
+      "Day by day",
+      "About one week",
+      "About one month",
+      "Three months ahead, with a written forecast"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Cash surprises",
+    "fixEn": "Start a weekly cash forecast",
+    "solo": null
+  },
+  {
+    "id": "U10",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "Can a customer tell in 10 seconds why to choose you over a competitor?",
+    "options": [
+      "No; we compete on price",
+      "Maybe; we have never written it down",
+      "Yes, we have a clear message",
+      "Yes: a clear offer, proof and a guarantee, used everywhere"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Weak offer",
+    "fixEn": "Write one clear offer with proof and a guarantee",
+    "solo": null
+  },
+  {
+    "id": "U11",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "When someone searches your business name, what do they find?",
+    "options": [
+      "Nothing, or old information",
+      "A social page that is not updated",
+      "A social page and a map listing, updated sometimes",
+      "Updated pages, recent reviews, clear contact and offers"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Weak online presence",
+    "fixEn": "Update your map listing and ask 5 customers for a review",
+    "solo": null
+  },
+  {
+    "id": "U12",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you decide how much to spend on ads or promotion?",
+    "options": [
+      "We don't advertise, or I boost posts when I feel like it",
+      "Whatever I can spare",
+      "A monthly budget, results not compared",
+      "A budget based on cost per customer, reviewed monthly"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unplanned ad spend",
+    "fixEn": "Set a monthly ad budget and note customers per dinar spent",
+    "solo": null
+  },
+  {
+    "id": "U13",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "When a new person joins, how do they learn the job?",
+    "options": [
+      "They watch and figure it out",
+      "A colleague shows them, no set plan",
+      "A basic checklist",
+      "Written steps, supervised practice and a check after 2 weeks"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow, inconsistent onboarding",
+    "fixEn": "Create a first-two-weeks checklist",
+    "solo": {
+      "textEn": "Who do you turn to when you need advice or help?",
+      "options": [
+        "Nobody",
+        "Friends, when I think of it",
+        "A few trusted people, no routine",
+        "A mentor, adviser or helper I meet regularly"
+      ],
+      "leakEn": "Working alone without support",
+      "fixEn": "Book one monthly call with an adviser or peer"
+    }
+  },
+  {
+    "id": "U14",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you know if a team member is doing well?",
+    "options": [
+      "I don't measure it",
+      "By feel",
+      "By complaints or results now and then",
+      "By weekly numbers and a regular conversation"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Team performance unmeasured",
+    "fixEn": "Pick 2 numbers per person and review them weekly",
+    "solo": {
+      "textEn": "What happens when you are overloaded or unavailable?",
+      "options": [
+        "Work stops and clients wait",
+        "I work late until it is done",
+        "Someone helps sometimes",
+        "A backup partner and a written handover"
+      ],
+      "leakEn": "Overload with no backup",
+      "fixEn": "Agree a backup partner for busy weeks"
+    }
+  },
+  {
+    "id": "U15",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "STRAT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you set your prices compared with competitors?",
+    "options": [
+      "The same as my neighbours",
+      "By feel",
+      "Based on my costs",
+      "Based on costs, value and positioning, reviewed twice a year"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Prices not set strategically",
+    "fixEn": "List your costs and check your price on your top 3 offers",
+    "solo": null
+  },
+  {
+    "id": "U16",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "STRAT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you learn what your customers want?",
+    "options": [
+      "We guess",
+      "They tell us sometimes",
+      "We ask regularly",
+      "We collect feedback monthly and change our offer because of it"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Customers' needs unknown",
+    "fixEn": "Ask your 5 best customers what they value most",
+    "solo": null
+  },
+  {
+    "id": "U17",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "DATA"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you get your key numbers (sales, costs, stock or bookings)?",
+    "options": [
+      "I ask people",
+      "Someone prepares them by hand when asked",
+      "A weekly report prepared by hand",
+      "An automatic report from the system"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Numbers arrive late",
+    "fixEn": "Choose 5 key numbers and get them weekly",
+    "solo": null
+  },
+  {
+    "id": "U18",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "ROUT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How often do you review your numbers with your team?",
+    "options": [
+      "Never",
+      "Only when there is a problem",
+      "Monthly",
+      "Weekly, with actions and owners"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No review routine",
+    "fixEn": "Hold a 30-minute weekly numbers meeting",
+    "solo": {
+      "textEn": "How often do you review your numbers yourself?",
+      "options": [
+        "Never",
+        "When there is a problem",
+        "Monthly",
+        "Weekly, with a short list of actions"
+      ],
+      "leakEn": "No review routine",
+      "fixEn": "Book 30 minutes every week for your numbers"
+    }
+  },
+  {
+    "id": "U19",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "ROUT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "When the same problem happens again, what do you do?",
+    "options": [
+      "Fix it each time",
+      "Complain and move on",
+      "Discuss it, with no follow-up",
+      "Find the cause, name an owner and a deadline, check it is fixed"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Repeat problems",
+    "fixEn": "Pick one repeat problem and name an owner and a deadline",
+    "solo": null
+  },
+  {
+    "id": "U20",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "DATA"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do your tools work together?",
+    "options": [
+      "Separate chats and papers",
+      "Several tools, data retyped by hand",
+      "One main tool plus sheets, some duplication",
+      "One system; data entered once"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Tools not connected",
+    "fixEn": "List your tools and keep one main system",
+    "solo": null
+  },
+  {
+    "id": "R1",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Compared with 6 months ago, your sales are:",
+    "options": [
+      "Clearly lower",
+      "About the same",
+      "A little higher",
+      "Clearly higher"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Sales not growing",
+    "fixEn": "Compare this month with the same month last year",
+    "solo": null
+  },
+  {
+    "id": "R2",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How long could your cash cover your fixed costs?",
+    "options": [
+      "Less than 2 weeks",
+      "2 to 4 weeks",
+      "1 to 3 months",
+      "More than 3 months"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Thin cash cushion",
+    "fixEn": "Calculate your fixed costs and build one month of cover",
+    "solo": null
+  },
+  {
+    "id": "R3",
+    "scope": "universal",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS",
+      "ROUT"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How much of your week goes to urgent problems?",
+    "options": [
+      "Almost all",
+      "More than half",
+      "About a quarter",
+      "Little; most time goes to planned work"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Constant firefighting",
+    "fixEn": "Note every urgent problem for one week and fix the top one",
+    "solo": null
+  },
+  {
+    "id": "membership_session.C1",
+    "scope": "category",
+    "categoryId": "membership_session",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "What share of members renew when their subscription ends?",
+    "options": [
+      "Under 40%",
+      "40-60%",
+      "60-80%",
+      "Over 80%, tracked monthly"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Members don't renew",
+    "fixEn": "Contact members 7 days before expiry with an offer",
+    "solo": null
+  },
+  {
+    "id": "membership_session.C2",
+    "scope": "category",
+    "categoryId": "membership_session",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "When a member stops coming, what do you do?",
+    "options": [
+      "Nothing; we notice months later",
+      "Reception sometimes mentions it",
+      "We check attendance sometimes and send a message",
+      "Automatic alert after 10 days of absence plus a personal contact"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Silent drop-outs",
+    "fixEn": "Set an absence alert at 10 days",
+    "solo": null
+  },
+  {
+    "id": "membership_session.C3",
+    "scope": "category",
+    "categoryId": "membership_session",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you collect subscription payments?",
+    "options": [
+      "Members pay when they remember; we chase by phone",
+      "Cash at the desk, noted on paper",
+      "Recorded in a sheet; reminders sent by hand",
+      "One system with automatic due-date reminders"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Late or unpaid fees",
+    "fixEn": "Record every subscription with a due date and reminder",
+    "solo": null
+  },
+  {
+    "id": "membership_session.C4",
+    "scope": "category",
+    "categoryId": "membership_session",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you control who enters?",
+    "options": [
+      "Reception recognises faces",
+      "A paper list or card, checked sometimes",
+      "Cards or list checked, not linked to payment",
+      "Entry only with a valid subscription (for example a card or badge)"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Entry without a valid subscription",
+    "fixEn": "Link entry to subscription status",
+    "solo": null
+  },
+  {
+    "id": "membership_session.C5",
+    "scope": "category",
+    "categoryId": "membership_session",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How full are your classes or peak hours?",
+    "options": [
+      "We don't track",
+      "We guess",
+      "We count weekly but take no action",
+      "We track fill rate per slot and adjust timetable or price"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Empty slots and overcrowding",
+    "fixEn": "Count attendance per slot for 4 weeks",
+    "solo": null
+  },
+  {
+    "id": "membership_session.C6",
+    "scope": "category",
+    "categoryId": "membership_session",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you turn trial visitors into members?",
+    "options": [
+      "They leave a name; we rarely call back",
+      "We call back sometimes",
+      "We follow up within a week",
+      "Same-day call, a set offer, conversion counted"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Trials not converted",
+    "fixEn": "Call every trial visitor within 24 hours",
+    "solo": null
+  },
+  {
+    "id": "appointment_service.C1",
+    "scope": "category",
+    "categoryId": "appointment_service",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How many booked appointments don't show up?",
+    "options": [
+      "More than 1 in 5",
+      "About 1 in 10",
+      "About 1 in 20",
+      "Fewer than 1 in 20, with reminders sent"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No-shows",
+    "fixEn": "Send a reminder 24 hours before every appointment",
+    "solo": null
+  },
+  {
+    "id": "appointment_service.C2",
+    "scope": "category",
+    "categoryId": "appointment_service",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you manage the day's schedule?",
+    "options": [
+      "Paper diary or memory; double bookings happen",
+      "Phone calendar kept by whoever answers",
+      "One shared calendar; gaps not managed",
+      "One system per stylist or chair, with a waiting list to fill gaps"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Double bookings and idle gaps",
+    "fixEn": "Move all bookings into one shared calendar",
+    "solo": null
+  },
+  {
+    "id": "appointment_service.C3",
+    "scope": "category",
+    "categoryId": "appointment_service",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Do you know which service earns the most profit per hour?",
+    "options": [
+      "No",
+      "I think I know",
+      "I know revenue per service",
+      "I know profit per hour for each service and each team member"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown profit per service",
+    "fixEn": "Calculate profit per hour for your top 5 services",
+    "solo": null
+  },
+  {
+    "id": "appointment_service.C4",
+    "scope": "category",
+    "categoryId": "appointment_service",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "What happens after a client leaves?",
+    "options": [
+      "Nothing",
+      "We hope they return",
+      "We sometimes ask them to rebook",
+      "Rebooking offered at checkout, with a reminder at the usual interval"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Clients don't rebook",
+    "fixEn": "Offer the next booking before the client leaves",
+    "solo": null
+  },
+  {
+    "id": "appointment_service.C5",
+    "scope": "category",
+    "categoryId": "appointment_service",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you sell treatment packs or memberships?",
+    "options": [
+      "We don't offer them",
+      "Only when clients ask",
+      "We mention them to some clients",
+      "Offered to every client, sales tracked monthly"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Packs under-sold",
+    "fixEn": "Offer a pack to every client for 30 days",
+    "solo": null
+  },
+  {
+    "id": "appointment_service.C6",
+    "scope": "category",
+    "categoryId": "appointment_service",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How are staff paid and measured?",
+    "options": [
+      "Fixed pay, no targets",
+      "Commission calculated from memory",
+      "Commission recorded monthly",
+      "Pay and targets based on system data"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Staff pay not tied to results",
+    "fixEn": "Record each person's sales and set a monthly target",
+    "solo": null
+  },
+  {
+    "id": "pos_inventory.C1",
+    "scope": "category",
+    "categoryId": "pos_inventory",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you know your margin on each product or dish?",
+    "options": [
+      "We don't",
+      "Only for a few main items",
+      "We calculated once and rarely update",
+      "Costs updated regularly; margin known per item"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown margins",
+    "fixEn": "Cost your top 10 items this week",
+    "solo": null
+  },
+  {
+    "id": "pos_inventory.C2",
+    "scope": "category",
+    "categoryId": "pos_inventory",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you count stock?",
+    "options": [
+      "Rarely; we see when something runs out",
+      "Once a year",
+      "Monthly, differences not analysed",
+      "Regular counts; every difference explained"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Stock-outs and hidden losses",
+    "fixEn": "Count your top 20 items weekly",
+    "solo": null
+  },
+  {
+    "id": "pos_inventory.C3",
+    "scope": "category",
+    "categoryId": "pos_inventory",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How much stock or food is wasted, expired or lost?",
+    "options": [
+      "We never measure it",
+      "We feel it is a lot",
+      "We note some losses",
+      "Waste and losses recorded against a set target"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Waste and shrinkage",
+    "fixEn": "Record every loss for 30 days",
+    "solo": null
+  },
+  {
+    "id": "pos_inventory.C4",
+    "scope": "category",
+    "categoryId": "pos_inventory",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How are sales and cash checked at closing?",
+    "options": [
+      "No check",
+      "The owner counts cash",
+      "Cash matches the register most days",
+      "Daily closing report; every difference is investigated"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Cash differences",
+    "fixEn": "Do a daily closing report",
+    "solo": null
+  },
+  {
+    "id": "pos_inventory.C5",
+    "scope": "category",
+    "categoryId": "pos_inventory",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Do you know your best-selling and slowest items?",
+    "options": [
+      "No",
+      "By feel",
+      "A monthly list",
+      "A weekly report; slow items acted on"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow stock",
+    "fixEn": "List your slowest 10 items and act on them",
+    "solo": null
+  },
+  {
+    "id": "pos_inventory.C6",
+    "scope": "category",
+    "categoryId": "pos_inventory",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you reward returning customers?",
+    "options": [
+      "Nothing",
+      "Occasional discounts",
+      "A card or list for some customers",
+      "Customer list with purchase history and targeted offers"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No loyalty system",
+    "fixEn": "Start a simple customer list and a returning-customer offer",
+    "solo": null
+  },
+  {
+    "id": "project_milestone.C1",
+    "scope": "category",
+    "categoryId": "project_milestone",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How often do projects exceed the agreed time or work without extra payment?",
+    "options": [
+      "Most projects",
+      "About half",
+      "Sometimes; we notice afterwards",
+      "Rarely; changes are quoted first"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unpaid extra work",
+    "fixEn": "Add a signed step for every change",
+    "solo": null
+  },
+  {
+    "id": "project_milestone.C2",
+    "scope": "category",
+    "categoryId": "project_milestone",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track hours or effort per project?",
+    "options": [
+      "We don't",
+      "Estimated at the end",
+      "The team logs time sometimes",
+      "Time logged weekly and compared to project budget"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unmeasured effort",
+    "fixEn": "Log time per project for 4 weeks",
+    "solo": null
+  },
+  {
+    "id": "project_milestone.C3",
+    "scope": "category",
+    "categoryId": "project_milestone",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How is each project divided into stages?",
+    "options": [
+      "One big deliverable at the end",
+      "Vague stages",
+      "Written stages, approval informal",
+      "Written stages, each approved and paid"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unstructured delivery",
+    "fixEn": "Define 3-5 stages with approval on each",
+    "solo": null
+  },
+  {
+    "id": "project_milestone.C4",
+    "scope": "category",
+    "categoryId": "project_milestone",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "When do you invoice?",
+    "options": [
+      "At the end, sometimes late",
+      "When we remember",
+      "At each stage, sometimes late",
+      "On the stage end date, chased within 7 days"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Late invoicing",
+    "fixEn": "Invoice on the stage end date",
+    "solo": null
+  },
+  {
+    "id": "project_milestone.C5",
+    "scope": "category",
+    "categoryId": "project_milestone",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How much of your revenue is recurring (monthly contracts)?",
+    "options": [
+      "None",
+      "Under 20%",
+      "20-50%",
+      "Over 50%, with renewal dates tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No recurring revenue",
+    "fixEn": "Offer one monthly contract to your best clients",
+    "solo": null
+  },
+  {
+    "id": "project_milestone.C6",
+    "scope": "category",
+    "categoryId": "project_milestone",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you handle client feedback and revisions?",
+    "options": [
+      "Unlimited, by chat",
+      "An informal limit",
+      "A stated limit of revisions",
+      "A written limit and one feedback channel"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Endless revisions",
+    "fixEn": "Set a written limit on revisions",
+    "solo": null
+  },
+  {
+    "id": "rental_booking.C1",
+    "scope": "category",
+    "categoryId": "rental_booking",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How much of your available time or space is booked?",
+    "options": [
+      "We never measure it",
+      "Under 40% (a guess)",
+      "About 40-60%, roughly tracked",
+      "Tracked per slot; over 60% booked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Empty slots",
+    "fixEn": "Track occupancy per slot for 4 weeks",
+    "solo": null
+  },
+  {
+    "id": "rental_booking.C2",
+    "scope": "category",
+    "categoryId": "rental_booking",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you avoid double bookings?",
+    "options": [
+      "They happen often",
+      "Phone or paper diary",
+      "Shared calendar, occasional errors",
+      "One booking system showing live availability"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Double bookings",
+    "fixEn": "Use one live availability calendar",
+    "solo": null
+  },
+  {
+    "id": "rental_booking.C3",
+    "scope": "category",
+    "categoryId": "rental_booking",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you handle deposits and payments?",
+    "options": [
+      "Cash at the event or afterwards",
+      "A partial deposit on trust",
+      "Written deposit, mostly collected",
+      "Deposit paid before the booking is confirmed"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unsecured bookings",
+    "fixEn": "Require a deposit before confirming",
+    "solo": null
+  },
+  {
+    "id": "rental_booking.C4",
+    "scope": "category",
+    "categoryId": "rental_booking",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you handle damages, missing items or late returns?",
+    "options": [
+      "We find out afterwards",
+      "Visual check, no record",
+      "A checklist sometimes",
+      "Signed check-in and check-out with photos"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unrecovered damage costs",
+    "fixEn": "Use a signed check-in and check-out sheet",
+    "solo": null
+  },
+  {
+    "id": "rental_booking.C5",
+    "scope": "category",
+    "categoryId": "rental_booking",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do customers find you?",
+    "options": [
+      "Word of mouth only",
+      "Social posts, not tracked",
+      "Some sources tracked",
+      "Sources tracked, cost per booking known"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown booking sources",
+    "fixEn": "Ask every customer how they found you",
+    "solo": null
+  },
+  {
+    "id": "rental_booking.C6",
+    "scope": "category",
+    "categoryId": "rental_booking",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "Do you vary prices by day or season?",
+    "options": [
+      "Same price always",
+      "Occasional discounts",
+      "A seasonal list, rarely updated",
+      "Peak and off-peak prices reviewed each season"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Leaving money on peak days",
+    "fixEn": "Create peak and off-peak prices",
+    "solo": null
+  },
+  {
+    "id": "education_cohort.C1",
+    "scope": "category",
+    "categoryId": "education_cohort",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How full are your classes or cohorts compared with capacity?",
+    "options": [
+      "We never count it",
+      "Under 50%",
+      "50-80%",
+      "Over 80%, with a waiting list"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unfilled classes",
+    "fixEn": "Track fill rate per class every month",
+    "solo": null
+  },
+  {
+    "id": "education_cohort.C2",
+    "scope": "category",
+    "categoryId": "education_cohort",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How much tuition is paid late or never?",
+    "options": [
+      "A lot; we rarely chase",
+      "Quite a bit",
+      "Little; we chase by phone",
+      "Almost none; payment plan with automatic reminders"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unpaid tuition",
+    "fixEn": "Set payment dates and reminders at enrolment",
+    "solo": null
+  },
+  {
+    "id": "education_cohort.C3",
+    "scope": "category",
+    "categoryId": "education_cohort",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How many students leave before finishing?",
+    "options": [
+      "We don't track",
+      "Many",
+      "Some; we know why",
+      "Few; early warning on absences"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Student drop-outs",
+    "fixEn": "Alert after 2 absences and call the family",
+    "solo": null
+  },
+  {
+    "id": "education_cohort.C4",
+    "scope": "category",
+    "categoryId": "education_cohort",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How is the timetable built?",
+    "options": [
+      "Changes daily by phone",
+      "Paper timetable",
+      "Shared sheet; clashes happen",
+      "A system checks rooms and teachers"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Timetable clashes",
+    "fixEn": "Build the timetable in one shared system",
+    "solo": null
+  },
+  {
+    "id": "education_cohort.C5",
+    "scope": "category",
+    "categoryId": "education_cohort",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you convert an enquiry into an enrolment?",
+    "options": [
+      "We answer when free",
+      "We reply with prices",
+      "A visit or trial class sometimes",
+      "A trial class, then a set follow-up"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Enquiries not enrolled",
+    "fixEn": "Offer a trial class and follow up in 48 hours",
+    "solo": null
+  },
+  {
+    "id": "education_cohort.C6",
+    "scope": "category",
+    "categoryId": "education_cohort",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you evaluate teachers?",
+    "options": [
+      "Not at all",
+      "Complaints only",
+      "Occasional class visits",
+      "Regular class visits and student feedback"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Teaching quality unmeasured",
+    "fixEn": "Start a termly teacher review",
+    "solo": null
+  },
+  {
+    "id": "freelance_solo.C1",
+    "scope": "category",
+    "categoryId": "freelance_solo",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you set your price?",
+    "options": [
+      "What the client offers",
+      "A guess based on hours",
+      "A rate list updated yearly",
+      "Priced on value, above a minimum margin"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Underpricing",
+    "fixEn": "Set a minimum price per project",
+    "solo": null
+  },
+  {
+    "id": "freelance_solo.C2",
+    "scope": "category",
+    "categoryId": "freelance_solo",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How fast are your invoices paid?",
+    "options": [
+      "Often over 60 days late",
+      "30-60 days",
+      "Within 30 days",
+      "Deposit upfront; the rest within 14 days"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Late payments",
+    "fixEn": "Ask for 30-50% upfront",
+    "solo": null
+  },
+  {
+    "id": "freelance_solo.C3",
+    "scope": "category",
+    "categoryId": "freelance_solo",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Where does your next client come from?",
+    "options": [
+      "Luck",
+      "Only referrals",
+      "A couple of channels",
+      "A regular flow of prospects, tracked weekly"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unpredictable income",
+    "fixEn": "Contact 5 past clients this week",
+    "solo": null
+  },
+  {
+    "id": "freelance_solo.C4",
+    "scope": "category",
+    "categoryId": "freelance_solo",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track your time?",
+    "options": [
+      "Not at all",
+      "From memory",
+      "Sometimes with a timer",
+      "Always, per project"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unbilled time",
+    "fixEn": "Track time per project for 2 weeks",
+    "solo": null
+  },
+  {
+    "id": "freelance_solo.C5",
+    "scope": "category",
+    "categoryId": "freelance_solo",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How much of your income is recurring (monthly contracts)?",
+    "options": [
+      "None",
+      "Under 20%",
+      "20-50%",
+      "Over 50%, renewals tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No recurring income",
+    "fixEn": "Offer a monthly contract to two clients",
+    "solo": null
+  },
+  {
+    "id": "freelance_solo.C6",
+    "scope": "category",
+    "categoryId": "freelance_solo",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you handle requests for extra work?",
+    "options": [
+      "I just do extra work",
+      "I mention it but rarely charge",
+      "Agreed work in writing; changes sometimes charged",
+      "Signed work list; every change quoted before work"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Free extra work",
+    "fixEn": "Quote every change before starting",
+    "solo": null
+  },
+  {
+    "id": "trading_commercial.C1",
+    "scope": "category",
+    "categoryId": "trading_commercial",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How much money are customers late in paying you?",
+    "options": [
+      "A large amount, not tracked",
+      "A lot; we chase by phone",
+      "Tracked in a list; some overdue",
+      "Credit limits and a weekly overdue follow-up"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unpaid receivables",
+    "fixEn": "List every overdue invoice and call this week",
+    "solo": null
+  },
+  {
+    "id": "trading_commercial.C2",
+    "scope": "category",
+    "categoryId": "trading_commercial",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How often do you run out of best-sellers or hold dead stock?",
+    "options": [
+      "Often both",
+      "Often one of them",
+      "Sometimes",
+      "Rarely; reorder levels set"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Stock-outs and dead stock",
+    "fixEn": "Set reorder levels for the top 20 items",
+    "solo": null
+  },
+  {
+    "id": "trading_commercial.C3",
+    "scope": "category",
+    "categoryId": "trading_commercial",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you set selling prices and discounts?",
+    "options": [
+      "Copy competitors",
+      "Cost plus a guess",
+      "A margin list updated now and then",
+      "Margin per product known; discounts have an approved floor"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Margin leakage",
+    "fixEn": "Set a minimum margin and a discount floor",
+    "solo": null
+  },
+  {
+    "id": "trading_commercial.C4",
+    "scope": "category",
+    "categoryId": "trading_commercial",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track stock across depots or vehicles?",
+    "options": [
+      "Stock is in people's heads",
+      "We count when asked",
+      "A sheet per depot; mismatches common",
+      "Live stock per depot; transfers recorded"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Untracked stock",
+    "fixEn": "Record every transfer between depots",
+    "solo": null
+  },
+  {
+    "id": "trading_commercial.C5",
+    "scope": "category",
+    "categoryId": "trading_commercial",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you keep your best buyers and win new ones?",
+    "options": [
+      "Whoever calls; no follow-up",
+      "The owner visits when there is time",
+      "A buyer list with regular visits",
+      "Each buyer has a visit schedule, reorder reminders and tracked sales"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Buyers drift away",
+    "fixEn": "List your top 20 buyers and visit or call each one this month",
+    "solo": null
+  },
+  {
+    "id": "trading_commercial.C6",
+    "scope": "category",
+    "categoryId": "trading_commercial",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you verify deliveries and returns?",
+    "options": [
+      "Delivery slips often lost or unsigned",
+      "Signed sometimes",
+      "Signed and filed on paper",
+      "Signed slip linked to invoice; returns recorded"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Delivery disputes",
+    "fixEn": "Require a signed delivery slip for every order",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.C1",
+    "scope": "category",
+    "categoryId": "medical_clinic",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How long do patients wait on average?",
+    "options": [
+      "Over 1 hour",
+      "30-60 minutes",
+      "15-30 minutes",
+      "Under 15 minutes, tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Long waits",
+    "fixEn": "Time the wait for one week",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.C2",
+    "scope": "category",
+    "categoryId": "medical_clinic",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How many booked patients don't come?",
+    "options": [
+      "More than 1 in 5",
+      "About 1 in 10",
+      "Fewer than 1 in 10",
+      "Fewer than 1 in 20, with reminders sent"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Missed appointments",
+    "fixEn": "Send reminders the day before",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.C3",
+    "scope": "category",
+    "categoryId": "medical_clinic",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How are patient records kept?",
+    "options": [
+      "Paper files, sometimes lost",
+      "Paper plus some digital",
+      "Mostly digital, access not controlled",
+      "Digital and secure, with access by role"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Record risk",
+    "fixEn": "Move records to a secure system with roles",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.C4",
+    "scope": "category",
+    "categoryId": "medical_clinic",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you collect fees and insurance claims?",
+    "options": [
+      "Cash, not always recorded",
+      "Recorded on paper",
+      "Recorded; claims chased late",
+      "Every fee recorded; claims tracked to payment"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unrecorded fees",
+    "fixEn": "Record every consultation fee",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.C5",
+    "scope": "category",
+    "categoryId": "medical_clinic",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you manage medicines and consumables?",
+    "options": [
+      "We find out when they run out",
+      "Counted occasionally",
+      "Stock list; expiry checked sometimes",
+      "Stock and expiry tracked, with reorder alerts"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Stock-outs and expiry",
+    "fixEn": "Check expiry dates monthly",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.C6",
+    "scope": "category",
+    "categoryId": "medical_clinic",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you follow up recurring or chronic patients?",
+    "options": [
+      "They come back on their own",
+      "We call some",
+      "A reminder list kept by hand",
+      "A recall schedule with automatic reminders"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Lost follow-ups",
+    "fixEn": "Create a recall list for recurring patients",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.V.pharmacy_lab.cust",
+    "scope": "variant",
+    "categoryId": "medical_clinic",
+    "variantGroupId": "medical_clinic.pharmacy_lab",
+    "variantSlot": "cust",
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How long do customers or samples wait for service or results?",
+    "options": [
+      "Often over an hour, or results days late",
+      "Delays are common",
+      "Mostly on time",
+      "A promised time, met and tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Long waits",
+    "fixEn": "Give every customer or sample a promised time",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.V.pharmacy_lab.fin",
+    "scope": "variant",
+    "categoryId": "medical_clinic",
+    "variantGroupId": "medical_clinic.pharmacy_lab",
+    "variantSlot": "fin",
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track margin on products or tests, and unpaid accounts?",
+    "options": [
+      "We don't",
+      "Total sales only",
+      "Margin on main items; some unpaid accounts tracked",
+      "Margin per item or test; unpaid accounts listed weekly"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown margin and unpaid accounts",
+    "fixEn": "List unpaid accounts and margin on your top 20 items",
+    "solo": null
+  },
+  {
+    "id": "medical_clinic.V.pharmacy_lab.ops",
+    "scope": "variant",
+    "categoryId": "medical_clinic",
+    "variantGroupId": "medical_clinic.pharmacy_lab",
+    "variantSlot": "ops",
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you manage stock expiry or sample tracking, and quality checks?",
+    "options": [
+      "We find problems late",
+      "Occasional checks",
+      "A checklist, not always followed",
+      "Expiry or sample tracking with scheduled quality checks"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Expiry and quality risk",
+    "fixEn": "Check expiry or sample logs weekly",
+    "solo": null
+  },
+  {
+    "id": "auto_garage.C1",
+    "scope": "category",
+    "categoryId": "auto_garage",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you record a vehicle when it arrives?",
+    "options": [
+      "Verbally",
+      "Name and plate on paper",
+      "A repair order, no photos or checklist",
+      "A signed repair order with photos"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Intake disputes",
+    "fixEn": "Use a signed intake sheet with photos",
+    "solo": null
+  },
+  {
+    "id": "auto_garage.C2",
+    "scope": "category",
+    "categoryId": "auto_garage",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "When do customers approve extra work?",
+    "options": [
+      "After it is done",
+      "By phone, no record",
+      "By phone, noted",
+      "A written quote approved before extra work"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unpaid extra work",
+    "fixEn": "Never start extra work without written approval",
+    "solo": null
+  },
+  {
+    "id": "auto_garage.C3",
+    "scope": "category",
+    "categoryId": "auto_garage",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How long do cars sit waiting (parts, approval, space)?",
+    "options": [
+      "Many wait days with no update",
+      "Delays are common",
+      "We track the main delays",
+      "Every car has a status and a promised time"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow turnaround",
+    "fixEn": "Give every car a status and a promised time",
+    "solo": null
+  },
+  {
+    "id": "auto_garage.C4",
+    "scope": "category",
+    "categoryId": "auto_garage",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you price parts and labour?",
+    "options": [
+      "Depends on the customer",
+      "Fixed rates, not updated",
+      "A labour rate list; parts margin varies",
+      "Labour rate and parts margin checked per job"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Margin leakage",
+    "fixEn": "Set a labour rate and a parts margin rule",
+    "solo": null
+  },
+  {
+    "id": "auto_garage.C5",
+    "scope": "category",
+    "categoryId": "auto_garage",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you follow up after a repair?",
+    "options": [
+      "Not at all",
+      "Customers return by chance",
+      "We call for the next service sometimes",
+      "Service reminders by mileage or date"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "No repeat service",
+    "fixEn": "Send a reminder for the next service",
+    "solo": null
+  },
+  {
+    "id": "auto_garage.C6",
+    "scope": "category",
+    "categoryId": "auto_garage",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you handle comebacks (repeat repairs)?",
+    "options": [
+      "We fix them free, no record",
+      "We note a few",
+      "Recorded; causes not analysed",
+      "Recorded with cause and reviewed monthly"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Repeat repairs",
+    "fixEn": "Record every comeback and its cause",
+    "solo": null
+  },
+  {
+    "id": "real_estate.C1",
+    "scope": "category",
+    "categoryId": "real_estate",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How fast do you respond to a property enquiry?",
+    "options": [
+      "Next day or later",
+      "Same day",
+      "Within 1 hour",
+      "Within 15 minutes, all logged"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow lead response",
+    "fixEn": "Reply to every enquiry within 15 minutes",
+    "solo": null
+  },
+  {
+    "id": "real_estate.C2",
+    "scope": "category",
+    "categoryId": "real_estate",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you follow up leads that don't buy or rent right away?",
+    "options": [
+      "We drop them",
+      "We call once",
+      "We call a few times",
+      "A set follow-up sequence over months, tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Lost warm leads",
+    "fixEn": "Follow up every lead at 3, 7 and 30 days",
+    "solo": null
+  },
+  {
+    "id": "real_estate.C3",
+    "scope": "category",
+    "categoryId": "real_estate",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you manage mandates (agreements to sell or rent) and listings?",
+    "options": [
+      "Chats and memory",
+      "Paper or a sheet; duplicates",
+      "One list, partly updated",
+      "One system for agreements, status and expiry dates"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Stale or lost listings",
+    "fixEn": "Put every agreement in one list with an expiry date",
+    "solo": null
+  },
+  {
+    "id": "real_estate.C4",
+    "scope": "category",
+    "categoryId": "real_estate",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track commissions and payments?",
+    "options": [
+      "From memory",
+      "A notebook",
+      "A sheet with late updates",
+      "Every deal recorded with commission and due date"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Uncollected commission",
+    "fixEn": "Record every deal and its commission status",
+    "solo": null
+  },
+  {
+    "id": "real_estate.C5",
+    "scope": "category",
+    "categoryId": "real_estate",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "MKT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you advertise your listings?",
+    "options": [
+      "Free sites only, no tracking",
+      "Social posts, no tracking",
+      "Several channels; sources tracked sometimes",
+      "Good photos, tracked sources, known cost per lead"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Weak listing marketing",
+    "fixEn": "Track which channel brings each enquiry",
+    "solo": null
+  },
+  {
+    "id": "real_estate.C6",
+    "scope": "category",
+    "categoryId": "real_estate",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you measure the path from enquiry to visit to deal?",
+    "options": [
+      "We don't count",
+      "Rough idea",
+      "Counted monthly",
+      "Enquiries, visits, offers and deals counted per agent"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown conversion",
+    "fixEn": "Count enquiries, visits and deals every month",
+    "solo": null
+  },
+  {
+    "id": "real_estate.V.rental_management.cust",
+    "scope": "variant",
+    "categoryId": "real_estate",
+    "variantGroupId": "real_estate.rental_management",
+    "variantSlot": "cust",
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How long do vacant units or empty periods last?",
+    "options": [
+      "Months, and we don't chase",
+      "A few months",
+      "A few weeks",
+      "Days; a waiting list and a re-letting routine"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Long vacancy",
+    "fixEn": "Start re-letting 60 days before a lease ends",
+    "solo": null
+  },
+  {
+    "id": "real_estate.V.rental_management.fin",
+    "scope": "variant",
+    "categoryId": "real_estate",
+    "variantGroupId": "real_estate.rental_management",
+    "variantSlot": "fin",
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How much rent or service charge is paid late?",
+    "options": [
+      "A lot; we rarely chase",
+      "Quite a bit",
+      "Little; we chase by phone",
+      "Almost none; automatic reminders"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Late rent",
+    "fixEn": "Send a reminder 3 days before the due date",
+    "solo": null
+  },
+  {
+    "id": "real_estate.V.rental_management.ops",
+    "scope": "variant",
+    "categoryId": "real_estate",
+    "variantGroupId": "real_estate.rental_management",
+    "variantSlot": "ops",
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you handle repair requests from tenants or occupants?",
+    "options": [
+      "By phone; some are forgotten",
+      "A notebook",
+      "A shared list; delays are common",
+      "Each request has an owner, a status and a deadline"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Forgotten repair requests",
+    "fixEn": "Note every request with an owner and a date",
+    "solo": null
+  },
+  {
+    "id": "real_estate.V.valuation.cust",
+    "scope": "variant",
+    "categoryId": "real_estate",
+    "variantGroupId": "real_estate.valuation",
+    "variantSlot": "cust",
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How fast do you send a quote after an enquiry?",
+    "options": [
+      "Days or more",
+      "Next day",
+      "Same day",
+      "Within 2 hours, from a standard price list"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow quotes",
+    "fixEn": "Use a standard price list and quote within 2 hours",
+    "solo": null
+  },
+  {
+    "id": "real_estate.V.valuation.fin",
+    "scope": "variant",
+    "categoryId": "real_estate",
+    "variantGroupId": "real_estate.valuation",
+    "variantSlot": "fin",
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you price a valuation, and how many clients pay late?",
+    "options": [
+      "By negotiation; payment is often late",
+      "A rough price list; some pay late",
+      "A price list; most pay on delivery",
+      "A price list and a deposit; paid on delivery"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unpriced or unpaid valuations",
+    "fixEn": "Take a deposit before starting",
+    "solo": null
+  },
+  {
+    "id": "real_estate.V.valuation.ops",
+    "scope": "variant",
+    "categoryId": "real_estate",
+    "variantGroupId": "real_estate.valuation",
+    "variantSlot": "ops",
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you make sure every report follows the same method and is reviewed?",
+    "options": [
+      "Each person does it their way",
+      "A template, no review",
+      "A template, reviewed sometimes",
+      "A standard method and a second-person review before sending"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Inconsistent reports",
+    "fixEn": "Add a second-person review before sending",
+    "solo": null
+  },
+  {
+    "id": "manufacturing_production.C1",
+    "scope": "category",
+    "categoryId": "manufacturing_production",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you know the true cost of each product?",
+    "options": [
+      "Price copied from competitors or by feel",
+      "Material cost only",
+      "Material and labour estimated",
+      "Materials, labour and fixed costs counted per product"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown product cost",
+    "fixEn": "Cost your top 5 products fully",
+    "solo": null
+  },
+  {
+    "id": "manufacturing_production.C2",
+    "scope": "category",
+    "categoryId": "manufacturing_production",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you plan production?",
+    "options": [
+      "As orders arrive; rush every day",
+      "Weekly plan on paper",
+      "A plan that often changes",
+      "Work orders with dates; capacity checked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Chaotic production",
+    "fixEn": "Issue a written work order for every job",
+    "solo": null
+  },
+  {
+    "id": "manufacturing_production.C3",
+    "scope": "category",
+    "categoryId": "manufacturing_production",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you catch defects?",
+    "options": [
+      "Customers tell us",
+      "One final check by one person",
+      "A checklist at the end",
+      "Checks at each stage with recorded results"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Defects reaching customers",
+    "fixEn": "Add a checklist at the middle and end of each job",
+    "solo": null
+  },
+  {
+    "id": "manufacturing_production.C4",
+    "scope": "category",
+    "categoryId": "manufacturing_production",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How much material is wasted?",
+    "options": [
+      "We never measure it",
+      "A lot",
+      "Measured sometimes",
+      "Waste rate tracked per batch and reduced"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Material waste",
+    "fixEn": "Measure waste on your next 5 jobs",
+    "solo": null
+  },
+  {
+    "id": "manufacturing_production.C5",
+    "scope": "category",
+    "categoryId": "manufacturing_production",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "result",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How often are orders delivered on time?",
+    "options": [
+      "Under half",
+      "About 60-70%",
+      "About 80%",
+      "Over 90%, tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Late deliveries",
+    "fixEn": "Promise dates from the work order, not by feel",
+    "solo": null
+  },
+  {
+    "id": "manufacturing_production.C6",
+    "scope": "category",
+    "categoryId": "manufacturing_production",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you control raw materials and supplier delivery?",
+    "options": [
+      "We run out unexpectedly",
+      "Buy when low",
+      "A stock list with mismatches",
+      "Reorder levels and supplier lead times tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Material stock-outs",
+    "fixEn": "Set reorder levels for the 10 key materials",
+    "solo": null
+  },
+  {
+    "id": "legal_accounting.C1",
+    "scope": "category",
+    "categoryId": "legal_accounting",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you track deadlines and hearings?",
+    "options": [
+      "Memory and a paper diary",
+      "Phone reminders",
+      "A shared calendar; occasional misses",
+      "A central calendar with alerts and a backup person"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Missed deadlines",
+    "fixEn": "Put every deadline in one shared calendar with alerts",
+    "solo": null
+  },
+  {
+    "id": "legal_accounting.C2",
+    "scope": "category",
+    "categoryId": "legal_accounting",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track billable time?",
+    "options": [
+      "We don't",
+      "Estimated at the end of the file",
+      "Timesheets filled late",
+      "Time recorded daily per file"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unbilled hours",
+    "fixEn": "Record time daily per file",
+    "solo": null
+  },
+  {
+    "id": "legal_accounting.C3",
+    "scope": "category",
+    "categoryId": "legal_accounting",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How fast are fees collected?",
+    "options": [
+      "Often unpaid for months",
+      "Collected at the end of the file",
+      "An advance for some clients",
+      "Advance upfront; invoices sent on schedule"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Late fees",
+    "fixEn": "Take an advance before starting",
+    "solo": null
+  },
+  {
+    "id": "legal_accounting.C4",
+    "scope": "category",
+    "categoryId": "legal_accounting",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How are client files organised?",
+    "options": [
+      "Paper stacks",
+      "Folders per client, hard to find",
+      "A mix of digital and paper",
+      "One file system with a standard structure and access control"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Lost documents",
+    "fixEn": "Use one standard folder structure for every file",
+    "solo": null
+  },
+  {
+    "id": "legal_accounting.C5",
+    "scope": "category",
+    "categoryId": "legal_accounting",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you win and keep clients?",
+    "options": [
+      "Referrals only",
+      "Referrals and occasional ads",
+      "An active network, not tracked",
+      "Tracked referral sources; regular follow-up with past clients"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unmanaged client prospects",
+    "fixEn": "Contact past clients twice a year",
+    "solo": null
+  },
+  {
+    "id": "legal_accounting.C6",
+    "scope": "category",
+    "categoryId": "legal_accounting",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How is work divided between partners and staff?",
+    "options": [
+      "Partners do everything",
+      "Delegated ad hoc",
+      "A clear split, not reviewed",
+      "A written split with supervision"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Partner overload",
+    "fixEn": "Write who does what on each type of file",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.C1",
+    "scope": "category",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "result",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How many deliveries succeed on the first attempt?",
+    "options": [
+      "Under 70%",
+      "70-80%",
+      "80-90%",
+      "Over 90%, with reasons for failures recorded"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Failed deliveries",
+    "fixEn": "Record the reason for every failed delivery",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.C2",
+    "scope": "category",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you collect and check cash on delivery?",
+    "options": [
+      "Drivers keep cash for days",
+      "Cash counted weekly",
+      "Counted daily; differences sometimes",
+      "Each driver's cash matched every day; differences investigated"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Cash on delivery losses",
+    "fixEn": "Match each driver's cash every evening",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.C3",
+    "scope": "category",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you plan routes and runs?",
+    "options": [
+      "Drivers choose",
+      "The dispatcher plans from memory",
+      "A plan on paper or a sheet",
+      "Daily routes planned by zone and load"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Wasted kilometres",
+    "fixEn": "Plan daily routes by zone",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.C4",
+    "scope": "category",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Do you know your cost per delivery?",
+    "options": [
+      "No",
+      "Fuel and salary only",
+      "Estimated per run",
+      "Tracked per zone and per driver"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown delivery cost",
+    "fixEn": "Calculate cost per delivery for your top 3 zones",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.C5",
+    "scope": "category",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you give customers tracking updates?",
+    "options": [
+      "Customers call us",
+      "A message when delivered",
+      "Status updates sometimes",
+      "Automatic tracking updates and proof of delivery"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Customer chasing calls",
+    "fixEn": "Send a status message at pickup and delivery",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.C6",
+    "scope": "category",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you manage and measure drivers?",
+    "options": [
+      "No measure",
+      "Complaints only",
+      "Deliveries counted",
+      "A daily score sheet per driver"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unmanaged drivers",
+    "fixEn": "Publish a daily score sheet per driver",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.V.freight_heavy.cust",
+    "scope": "variant",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": "logistics_delivery.freight_heavy",
+    "variantSlot": "cust",
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How fast do you send a quote and confirm a job?",
+    "options": [
+      "Days",
+      "Next day",
+      "Same day",
+      "Within hours, from a price list"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Slow quotes",
+    "fixEn": "Build a price list and quote within hours",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.V.freight_heavy.fin",
+    "scope": "variant",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": "logistics_delivery.freight_heavy",
+    "variantSlot": "fin",
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Do you know the profit on each job or trip?",
+    "options": [
+      "No",
+      "Only the revenue per job",
+      "Rough costs per job",
+      "Real costs and profit per job, checked after delivery"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown profit per job",
+    "fixEn": "Calculate profit on your last 10 jobs",
+    "solo": null
+  },
+  {
+    "id": "logistics_delivery.V.freight_heavy.ops",
+    "scope": "variant",
+    "categoryId": "logistics_delivery",
+    "variantGroupId": "logistics_delivery.freight_heavy",
+    "variantSlot": "ops",
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track each job's documents and status (loading, customs, delivery)?",
+    "options": [
+      "Phone calls and memory",
+      "Paper files",
+      "A shared sheet, updated late",
+      "Every job has a status and a document checklist"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Lost job documents",
+    "fixEn": "Give every job a status and a document checklist",
+    "solo": null
+  },
+  {
+    "id": "construction_contractor.C1",
+    "scope": "category",
+    "categoryId": "construction_contractor",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you compare actual costs with the quote?",
+    "options": [
+      "We find out at the end",
+      "A rough idea monthly",
+      "Compared at certain stages",
+      "Every week, real cost vs quote per item"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Cost overruns",
+    "fixEn": "Compare real vs quoted cost weekly on your biggest site",
+    "solo": null
+  },
+  {
+    "id": "construction_contractor.C2",
+    "scope": "category",
+    "categoryId": "construction_contractor",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you bill progress and collect payments?",
+    "options": [
+      "Paid at the end",
+      "Informal advances",
+      "Progress statements, often late",
+      "Progress billing on schedule; payments chased within a week"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Cash tied up in sites",
+    "fixEn": "Bill progress on a fixed schedule",
+    "solo": null
+  },
+  {
+    "id": "construction_contractor.C3",
+    "scope": "category",
+    "categoryId": "construction_contractor",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you track site progress?",
+    "options": [
+      "Visits only",
+      "A weekly verbal report",
+      "A weekly written report",
+      "A daily site log and photos tied to the plan"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Hidden delays",
+    "fixEn": "Start a daily site log with photos",
+    "solo": null
+  },
+  {
+    "id": "construction_contractor.C4",
+    "scope": "category",
+    "categoryId": "construction_contractor",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you manage subcontractors and supplier costs?",
+    "options": [
+      "Verbal agreements",
+      "Written price, not controlled",
+      "Contracts, measured loosely",
+      "Signed contracts; pay only for measured work"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Subcontractor overpayment",
+    "fixEn": "Pay only on measured, validated quantities",
+    "solo": null
+  },
+  {
+    "id": "construction_contractor.C5",
+    "scope": "category",
+    "categoryId": "construction_contractor",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you handle defects, guarantees and handover?",
+    "options": [
+      "We handle it when the client complains",
+      "A list when we remember",
+      "A defects list at handover",
+      "A written defects list with deadlines"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Handover and retention disputes",
+    "fixEn": "Use a written defects list with dates",
+    "solo": null
+  },
+  {
+    "id": "construction_contractor.C6",
+    "scope": "category",
+    "categoryId": "construction_contractor",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you win new tenders or clients?",
+    "options": [
+      "Word of mouth",
+      "Some tenders",
+      "Regular tenders; win rate unknown",
+      "Tenders tracked: submitted, won, margin"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unmanaged tenders",
+    "fixEn": "Track every tender and its result",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.C1",
+    "scope": "category",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Do you know cost and profit per parcel or animal batch?",
+    "options": [
+      "No",
+      "Only for the whole farm",
+      "Roughly per crop or group",
+      "Cost and profit per parcel or batch"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown profit per parcel",
+    "fixEn": "Record costs per parcel for one season",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.C2",
+    "scope": "category",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you record yields and harvests?",
+    "options": [
+      "Not recorded",
+      "A notebook",
+      "Recorded per harvest",
+      "Yield per parcel per season, compared"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unmeasured yields",
+    "fixEn": "Weigh and record every harvest",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.C3",
+    "scope": "category",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you track inputs (feed, fertiliser, water)?",
+    "options": [
+      "Bought when needed, no record",
+      "Receipts kept",
+      "Quantities noted",
+      "Recorded per parcel or batch; waste checked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Input waste",
+    "fixEn": "Record inputs per parcel or batch",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.C4",
+    "scope": "category",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you monitor livestock health and losses?",
+    "options": [
+      "We notice when animals die",
+      "We count losses",
+      "Regular checks with records",
+      "A health register with a loss rate tracked"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Livestock losses",
+    "fixEn": "Keep a health and loss register",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.C5",
+    "scope": "category",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you decide when and to whom to sell?",
+    "options": [
+      "Whoever comes",
+      "A usual buyer",
+      "Compare prices sometimes",
+      "Planned sales with price knowledge and contracts"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Low sale prices",
+    "fixEn": "Compare 3 buyers before the next sale",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.C6",
+    "scope": "category",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you plan cash and labour for the seasons?",
+    "options": [
+      "Day by day",
+      "A rough idea",
+      "A seasonal plan, not written",
+      "A written seasonal cash and labour plan"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Seasonal cash gaps",
+    "fixEn": "Write a month-by-month cash and labour plan",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.V.processing.cust",
+    "scope": "variant",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": "agriculture_farming.processing",
+    "variantSlot": "cust",
+    "defaultStage": 1,
+    "dimensions": [
+      "CUST"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": null,
+    "textEn": "How do you tell customers or growers when their product is ready?",
+    "options": [
+      "They come and ask",
+      "We call some",
+      "We message sometimes",
+      "An automatic message with the pickup time"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Customers chasing us",
+    "fixEn": "Message every customer when their product is ready",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.V.processing.fin",
+    "scope": "variant",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": "agriculture_farming.processing",
+    "variantSlot": "fin",
+    "defaultStage": 1,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "Do you know your cost and margin per batch or per kilo?",
+    "options": [
+      "No",
+      "Roughly",
+      "For main products",
+      "Per batch"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unknown batch margin",
+    "fixEn": "Calculate cost per kilo on your last 5 batches",
+    "solo": null
+  },
+  {
+    "id": "agriculture_farming.V.processing.ops",
+    "scope": "variant",
+    "categoryId": "agriculture_farming",
+    "variantGroupId": "agriculture_farming.processing",
+    "variantSlot": "ops",
+    "defaultStage": 1,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": null,
+    "textEn": "How do you record each batch (weight, quality, owner, date)?",
+    "options": [
+      "From memory",
+      "A paper note",
+      "A list, sometimes late",
+      "Every batch recorded with weight, quality and owner"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Batch mix-ups",
+    "fixEn": "Record every batch with weight, quality and owner",
+    "solo": null
+  },
+  {
+    "id": "M.multi_site",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": "P4 branches >= 2",
+    "textEn": "How do you compare your branches?",
+    "options": [
+      "We don't",
+      "By feel",
+      "Monthly sales per branch",
+      "One summary screen per branch with targets"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Unmanaged branches",
+    "fixEn": "Compare branches on 3 numbers monthly",
+    "solo": null
+  },
+  {
+    "id": "M.shift_staff",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "PEOPLE"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": "activity tag AND P3 team >= 6",
+    "textEn": "How do you plan staff shifts?",
+    "options": [
+      "Decided the same day",
+      "A weekly list on paper",
+      "A shared schedule, changed often",
+      "A schedule published a week ahead, linked to demand"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Shift chaos",
+    "fixEn": "Publish shifts a week ahead",
+    "solo": null
+  },
+  {
+    "id": "M.credit_sales",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": "activity tag",
+    "textEn": "How do you decide who gets credit?",
+    "options": [
+      "Anyone who asks",
+      "People I know",
+      "A rule, rarely enforced",
+      "A written limit per customer, checked before each sale"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Bad debts",
+    "fixEn": "Set a credit limit per customer",
+    "solo": null
+  },
+  {
+    "id": "M.delivery",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": "activity tag",
+    "textEn": "How do you track deliveries to customers?",
+    "options": [
+      "We don't",
+      "By phone",
+      "A list of deliveries",
+      "Every delivery has a status and signed proof"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Untracked deliveries",
+    "fixEn": "Give each delivery a status and proof",
+    "solo": null
+  },
+  {
+    "id": "M.cash_heavy",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "FIN"
+    ],
+    "weight": 3,
+    "type": "practice",
+    "effort": "S",
+    "triggerRule": "activity tag",
+    "textEn": "How do you control cash in your business?",
+    "options": [
+      "The owner holds it",
+      "Counted occasionally",
+      "Counted daily, not matched to sales",
+      "Cash counted and matched to sales daily"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Cash leakage",
+    "fixEn": "Match cash to sales daily",
+    "solo": null
+  },
+  {
+    "id": "M.seasonal",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "STRAT"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": "activity tag",
+    "textEn": "How do you prepare for your peak and slow seasons?",
+    "options": [
+      "We react when it comes",
+      "A rough idea",
+      "A plan for the peak only",
+      "A written plan for peak and slow seasons"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Season shocks",
+    "fixEn": "Plan next peak and slow season on one page",
+    "solo": null
+  },
+  {
+    "id": "M.regulated",
+    "scope": "modifier",
+    "categoryId": null,
+    "variantGroupId": null,
+    "variantSlot": null,
+    "defaultStage": 2,
+    "dimensions": [
+      "OPS"
+    ],
+    "weight": 2,
+    "type": "practice",
+    "effort": "M",
+    "triggerRule": "activity tag",
+    "textEn": "How do you keep licences, inspections and required documents up to date?",
+    "options": [
+      "We deal with it when asked",
+      "One person remembers",
+      "A list with dates, not reviewed",
+      "A compliance calendar with owners and alerts"
+    ],
+    "points": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "leakEn": "Compliance risk",
+    "fixEn": "Create a compliance calendar",
+    "solo": null
+  }
+]
