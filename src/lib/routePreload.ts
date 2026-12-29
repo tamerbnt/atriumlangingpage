@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { PageRoute } from '../types';
 
 const loadWhatWeDoPage = () => import('../pages/WhatWeDoPage');
+const loadWhoWeArePage = () => import('../pages/WhoWeArePage');
 const loadPlatformPage = () => import('../pages/PlatformPage');
 const loadProofPage = () => import('../pages/ResultsPage');
 const loadScorecardPage = () => import('../pages/ScorecardPage');
@@ -9,6 +10,9 @@ const loadProfilePage = () => import('../pages/ProfilePage');
 
 export const LazyWhatWeDoPage = lazy(() =>
   loadWhatWeDoPage().then((m) => ({ default: m.WhatWeDoPage }))
+);
+export const LazyWhoWeArePage = lazy(() =>
+  loadWhoWeArePage().then((m) => ({ default: m.WhoWeArePage }))
 );
 export const LazyPlatformPage = lazy(() =>
   loadPlatformPage().then((m) => ({ default: m.PlatformPage }))
@@ -33,6 +37,9 @@ export function preloadRoute(route: PageRoute): void {
     case 'services':
       void loadWhatWeDoPage();
       break;
+    case 'about':
+      void loadWhoWeArePage();
+      break;
     case 'platform':
       void loadPlatformPage();
       break;
@@ -51,10 +58,11 @@ export function preloadRoute(route: PageRoute): void {
 }
 
 export async function preloadAllRoutes(): Promise<void> {
-  const routes: PageRoute[] = ['method', 'platform', 'proof', 'scorecard', 'profile'];
+  const routes: PageRoute[] = ['method', 'about', 'platform', 'proof', 'scorecard', 'profile'];
   routes.forEach((route) => preloaded.add(route));
   await Promise.allSettled([
     loadWhatWeDoPage(),
+    loadWhoWeArePage(),
     loadPlatformPage(),
     loadProofPage(),
     loadScorecardPage(),
@@ -80,7 +88,7 @@ export function preloadRoutesOnIdle(): () => void {
   }
 
   idlePreloadScheduled = true;
-  const routes: PageRoute[] = ['method', 'platform', 'proof', 'scorecard', 'profile'];
+  const routes: PageRoute[] = ['method', 'about', 'platform', 'proof', 'scorecard', 'profile'];
   const w = window as Window & {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
     cancelIdleCallback?: (id: number) => void;

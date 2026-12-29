@@ -3,6 +3,7 @@ export type Language = 'fr' | 'ar' | 'en';
 export type PageRoute =
   | 'home'
   | 'method'
+  | 'about'
   | 'services'
   | 'platform'
   | 'proof'

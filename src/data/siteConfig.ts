@@ -125,6 +125,7 @@ export const SITE_CONFIG: {
   routes: {
     home: '/',
     method: '/methode',
+    about: '/qui-sommes-nous',
     services: '/services',
     platform: '/plateforme',
     proof: '/preuves',

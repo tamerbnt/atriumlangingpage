@@ -125,6 +125,18 @@ export const SEO_META: Record<PageRoute, { title: LocalizedText; description: Lo
       en: 'Create your Atrium account or sign in to access your diagnostics and requests.',
     },
   },
+  about: {
+    title: {
+      fr: 'Qui sommes-nous — Atrium',
+      ar: 'من نحن — أتريوم',
+      en: 'Who We Are — Atrium',
+    },
+    description: {
+      fr: 'À nous de bâtir. À vous de garder. Découvrez l’équipe, nos principes et l’ensemble de nos savoir-faire.',
+      ar: 'نبنيه بإتقان. وتحتفظ به لك. تعرّف على الفريق ومبادئنا وقدراتنا.',
+      en: 'Ours to Build. Yours to Keep. Meet the builders, our principles, and full capabilities.',
+    },
+  },
 };
 
 export const NAV_COPY: {
@@ -135,6 +147,7 @@ export const NAV_COPY: {
 } = {
   links: [
     { route: 'method', label: { fr: 'Ce que nous faisons', ar: 'ماذا نقدم', en: 'What We Do' } },
+    { route: 'about', label: { fr: 'Qui sommes-nous', ar: 'من نحن', en: 'Who We Are' } },
     { route: 'platform', label: { fr: 'Plateforme', ar: 'المنصة', en: 'Platform' } },
     { route: 'proof', label: { fr: 'Scénarios', ar: 'نماذج العمل', en: 'Scenarios' } },
     { route: 'scorecard', label: { fr: 'Scorecard', ar: 'التقييم', en: 'Scorecard' } },
@@ -231,6 +244,21 @@ export const NAV_DROPDOWNS: Record<
           en: 'A team that runs without calling you.',
         },
         image: '/src/assets/images/wwd_owner_people_v3_1798426906536.jpg',
+      },
+      {
+        id: 'wwd-about',
+        route: 'about',
+        title: {
+          fr: 'Qui sommes-nous',
+          ar: 'من نحن',
+          en: 'Who We Are',
+        },
+        description: {
+          fr: 'À nous de bâtir. À vous de garder.',
+          ar: 'نبنيه بإتقان. وتحتفظ به لك.',
+          en: 'Ours to Build. Yours to Keep.',
+        },
+        image: '/src/assets/images/about_hero_manifesto_1798533157292.jpg',
       },
     ],
   },

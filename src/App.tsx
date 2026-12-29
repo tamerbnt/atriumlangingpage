@@ -21,6 +21,7 @@ import {
   LazyProofPage,
   LazyScorecardPage,
   LazyWhatWeDoPage,
+  LazyWhoWeArePage,
   preloadRoute,
   preloadRoutesOnIdle,
 } from './lib/routePreload';
@@ -213,7 +214,9 @@ export default function App() {
             window.setTimeout(() => {
               const el = document.getElementById(sectionId);
               if (el) {
-                scrollToElement(el, { offset: -88 });
+                scrollToElement(el, {
+                  offset: sectionId === 'wwd-deliver' ? 0 : -88,
+                });
               }
             }, 80);
           });
@@ -224,7 +227,9 @@ export default function App() {
         if (sectionId) {
           const el = document.getElementById(sectionId);
           if (el) {
-            scrollToElement(el, { offset: -88 });
+            scrollToElement(el, {
+              offset: sectionId === 'wwd-deliver' ? 0 : -88,
+            });
             return;
           }
         }
@@ -242,6 +247,7 @@ export default function App() {
       const routeLabels: Record<PageRoute, Record<Language, string>> = {
         home: { fr: 'Accueil', ar: 'الرئيسية', en: 'Home' },
         method: { fr: 'Méthode', ar: 'المنهجية', en: 'Method' },
+        about: { fr: 'Qui sommes-nous', ar: 'من نحن', en: 'Who We Are' },
         services: { fr: 'Services', ar: 'الخدمات', en: 'Services' },
         platform: { fr: 'Plateforme', ar: 'المنصة', en: 'Platform' },
         proof: { fr: 'Scénarios', ar: 'النتائج', en: 'Scenarios' },
@@ -428,6 +434,8 @@ export default function App() {
       case 'method':
       case 'services':
         return <LazyWhatWeDoPage lang={lang} onNavigate={handleNavigate} />;
+      case 'about':
+        return <LazyWhoWeArePage lang={lang} onNavigate={handleNavigate} />;
       case 'platform':
         return <LazyPlatformPage lang={lang} onNavigate={handleNavigate} />;
       case 'proof':
@@ -472,7 +480,7 @@ export default function App() {
             onContinueAuthEmail={handleContinueAuthEmail}
           >
             <Suspense
-              fallback={<RouteFallback dark={currentPage === 'method' || currentPage === 'services'} />}
+              fallback={<RouteFallback dark={currentPage === 'method' || currentPage === 'services' || currentPage === 'about'} />}
             >
               {renderPage()}
             </Suspense>

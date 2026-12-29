@@ -323,7 +323,7 @@ export function Layout({
   return (
     <div
       className={`min-h-screen flex flex-col overflow-x-clip ${
-        currentPage === 'method' || currentPage === 'services'
+        currentPage === 'method' || currentPage === 'services' || currentPage === 'about'
           ? 'bg-[#000000] text-[#FFFFFF]'
           : 'bg-[#FFFFFF] text-[#0D0D0D]'
       }`}

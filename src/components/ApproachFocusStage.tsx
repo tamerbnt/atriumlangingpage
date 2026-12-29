@@ -96,30 +96,39 @@ export function ApproachFocusStage({ lang, onNavigate }: ApproachFocusStageProps
   const yOffsetStep = isMobile ? 96 : 132;
 
   const applyFocusLayout = useCallback(
-    (floatIdx: number) => {
+    (progress: number) => {
+      // Hold Beat 3 crisp around 0.72..0.86, then apply a calm blurred exit dissolve (0.86..1.0)
+      const beatProgress = Math.min(1, progress / 0.78);
+      const floatIdx = beatProgress * (TOTAL_BEATS - 1);
+      const exitT = Math.max(0, Math.min(1, (progress - 0.85) / 0.15));
+      const exitEase = exitT * exitT * (3 - 2 * exitT);
+
       for (let i = 0; i < TOTAL_BEATS; i++) {
         const el = beatRefs.current[i];
         if (!el) continue;
         const delta = i - floatIdx;
         const abs = Math.abs(delta);
+        const isLast = i === TOTAL_BEATS - 1;
 
-        const y = delta * yOffsetStep;
-        const scale = Math.max(0.8, 1 - abs * 0.11);
-        const opacity =
+        const y = delta * yOffsetStep - (isLast ? exitEase * 24 : 0);
+        const scale = Math.max(0.8, 1 - abs * 0.11) * (isLast ? 1 - exitEase * 0.045 : 1);
+        const baseOpacity =
           abs < 0.16
             ? 1
             : abs < 0.85
               ? Math.max(0, 1 - (abs - 0.16) * 1.15)
               : Math.max(0, 0.21 - (abs - 0.85) * 0.24);
-        const blurPx =
+        const opacity = isLast ? baseOpacity * (1 - exitEase * 0.88) : baseOpacity;
+        const baseBlurPx =
           abs < 0.14
             ? 0
             : Math.min(9.5, Math.pow(abs - 0.14, 1.12) * 5.2);
+        const blurPx = isLast ? Math.max(baseBlurPx, exitEase * 16) : baseBlurPx;
 
         el.style.transform = `translate3d(0, calc(-50% + ${y.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.filter = blurPx < 0.1 ? 'none' : `blur(${blurPx.toFixed(2)}px)`;
-        el.style.pointerEvents = abs < 0.45 ? 'auto' : 'none';
+        el.style.pointerEvents = abs < 0.45 && (!isLast || exitT < 0.4) ? 'auto' : 'none';
         el.style.zIndex = String(Math.round((3 - abs) * 10));
       }
     },
@@ -129,13 +138,13 @@ export function ApproachFocusStage({ lang, onNavigate }: ApproachFocusStageProps
   useMotionValueEvent(smoothProgress, 'change', (progress) => {
     if (prefersReduced) return;
     const clamped = Math.max(0, Math.min(1, progress));
-    applyFocusLayout(clamped * (TOTAL_BEATS - 1));
+    applyFocusLayout(clamped);
   });
 
   useEffect(() => {
     if (prefersReduced) return;
     const initial = Math.max(0, Math.min(1, smoothProgress.get()));
-    applyFocusLayout(initial * (TOTAL_BEATS - 1));
+    applyFocusLayout(initial);
   }, [applyFocusLayout, prefersReduced, smoothProgress]);
 
   if (prefersReduced) {
@@ -204,7 +213,7 @@ export function ApproachFocusStage({ lang, onNavigate }: ApproachFocusStageProps
       ref={containerRef}
       aria-label={lang === 'fr' ? 'Pourquoi cette approche' : lang === 'ar' ? 'لماذا هذه الطريقة' : 'Why this works'}
       data-zone-tone="dark"
-      className="relative bg-[#000000] text-[#FFFFFF] h-[250svh]"
+      className="relative bg-[#000000] text-[#FFFFFF] h-[275svh]"
     >
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center justify-center px-6 sm:px-10 lg:px-14">
         <div className="relative w-full max-w-5xl h-full">
@@ -254,7 +263,7 @@ export function ApproachFocusStage({ lang, onNavigate }: ApproachFocusStageProps
                     underlined
                     onClick={() => {
                       const el = document.getElementById('wwd-deliver');
-                      if (el) scrollToElement(el, { offset: -72 });
+                      if (el) scrollToElement(el, { offset: 0 });
                     }}
                   >
                     {lang === 'fr'

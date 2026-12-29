@@ -118,7 +118,7 @@ export const HeaderNav = memo(function HeaderNav({
   const isRtl = lang === 'ar';
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const dropdownOpen = activeDropdown !== null;
-  const isDarkHeroTop = currentPage === 'method' || currentPage === 'services';
+  const isDarkHeroTop = currentPage === 'method' || currentPage === 'services' || currentPage === 'about';
 
   useEffect(() => {
     const sync = (y: number, dir: 1 | -1) => {
@@ -332,7 +332,7 @@ export const HeaderNav = memo(function HeaderNav({
                   ? 'التنقل الرئيسي'
                   : 'Primary navigation'
             }
-            className={`pointer-events-auto hidden lg:flex items-center gap-6 xl:gap-7 text-[13px] font-medium tracking-[0.005em] transition-colors duration-200 ${
+            className={`pointer-events-auto hidden lg:flex items-center gap-5 xl:gap-6 text-[13px] font-medium tracking-[0.005em] transition-colors duration-200 ${
               isDarkHeroTop ? 'text-white/75' : 'text-[#0D0D0D]/62'
             }`}
           >
