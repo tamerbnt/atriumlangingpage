@@ -15,6 +15,7 @@ import {
   PHASE_MEDIA,
   applyMethodCoreAndExit,
 } from './MethodStageShowcase';
+import { ArchCardItem } from './RayonPrimitives';
 
 export interface SectorMethodBridgeProps {
   title?: string;
@@ -23,12 +24,20 @@ export interface SectorMethodBridgeProps {
   onSelectPhase?: (phaseId: string, subIndex?: number) => void;
 }
 
+export interface SectorPathsBridgeProps {
+  title: string;
+  subtitle?: string;
+  items: ArchCardItem[];
+  onSelect: (id: string) => void;
+}
+
 interface SectorOrbitCarouselProps {
   lang: Language;
   isRtl?: boolean;
   onSelectSector?: (sectorId: string) => void;
   onExploreAll?: () => void;
   methodBridge?: SectorMethodBridgeProps;
+  pathsBridge?: SectorPathsBridgeProps;
 }
 
 /**
@@ -106,22 +115,22 @@ const MORPH_END = 0.18;
 const GRID_END = 0.78;
 const EXIT_END = 0.97;
 
-// Unified desktop 7-Act timeline (1120vh) when coupled with Method Dossier Peel:
-//   0.000 -> 0.045 : Act 1 — Orbital ring blooms right; 2-row heading + Ring CTA sit crisp left (~50vh)
-//   0.045 -> 0.135 : Act 2 — Staggered Ring -> 4x4 Grid silk morph + left index reveal (~101vh)
-//   0.135 -> 0.585 : Act 3 — Fluid lift-glide-land camera across all 16 sectors (~504vh)
-//   0.585 -> 0.725 : Act 4 — Constellation -> held-hand fanned deck + optical marquee (~157vh)
-//   0.725 -> 0.805 : Act 5 — Dossier Peel: deck glides right into folio stack, Phase 01 peels open (~90vh)
-//   0.805 -> 0.945 : Act 6 — Phases 01 -> 04 upward film-frame wipes & companion insets (~157vh)
-//   0.945 -> 0.985 : Act 7 — Horizontal tri-split exit on Phase 04 & left column departs (~45vh)
-//   0.985 -> 1.000 : Hold — Calm locked plateau before sticky unpins
-const D_MORPH_START = 0.045;
-const D_MORPH_END = 0.135;
-const D_GRID_END = 0.585;
-const D_DECK_END = 0.725;
-const D_PEEL_END = 0.805;
-const D_METHOD_PHASES_END = 0.945;
-const D_METHOD_EXIT_END = 0.985;
+// Unified desktop 7-Act timeline (1210vh with pathsBridge, 1120vh with methodBridge only):
+//   0.000 -> 0.042 : Act 1 — Orbital ring blooms right; 2-row heading + Ring CTA sit crisp left
+//   0.042 -> 0.125 : Act 2 — Staggered Ring -> 4x4 Grid silk morph + left index reveal
+//   0.125 -> 0.542 : Act 3 — Fluid lift-glide-land camera across all 16 sectors
+//   0.542 -> 0.672 : Act 4 — Constellation -> held-hand fanned deck + optical marquee
+//   0.672 -> 0.748 : Act 5 — Dossier Peel: deck glides right into folio stack, Phase 01 peels open
+//   0.748 -> 0.878 : Act 6 — Phases 01 -> 04 upward film-frame wipes & companion insets
+//   0.878 -> 0.968 : Act 7 — Whole-photo pull-back from Phase 04 into the 3 real starter cards
+//   0.968 -> 1.000 : Hold — Calm locked clickable plateau before sticky unpins into FAQ
+const D_MORPH_START = 0.042;
+const D_MORPH_END = 0.125;
+const D_GRID_END = 0.542;
+const D_DECK_END = 0.672;
+const D_PEEL_END = 0.748;
+const D_METHOD_PHASES_END = 0.878;
+const D_METHOD_EXIT_END = 0.968;
 
 /**
  * Deterministic organic constellation offsets for Exit Beat A (Premotio cluster moment
@@ -326,8 +335,12 @@ export function SectorOrbitCarousel({
   onSelectSector,
   onExploreAll,
   methodBridge,
+  pathsBridge,
 }: SectorOrbitCarouselProps) {
   const hasMethodBridge = Boolean(methodBridge);
+  const hasPathsBridge = Boolean(hasMethodBridge && pathsBridge && pathsBridge.items.length > 0);
+  const pathsItemsRef = useRef(pathsBridge?.items);
+  pathsItemsRef.current = pathsBridge?.items;
   const prefersReduced = Boolean(useReducedMotion());
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeMethodIdx, setActiveMethodIdx] = useState(0);
@@ -380,6 +393,7 @@ export function SectorOrbitCarousel({
   const activeIdxRef = useRef(0);
   const progressRef = useRef(0);
   const methodPreloadedRef = useRef(false);
+  const archPreloadedRef = useRef(false);
 
   // Embedded Method stage refs (driven inside the exact same rAF loop as sectors)
   const methodRootRef = useRef<HTMLDivElement>(null);
@@ -388,8 +402,12 @@ export function SectorOrbitCarousel({
   const methodLayerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const methodPhotoRefs = useRef<Array<HTMLDivElement | null>>([]);
   const methodInsetRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const methodTriptychWrapRef = useRef<HTMLDivElement>(null);
-  const methodTriptychStripRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  // Embedded Paths (3 starter cards) stage refs for Phase 04 whole-photo pull-back
+  const archRootRef = useRef<HTMLDivElement>(null);
+  const archHeadingRef = useRef<HTMLDivElement>(null);
+  const archCardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const archBtnRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const methodHandles: MethodStageHandles = {
     rootRef: methodRootRef,
@@ -398,8 +416,6 @@ export function SectorOrbitCarousel({
     layerRefs: methodLayerRefs,
     photoRefs: methodPhotoRefs,
     insetRefs: methodInsetRefs,
-    triptychWrapRef: methodTriptychWrapRef,
-    triptychStripRefs: methodTriptychStripRefs,
   };
 
   const methodHeadingText =
@@ -503,6 +519,10 @@ export function SectorOrbitCarousel({
       methodBoxY: number;
       methodBoxW: number;
       methodBoxH: number;
+      archCenterX: number;
+      archCenterY: number;
+      archCenterW: number;
+      archCenterH: number;
       getGridCenter: (row: number, col: number) => { x: number; y: number };
     }
 
@@ -583,6 +603,10 @@ export function SectorOrbitCarousel({
         methodBoxY: fallbackMethodY,
         methodBoxW: fallbackMethodW,
         methodBoxH: fallbackMethodH,
+        archCenterX: fullW * 0.5,
+        archCenterY: fullH * 0.56,
+        archCenterW: Math.min(440, fullW * 0.28),
+        archCenterH: Math.min(586, fullH * 0.58),
         getGridCenter,
       };
     };
@@ -622,6 +646,18 @@ export function SectorOrbitCarousel({
               nextDeskM.methodBoxH = stageBoxEl.offsetHeight || parentRect.height;
               nextDeskM.methodBoxX = parentRect.left - rootRect.left + nextDeskM.methodBoxW * 0.5;
               nextDeskM.methodBoxY = parentRect.top - rootRect.top + nextDeskM.methodBoxH * 0.5;
+            }
+          }
+          // Measure exact center starter-card slot relative to desktopStageRef (keeps 0° cover pull-back pixel-exact)
+          const archCenterEl = archBtnRefs.current[1];
+          if (hasPathsBridge && archCenterEl) {
+            const rootRect = desktopStageRef.current.getBoundingClientRect();
+            const cardRect = archCenterEl.getBoundingClientRect();
+            if (cardRect.width > 0 && cardRect.height > 0) {
+              nextDeskM.archCenterW = cardRect.width;
+              nextDeskM.archCenterH = cardRect.height;
+              nextDeskM.archCenterX = cardRect.left - rootRect.left + cardRect.width * 0.5;
+              nextDeskM.archCenterY = cardRect.top - rootRect.top + cardRect.height * 0.5;
             }
           }
           deskM = nextDeskM;
@@ -940,18 +976,30 @@ export function SectorOrbitCarousel({
     const easeOutCubicLocal = (v: number) => 1 - Math.pow(1 - v, 3);
 
     const warmMethodMedia = () => {
-      if (methodPreloadedRef.current || !hasMethodBridge) return;
-      methodPreloadedRef.current = true;
-      Object.values(PHASE_MEDIA).forEach((media) => {
-        for (const src of [media.primary, media.inset]) {
+      if (!methodPreloadedRef.current && hasMethodBridge) {
+        methodPreloadedRef.current = true;
+        Object.values(PHASE_MEDIA).forEach((media) => {
+          for (const src of [media.primary, media.inset]) {
+            const img = new Image();
+            img.decoding = 'async';
+            img.src = src;
+            if (typeof img.decode === 'function') {
+              img.decode().catch(() => {});
+            }
+          }
+        });
+      }
+      if (!archPreloadedRef.current && hasPathsBridge && pathsItemsRef.current) {
+        archPreloadedRef.current = true;
+        for (const item of pathsItemsRef.current) {
           const img = new Image();
           img.decoding = 'async';
-          img.src = src;
+          img.src = item.imageSrc;
           if (typeof img.decode === 'function') {
             img.decode().catch(() => {});
           }
         }
-      });
+      }
     };
 
     const applyFrame = (p: number) => {
@@ -963,7 +1011,7 @@ export function SectorOrbitCarousel({
       const gEnd = useUnifiedDesktop ? D_GRID_END : GRID_END;
       const dEnd = useUnifiedDesktop ? D_DECK_END : EXIT_END;
 
-      if (useUnifiedDesktop && p > 0.35 && !methodPreloadedRef.current) {
+      if (useUnifiedDesktop && p > 0.35 && (!methodPreloadedRef.current || (hasPathsBridge && !archPreloadedRef.current))) {
         warmMethodMedia();
       }
 
@@ -1075,7 +1123,7 @@ export function SectorOrbitCarousel({
           }
         }
 
-        // Act 5–7: Dossier Peel + Method 01..04 + Tri-Split exit
+        // Act 5–7: Dossier Peel + Method 01..04 + Option A whole-photo pull-back into 3 starter cards
         if (hasMethodBridge && methodRootRef.current) {
           const showMethod = peelT > 0.2 || methodCoreP > 0 || methodExitT > 0;
           methodRootRef.current.style.visibility = showMethod ? 'visible' : 'hidden';
@@ -1090,19 +1138,23 @@ export function SectorOrbitCarousel({
               methodStageBoxRef.current.style.opacity = '0';
               methodStageBoxRef.current.style.visibility = 'hidden';
             }
-            const layer0 = methodLayerRefs.current[0];
-            if (layer0) layer0.style.visibility = 'hidden';
+            for (let i = 0; i < methodCount; i++) {
+              const layerEl = methodLayerRefs.current[i];
+              if (layerEl) layerEl.style.visibility = 'hidden';
+            }
           } else {
-            // Left column enters smoothly during Dossier Peel, exits during Phase 04 tri-split
+            // Left column enters smoothly during Dossier Peel, lifts straight upward on exit (no sideways throw)
             if (methodLeftColRef.current) {
               const leftIn = easeOutCubicLocal(clamp01((peelT - 0.18) / 0.62));
-              const exitDir = isRtl ? 1 : -1;
-              const splitEase = easeInOutCubic(methodExitT);
               const enterX = lerp(-24 * (isRtl ? -1 : 1), 0, leftIn);
-              const colX = enterX + splitEase * 44 * exitDir;
-              const colY = lerp(24, 0, leftIn);
-              const colOp = leftIn * (1 - clamp01((methodExitT - 0.04) / 0.66));
-              methodLeftColRef.current.style.transform = `translate3d(${colX.toFixed(2)}px, ${colY.toFixed(2)}px, 0)`;
+              const exitLift = hasPathsBridge
+                ? easeInOutCubic(clamp01(methodExitT / 0.38)) * 26
+                : easeInOutCubic(methodExitT) * 24;
+              const colY = lerp(24, 0, leftIn) - exitLift;
+              const colOp = hasPathsBridge
+                ? leftIn * (1 - clamp01(methodExitT / 0.36))
+                : leftIn * (1 - clamp01(methodExitT / 0.55));
+              methodLeftColRef.current.style.transform = `translate3d(${enterX.toFixed(2)}px, ${colY.toFixed(2)}px, 0)`;
               methodLeftColRef.current.style.opacity = colOp.toFixed(3);
               methodLeftColRef.current.style.pointerEvents = colOp > 0.55 ? 'auto' : 'none';
             }
@@ -1137,6 +1189,8 @@ export function SectorOrbitCarousel({
             }
 
             const insetZeroOpacity = smoothstep(0.68, 1.0, peelT);
+            const manageStageBoxTransform =
+              peelT >= 1.0 && (!hasPathsBridge || methodExitT <= 0.001);
             applyMethodCoreAndExit(
               {
                 rootRef: methodRootRef,
@@ -1145,8 +1199,6 @@ export function SectorOrbitCarousel({
                 layerRefs: methodLayerRefs,
                 photoRefs: methodPhotoRefs,
                 insetRefs: methodInsetRefs,
-                triptychWrapRef: methodTriptychWrapRef,
-                triptychStripRefs: methodTriptychStripRefs,
               },
               methodCoreP,
               methodExitT,
@@ -1155,9 +1207,95 @@ export function SectorOrbitCarousel({
               insetZeroOpacity,
               setActiveMethodIdx,
               activeMethodIdxRef,
-              peelT >= 1.0,
+              manageStageBoxTransform,
               1.04
             );
+
+            // Option A: Whole-photo cover pull-back from Phase 04 directly into center starter card (0°, zero aspect distortion)
+            if (hasPathsBridge && peelT >= 1.0 && methodExitT > 0.001 && methodStageBoxRef.current) {
+              const pullT = easeInOutCubic(clamp01((methodExitT - 0.04) / 0.62));
+              const targetScale = Math.max(
+                deskM.archCenterW / Math.max(1, deskM.methodBoxW),
+                deskM.archCenterH / Math.max(1, deskM.methodBoxH)
+              );
+              const curScale = lerp(1.0, targetScale, pullT);
+              const tx = (deskM.archCenterX - deskM.methodBoxX) * pullT;
+              const ty = (deskM.archCenterY - deskM.methodBoxY) * pullT;
+              const localCropX = Math.max(0, (deskM.methodBoxW - deskM.archCenterW / curScale) * 0.5) * pullT;
+              const localCropY = Math.max(0, (deskM.methodBoxH - deskM.archCenterH / curScale) * 0.5) * pullT;
+              const localR = lerp(16, 14 / Math.max(0.01, curScale), pullT);
+              const pullOp = 1 - smoothstep(0.54, 0.82, methodExitT);
+
+              methodStageBoxRef.current.style.overflow = 'hidden';
+              methodStageBoxRef.current.style.backgroundColor = 'transparent';
+              methodStageBoxRef.current.style.clipPath =
+                pullT > 0.001
+                  ? `inset(${localCropY.toFixed(2)}px ${localCropX.toFixed(2)}px ${localCropY.toFixed(2)}px ${localCropX.toFixed(2)}px round ${localR.toFixed(2)}px)`
+                  : 'none';
+              methodStageBoxRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${curScale.toFixed(4)})`;
+              methodStageBoxRef.current.style.opacity = pullOp.toFixed(3);
+              methodStageBoxRef.current.style.visibility = pullOp > 0.002 ? 'visible' : 'hidden';
+            }
+          }
+        }
+
+        // Embedded PathsDesktopStage ("Trois façons de démarrer." + 3 real upright starter cards)
+        if (hasPathsBridge && archRootRef.current) {
+          const showArch = methodExitT > 0.3;
+          const archInteractive = methodExitT > 0.72;
+          archRootRef.current.style.visibility = showArch ? 'visible' : 'hidden';
+          archRootRef.current.style.opacity = showArch ? '1' : '0';
+
+          const cardCount = pathsItemsRef.current?.length ?? 3;
+          if (!showArch) {
+            if (archHeadingRef.current) {
+              archHeadingRef.current.style.opacity = '0';
+              archHeadingRef.current.style.transform = 'translate3d(0, 100%, 0)';
+            }
+            for (let i = 0; i < cardCount; i++) {
+              const cardEl = archCardRefs.current[i];
+              const btnEl = archBtnRefs.current[i];
+              if (cardEl) {
+                cardEl.style.opacity = '0';
+                cardEl.style.visibility = 'hidden';
+              }
+              if (btnEl) {
+                btnEl.style.pointerEvents = 'none';
+              }
+            }
+          } else {
+            const titleInT = easeOutCubicLocal(clamp01((methodExitT - 0.32) / 0.42));
+            if (archHeadingRef.current) {
+              archHeadingRef.current.style.opacity = titleInT.toFixed(3);
+              archHeadingRef.current.style.transform = `translate3d(0, ${lerp(100, 0, titleInT).toFixed(2)}%, 0)`;
+            }
+
+            const centerInT = smoothstep(0.46, 0.78, methodExitT);
+            const sideInT = easeOutCubicLocal(clamp01((methodExitT - 0.38) / 0.48));
+
+            for (let i = 0; i < cardCount; i++) {
+              const cardEl = archCardRefs.current[i];
+              const btnEl = archBtnRefs.current[i];
+              if (!cardEl) continue;
+
+              if (i === 1) {
+                cardEl.style.opacity = centerInT.toFixed(3);
+                cardEl.style.visibility = centerInT > 0.002 ? 'visible' : 'hidden';
+                cardEl.style.transform = 'translate3d(0, 0, 0)';
+              } else {
+                const tuckSign = i === 0 ? (isRtl ? -1 : 1) : isRtl ? 1 : -1;
+                const xOff = lerp(tuckSign * 32, 0, sideInT);
+                const yOff = lerp(38, 0, sideInT);
+                const sc = lerp(0.96, 1.0, sideInT);
+                cardEl.style.opacity = sideInT.toFixed(3);
+                cardEl.style.visibility = sideInT > 0.002 ? 'visible' : 'hidden';
+                cardEl.style.transform = `translate3d(${xOff.toFixed(2)}px, ${yOff.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+              }
+
+              if (btnEl) {
+                btnEl.style.pointerEvents = archInteractive ? 'auto' : 'none';
+              }
+            }
           }
         }
       }
@@ -1356,7 +1494,7 @@ export function SectorOrbitCarousel({
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
     };
-  }, [prefersReduced, isRtl, count, marqueeTokens, hasMethodBridge, methodCount]);
+  }, [prefersReduced, isRtl, count, marqueeTokens, hasMethodBridge, hasPathsBridge, methodCount]);
 
   const scrollToSectorIndex = (targetIdx: number) => {
     const clamped = Math.min(count - 1, Math.max(0, targetIdx));
@@ -1539,10 +1677,16 @@ export function SectorOrbitCarousel({
       aria-label={COPY.heading[lang]}
       className="relative w-full bg-[#FFFFFF] text-[#0D0D0D]"
     >
-      {/* Unified pinned runway: 840vh mobile/standalone, 1120vh desktop when coupled with Method Dossier Peel */}
+      {/* Unified pinned runway: 840vh mobile/standalone, 1120vh method-only, 1210vh desktop with Method + Paths pull-back */}
       <div
         ref={runwayRef}
-        className={hasMethodBridge ? 'relative w-full h-[840vh] lg:h-[1120vh]' : 'relative w-full h-[840vh]'}
+        className={
+          hasPathsBridge
+            ? 'relative w-full h-[840vh] lg:h-[1210vh]'
+            : hasMethodBridge
+              ? 'relative w-full h-[840vh] lg:h-[1120vh]'
+              : 'relative w-full h-[840vh]'
+        }
       >
         <div className="sticky top-0 h-[100dvh] w-full bg-[#FFFFFF] overflow-hidden">
           {/* ==================== DESKTOP FULL-BLEED STAGE (lg+) ==================== */}
@@ -1631,6 +1775,86 @@ export function SectorOrbitCarousel({
                 onExploreAll={methodBridge?.onExploreAll}
                 onSelectPhase={methodBridge?.onSelectPhase}
               />
+            )}
+
+            {/* Embedded Paths Desktop Stage: receives Phase 04's whole-photo pull-back directly into center card */}
+            {hasPathsBridge && pathsBridge && (
+              <div
+                ref={archRootRef}
+                style={{ visibility: 'hidden', opacity: 0 }}
+                className="pointer-events-none absolute inset-0 z-[22] flex flex-col items-center justify-center px-10 xl:px-14 pt-[72px] pb-6"
+              >
+                <div className="w-full max-w-[1180px] mx-auto">
+                  <div className="text-center max-w-2xl mx-auto mb-[clamp(1rem,3vh,2.75rem)] overflow-hidden pb-[0.12em]">
+                    <div
+                      ref={archHeadingRef}
+                      style={{ opacity: 0, transform: 'translate3d(0, 100%, 0)' }}
+                      className="will-change-[transform,opacity]"
+                    >
+                      <h2 className="font-display font-medium text-[clamp(1.9rem,min(3.8vw,6vh),3.6rem)] leading-[0.96] rtl:leading-[1.18] tracking-[-0.04em] text-[#0D0D0D] text-balance">
+                        {pathsBridge.title}
+                      </h2>
+                      {pathsBridge.subtitle && (
+                        <p className="mt-2.5 text-[14.5px] sm:text-[15.5px] font-medium tracking-[-0.014em] text-[#0D0D0D]/62 leading-[1.4]">
+                          {pathsBridge.subtitle}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-5 xl:gap-6 items-end">
+                    {pathsBridge.items.map((item, idx) => {
+                      const isCenter = idx === 1;
+                      return (
+                        <div
+                          key={item.id}
+                          ref={(el) => {
+                            archCardRefs.current[idx] = el;
+                          }}
+                          style={{ opacity: 0, visibility: 'hidden' }}
+                          className="will-change-[transform,opacity]"
+                        >
+                          <button
+                            ref={(el) => {
+                              archBtnRefs.current[idx] = el;
+                            }}
+                            type="button"
+                            data-cursor-label={item.actionLabel}
+                            onClick={() => pathsBridge.onSelect(item.id)}
+                            style={{ pointerEvents: 'none' }}
+                            className={`group relative isolate flex flex-col w-full rounded-[14px] overflow-hidden bg-[#141414] ${
+                              isCenter
+                                ? 'h-[clamp(270px,calc(100dvh_-_236px),490px)] -translate-y-3 xl:-translate-y-4'
+                                : 'h-[clamp(245px,calc(100dvh_-_272px),430px)]'
+                            } text-center cursor-pointer transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D0D0D]`}
+                          >
+                            <ResilientImage
+                              src={item.imageSrc}
+                              alt={item.imageAlt}
+                              className={`absolute inset-0 w-full h-full object-cover ${
+                                isCenter ? 'object-[50%_20%]' : 'object-center'
+                              } transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]`}
+                              fallbackTitle={item.title}
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/62 via-black/14 to-black/65"
+                            />
+                            <div className="relative z-10 flex-1 w-full flex flex-col items-center justify-between p-[clamp(1.25rem,3vh,2.25rem)]">
+                              <h3 className="font-display font-medium text-[clamp(1.35rem,min(2.1vw,3.6vh),2.15rem)] leading-[1.02] rtl:leading-[1.22] tracking-[-0.032em] text-[#FFFFFF] text-balance">
+                                {item.title}
+                              </h3>
+                              <span className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#FFFFFF] text-[#0D0D0D] text-[13px] font-medium tracking-[-0.01em] transition-colors duration-200 group-hover:bg-[#0D0D0D] group-hover:text-[#FFFFFF] whitespace-nowrap">
+                                {item.actionLabel}
+                              </span>
+                            </div>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Start Column: 2-row Header + Act 1 CTA -> crossfades to gliding Index & Sector Readout */}

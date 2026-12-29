@@ -190,17 +190,16 @@ export function WhatWeDoPage({ lang, onNavigate }: WhatWeDoPageProps) {
           </motion.div>
         </div>
 
-        {/* Floating Midline Micro-Type Sequence across the full viewport — arrives first on black */}
+        {/* Floating Midline Micro-Type Sequence aligned flush with header left/right borders */}
         <motion.div
           style={prefersReduced ? undefined : { opacity: heroTextOpacity }}
-          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 px-5 sm:px-10 lg:px-14"
+          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 px-6 sm:px-10 lg:px-12 xl:px-14"
         >
-          <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-6">
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 items-center gap-2 sm:gap-4 text-center sm:text-start">
-              <motion.span
-                style={prefersReduced ? undefined : { x: heroBeatLeftX }}
-                className={isRtl ? 'sm:text-start' : 'sm:text-start'}
-              >
+          <div className="w-full max-w-[1600px] mx-auto grid grid-cols-1 sm:grid-cols-3 items-center gap-2 sm:gap-4 text-center sm:text-start">
+            <motion.span
+              style={prefersReduced ? undefined : { x: heroBeatLeftX }}
+              className="sm:text-start"
+            >
                 <motion.span
                   initial={prefersReduced ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -249,11 +248,10 @@ export function WhatWeDoPage({ lang, onNavigate }: WhatWeDoPageProps) {
                   {heroBeats[2]}
                 </motion.span>
               </motion.span>
-            </div>
           </div>
         </motion.div>
 
-        {/* Bottom Action + Scroll Cue inside black bar — arrives quietly as aperture finishes */}
+        {/* Bottom Scroll Cue inside black bar — arrives quietly as aperture finishes */}
         <motion.div
           initial={prefersReduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
@@ -262,17 +260,8 @@ export function WhatWeDoPage({ lang, onNavigate }: WhatWeDoPageProps) {
               ? { duration: 0.01 }
               : { duration: 0.55, delay: 1.45, ease: [0.16, 1, 0.3, 1] }
           }
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-5 sm:gap-7"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center"
         >
-          <AtriumButton
-            variant="obsidian"
-            onDark
-            size="sm"
-            isRtl={isRtl}
-            onClick={() => onNavigate('contact', 'wwd_hero_cta')}
-          >
-            {t(NAV_COPY.primaryCta, lang)}
-          </AtriumButton>
           <button
             type="button"
             onClick={() => handleJumpTo('wwd-verbs')}

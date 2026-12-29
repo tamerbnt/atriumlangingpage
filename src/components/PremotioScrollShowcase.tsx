@@ -112,13 +112,12 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
     };
 
     const applyDomLayers = (p: number) => {
-      // 4-beat choreography on 380vh runway (~280vh scroll span):
-      //   0.00..0.46  Hero -> tilted 5-column mosaic morph & decisive lock (~129vh)
-      //   0.46..0.60  Calm architectural hold (razor-sharp, clickable CTA, ~39vh)
-      //   0.60..0.94  Unidirectional 5-column upward cascade (~95vh)
-      //   0.94..1.00  Brief pure-white exhale before unpin (~17vh)
-      const morphP = clamp01(p / 0.46);
-      const exitLinear = clamp01((p - 0.6) / 0.34);
+      // 3-beat choreography on 345vh runway (~245vh scroll span):
+      //   0.00..0.48  Hero -> tilted 5-column mosaic morph & decisive lock (~118vh)
+      //   0.48..0.62  Calm architectural hold (razor-sharp, clickable CTA, ~34vh)
+      //   0.62..1.00  Unidirectional 5-column upward cascade (~93vh, zero dead white tail)
+      const morphP = clamp01(p / 0.48);
+      const exitLinear = clamp01((p - 0.62) / 0.38);
       progressRef.current = morphP;
       exitProgressRef.current = exitLinear;
 
@@ -135,7 +134,7 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       // along the exact same vector as the ascending 5-column film strips.
       if (gridPanelRef.current) {
         const panelEnter = smoothstep(0.42, 0.86, morphP);
-        const panelExitAll = clamp01((p - 0.66) / 0.24);
+        const panelExitAll = clamp01((p - 0.68) / 0.28);
         const panelVis = panelEnter * (1 - smoothstep(0.0, 1.0, panelExitAll));
         gridPanelRef.current.style.visibility = panelEnter > 0.01 && panelExitAll < 0.99 ? 'visible' : 'hidden';
         gridPanelRef.current.style.pointerEvents = panelEnter > 0.72 && panelExitAll < 0.18 ? 'auto' : 'none';
@@ -147,8 +146,8 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
           if (!lineEl) continue;
           const enterStart = 0.42 + idx * 0.055;
           const lineIn = smoothstep(enterStart, enterStart + 0.34, morphP);
-          const exitStart = 0.66 + idx * 0.025;
-          const exitT = clamp01((p - exitStart) / 0.16);
+          const exitStart = 0.68 + idx * 0.025;
+          const exitT = clamp01((p - exitStart) / 0.18);
           const exitEased = exitT * exitT * (1.85 - 0.85 * exitT);
           const yPct = (1 - lineIn) * 108 - exitEased * 112;
           const lineOpacity = lineIn * (1 - smoothstep(0.15, 0.96, exitT));
@@ -158,7 +157,7 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
 
         if (gridCtaRef.current) {
           const ctaIn = smoothstep(0.62, 0.94, morphP);
-          const ctaExitT = clamp01((p - 0.74) / 0.16);
+          const ctaExitT = clamp01((p - 0.76) / 0.18);
           const ctaExitEased = ctaExitT * ctaExitT * (1.85 - 0.85 * ctaExitT);
           const ctaY = (1 - ctaIn) * 26 - ctaExitEased * 44;
           const ctaOpacity = ctaIn * (1 - smoothstep(0.08, 0.9, ctaExitT));
@@ -379,7 +378,7 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       ref={runwayRef}
       dir={isRtl ? 'rtl' : 'ltr'}
       data-hero-root="true"
-      className="relative w-full h-[380vh] bg-[#FFFFFF]"
+      className="relative w-full h-[345vh] bg-[#FFFFFF]"
     >
       {/* Single pinned viewport: 32 hero cards morph -> hold calmly -> cascade upward column by column */}
       <div ref={stickyRef} className="sticky top-0 w-full h-[100dvh] overflow-hidden bg-[#FFFFFF]">

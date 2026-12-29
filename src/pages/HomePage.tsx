@@ -203,11 +203,11 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
       </div>
 
       <div className="relative z-[2]">
-        {/* 2. EVERYDAY PAIN / RECOGNITION — rises cleanly below Hero after the 5-column upward cascade clears */}
+        {/* 2. EVERYDAY PAIN / RECOGNITION — rises seamlessly beneath the departing upward cascade */}
         <section
           data-color-zone="stories"
           data-zone-tone="light"
-          className="relative bg-[#FFFFFF] pt-4 sm:pt-8 lg:pt-0 pb-16 sm:pb-24"
+          className="relative bg-transparent pt-4 sm:pt-8 lg:pt-0 lg:-mt-[18vh] pb-16 sm:pb-24"
         >
           <FloatingFieldStories
             isRtl={isRtl}
@@ -283,6 +283,20 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
               onNavigate('method', `home_phase_${phaseId}`, anchorMap[phaseId] || 'wwd-deliver');
             },
           }}
+          pathsBridge={{
+            title:
+              lang === 'fr'
+                ? 'Trois façons de démarrer.'
+                : lang === 'ar'
+                  ? 'ثلاث طرق بسيطة للبدء.'
+                  : 'Three clear ways to start.',
+            items: archItems,
+            onSelect: (id) => {
+              if (id === 'services') onNavigate('method', 'home_arch_services', 'wwd-deliver');
+              else if (id === 'platform') onNavigate('platform', 'home_arch_platform');
+              else onNavigate('scorecard', 'home_arch_scorecard');
+            },
+          }}
         />
 
         {/* 6b. MOBILE / TABLET & REDUCED-MOTION VERTICAL METHOD CHAPTERS */}
@@ -311,11 +325,15 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
           }}
         />
 
-        {/* 7. DECISION CHAPTER: THREE WAYS TO START */}
+        {/* 7. DECISION CHAPTER: THREE WAYS TO START (mobile/tablet & reduced-motion fallback; unified on desktop) */}
         <section
           data-color-zone="paths"
           data-zone-tone="light"
-          className="relative bg-[#FFFFFF] py-24 sm:py-32 lg:py-40"
+          className={
+            prefersReduced
+              ? 'relative bg-[#FFFFFF] py-24 sm:py-32 lg:py-40'
+              : 'relative bg-[#FFFFFF] py-24 sm:py-32 lg:hidden'
+          }
         >
           <ArchTrioBand
             title={

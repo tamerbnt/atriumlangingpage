@@ -286,11 +286,11 @@ export function FloatingFieldStories({
   const endLaneX = useTransform(scrollYProgress, [0.68, 0.94], [0, 148 * pullDir], { ease: easeInOutCubicFn });
   const startLaneRot = useTransform(scrollYProgress, [0.68, 0.94], [0, -4.2 * pullDir], { ease: easeInOutCubicFn });
   const endLaneRot = useTransform(scrollYProgress, [0.68, 0.94], [0, 4.2 * pullDir], { ease: easeInOutCubicFn });
-  const headlineEnterOpacity = useTransform(scrollYProgress, [0.02, 0.14, 0.85, 0.9], [0, 1, 1, 0]);
-  const headlineMaskY = useTransform(scrollYProgress, [0.02, 0.16, 0.72, 0.87], ['24%', '0%', '0%', '-114%'], { ease: easeInOutCubicFn });
-  const headlineCtaOpacity = useTransform(scrollYProgress, [0.04, 0.18, 0.7, 0.81], [0, 1, 1, 0]);
-  const headlineCtaY = useTransform(scrollYProgress, [0.04, 0.18, 0.7, 0.81], [16, 0, 0, -20], { ease: easeInOutCubicFn });
-  const streamOpacity = useTransform(scrollYProgress, [0.0, 0.1, 0.91, 0.99], [0.35, 1, 1, 0.55]);
+  const headlineEnterOpacity = useTransform(scrollYProgress, [0.0, 0.07, 0.85, 0.92], [0.35, 1, 1, 0]);
+  const headlineMaskY = useTransform(scrollYProgress, [0.0, 0.1, 0.72, 0.88], ['18%', '0%', '0%', '-114%'], { ease: easeInOutCubicFn });
+  const headlineCtaOpacity = useTransform(scrollYProgress, [0.0, 0.1, 0.7, 0.82], [0.25, 1, 1, 0]);
+  const headlineCtaY = useTransform(scrollYProgress, [0.0, 0.1, 0.7, 0.82], [14, 0, 0, -20], { ease: easeInOutCubicFn });
+  const streamOpacity = useTransform(scrollYProgress, [0.0, 0.06, 0.91, 0.99], [0.55, 1, 1, 0.55]);
 
   // Unified velocity skew driven directly by Lenis's single scroll event clock (no extra competing rAF or lerp lag)
   useEffect(() => {
@@ -363,7 +363,7 @@ export function FloatingFieldStories({
         {/* Sticky Anchor Headline enters crisp and exits via a hard baseline mask-wipe upward */}
         <motion.div
           style={prefersReduced ? undefined : { opacity: headlineEnterOpacity }}
-          className="sticky top-0 h-[74vh] flex flex-col items-center justify-center text-center max-w-2xl mx-auto z-10 pointer-events-none will-change-opacity"
+          className="sticky top-0 h-[64vh] flex flex-col items-center justify-center text-center max-w-2xl mx-auto z-10 pointer-events-none will-change-opacity"
         >
           <div className="overflow-hidden pb-[0.12em]">
             <motion.h2
@@ -395,7 +395,7 @@ export function FloatingFieldStories({
         {/* Scrolling Portrait Lanes — flank centered sticky headline cleanly with unified velocity tilt */}
         <motion.div
           style={prefersReduced ? undefined : { opacity: streamOpacity }}
-          className={`relative -mt-[56vh] pb-24 pointer-events-none will-change-opacity overflow-x-clip ${
+          className={`relative -mt-[48vh] pb-24 pointer-events-none will-change-opacity overflow-x-clip ${
             activeId ? 'z-40' : 'z-20'
           }`}
         >
@@ -540,18 +540,13 @@ export function ArchTrioBand({
     offset: ['start end', 'end start'],
   });
 
-  const headerOpacity = useTransform(scrollYProgress, [0.05, 0.24, 0.72, 0.9], [0, 1, 1, 0.15]);
-  const headerY = useTransform(scrollYProgress, [0.05, 0.24, 0.72, 0.9], [24, 0, 0, -28], { ease: easeOutCubicFn });
-  const sideCardY = useTransform(scrollYProgress, [0.08, 0.34, 0.72, 0.95], [52, 0, 0, -10], { ease: easeInOutCubicFn });
-  const centerCardY = useTransform(scrollYProgress, [0.04, 0.32, 0.72, 0.95], [24, 0, 0, -32], { ease: easeInOutCubicFn });
-  const leftCardX = useTransform(scrollYProgress, [0.68, 0.94], [0, -64], { ease: easeInOutCubicFn });
-  const rightCardX = useTransform(scrollYProgress, [0.68, 0.94], [0, 64], { ease: easeInOutCubicFn });
-  const leftCardRot = useTransform(scrollYProgress, [0.68, 0.94], [0, -2.6], { ease: easeInOutCubicFn });
-  const rightCardRot = useTransform(scrollYProgress, [0.68, 0.94], [0, 2.6], { ease: easeInOutCubicFn });
-  const sideCardScale = useTransform(scrollYProgress, [0.06, 0.32, 0.72, 0.95], [0.96, 1, 1, 0.97], { ease: easeInOutCubicFn });
-  const centerCardScale = useTransform(scrollYProgress, [0.06, 0.32, 0.7, 0.95], [0.96, 1, 1, 0.88], { ease: easeInOutCubicFn });
-  const sideCardOpacity = useTransform(scrollYProgress, [0.04, 0.24, 0.74, 0.96], [0.18, 1, 1, 0.65]);
-  const centerCardOpacity = useTransform(scrollYProgress, [0.04, 0.24, 0.7, 0.94], [0.18, 1, 1, 0.38]);
+  const headerOpacity = useTransform(scrollYProgress, [0.02, 0.22, 0.78, 0.94], [0, 1, 1, 0.25]);
+  const headerY = useTransform(scrollYProgress, [0.02, 0.22, 0.78, 0.94], [20, 0, 0, -24], { ease: easeOutCubicFn });
+  const sideCardY = useTransform(scrollYProgress, [0.04, 0.3, 0.76, 0.96], [36, 0, 0, -14], { ease: easeInOutCubicFn });
+  const centerCardY = useTransform(scrollYProgress, [0.02, 0.28, 0.76, 0.96], [20, 0, 0, -28], { ease: easeInOutCubicFn });
+  const sideCardScale = useTransform(scrollYProgress, [0.04, 0.3, 0.76, 0.96], [0.97, 1, 1, 0.98], { ease: easeInOutCubicFn });
+  const centerCardScale = useTransform(scrollYProgress, [0.04, 0.3, 0.76, 0.96], [0.97, 1, 1, 0.96], { ease: easeInOutCubicFn });
+  const cardOpacity = useTransform(scrollYProgress, [0.02, 0.2, 0.8, 0.97], [0.35, 1, 1, 0.68]);
 
   return (
     <div ref={bandRef} className="w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 overflow-x-clip">
@@ -572,7 +567,6 @@ export function ArchTrioBand({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-7 items-end">
         {items.map((item, idx) => {
           const isCenter = idx === 1;
-          const isFirst = idx === 0;
           return (
             <motion.div
               key={item.id}
@@ -583,14 +577,12 @@ export function ArchTrioBand({
                     ? {
                         y: centerCardY,
                         scale: centerCardScale,
-                        opacity: centerCardOpacity,
+                        opacity: cardOpacity,
                       }
                     : {
                         y: sideCardY,
-                        x: isFirst ? leftCardX : rightCardX,
-                        rotate: isFirst ? leftCardRot : rightCardRot,
                         scale: sideCardScale,
-                        opacity: sideCardOpacity,
+                        opacity: cardOpacity,
                       }
               }
               className="will-change-[transform,opacity]"

@@ -26,8 +26,6 @@ export interface MethodStageHandles {
   layerRefs: MutableRefObject<Array<HTMLDivElement | null>>;
   photoRefs: MutableRefObject<Array<HTMLDivElement | null>>;
   insetRefs: MutableRefObject<Array<HTMLDivElement | null>>;
-  triptychWrapRef: MutableRefObject<HTMLDivElement | null>;
-  triptychStripRefs: MutableRefObject<Array<HTMLDivElement | null>>;
 }
 
 export const PHASE_MEDIA: Record<
@@ -342,39 +340,6 @@ export function MethodDesktopStage({
                 </div>
               );
             })}
-
-            {/* Horizontal Tri-Split Exit Overlay: separates Phase 04 into 3 stepped vertical strips */}
-            <div
-              ref={handles.triptychWrapRef}
-              aria-hidden="true"
-              style={{ visibility: 'hidden', opacity: 0 }}
-              className="pointer-events-none absolute inset-0 z-20 will-change-opacity"
-            >
-              {[
-                'inset(0% 67.6% 0% 0% round 14px)',
-                'inset(0% 33.8% 0% 33.8% round 14px)',
-                'inset(0% 0% 0% 67.6% round 14px)',
-              ].map((clip, stripIdx) => {
-                const finalMedia = PHASE_MEDIA['phase-04'] ?? PHASE_MEDIA['phase-01'];
-                return (
-                  <div
-                    key={`tri-${stripIdx}`}
-                    ref={(el) => {
-                      handles.triptychStripRefs.current[stripIdx] = el;
-                    }}
-                    style={{ clipPath: clip }}
-                    className="absolute inset-0 overflow-hidden will-change-transform"
-                  >
-                    <ResilientImage
-                      src={finalMedia.primary}
-                      alt=""
-                      className="w-full h-full object-cover object-center"
-                      fallbackTitle=""
-                    />
-                  </div>
-                );
-              })}
-            </div>
           </div>
         </div>
       </div>
@@ -383,8 +348,9 @@ export function MethodDesktopStage({
 }
 
 /**
- * Shared pure-math renderer for Phases 01->04 optical film-frame wipes & Phase 04 tri-split exit.
- * Drives MethodDesktopStage identically whether standalone or coupled inside SectorOrbitCarousel.
+ * Shared pure-math renderer for Phases 01->04 optical film-frame wipes.
+ * Keeps Phase 04 completely intact and upright during exit so connected handoffs
+ * (or calm standalone pull-backs) never slice or tilt the photograph.
  */
 export function applyMethodCoreAndExit(
   handles: MethodStageHandles,
@@ -398,37 +364,17 @@ export function applyMethodCoreAndExit(
   manageStageBoxTransform: boolean,
   phaseZeroStartScale = 1.07
 ) {
-  const splitEase = easeInOutCubic(exitLinear);
-  const useTriptych = exitLinear > 0.004;
+  const exitEase = easeInOutCubic(exitLinear);
 
   if (manageStageBoxTransform && handles.stageBoxRef.current) {
     handles.stageBoxRef.current.style.clipPath = 'none';
-    handles.stageBoxRef.current.style.overflow = useTriptych ? 'visible' : 'hidden';
+    handles.stageBoxRef.current.style.overflow = 'hidden';
     handles.stageBoxRef.current.style.backgroundColor = 'transparent';
-    handles.stageBoxRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    const exitScale = lerp(1.0, 0.96, exitEase);
+    const exitY = -24 * exitEase;
+    handles.stageBoxRef.current.style.transform = `translate3d(0, ${exitY.toFixed(2)}px, 0) scale(${exitScale.toFixed(4)})`;
     handles.stageBoxRef.current.style.opacity = '1';
     handles.stageBoxRef.current.style.visibility = 'visible';
-  }
-
-  if (handles.triptychWrapRef.current) {
-    handles.triptychWrapRef.current.style.visibility = useTriptych ? 'visible' : 'hidden';
-    handles.triptychWrapRef.current.style.opacity = useTriptych
-      ? String(1 - clamp01((exitLinear - 0.72) / 0.28) * 0.85)
-      : '0';
-  }
-
-  if (useTriptych) {
-    const stripConfigs = [
-      { x: -58 * splitEase, y: 24 * splitEase, rot: -3.2 * splitEase, scale: lerp(1.0, 0.94, splitEase) },
-      { x: 0, y: -26 * splitEase, rot: 0, scale: lerp(1.0, 1.04, splitEase) },
-      { x: 58 * splitEase, y: 24 * splitEase, rot: 3.2 * splitEase, scale: lerp(1.0, 0.94, splitEase) },
-    ];
-    for (let s = 0; s < 3; s++) {
-      const stripEl = handles.triptychStripRefs.current[s];
-      if (!stripEl) continue;
-      const cfg = stripConfigs[s];
-      stripEl.style.transform = `translate3d(${cfg.x.toFixed(2)}px, ${cfg.y.toFixed(2)}px, 0) rotate(${cfg.rot.toFixed(2)}deg) scale(${cfg.scale.toFixed(4)})`;
-    }
   }
 
   const rawIdx = Math.min(count - 1, Math.max(0, Math.floor(coreP * count * 0.9999)));
@@ -457,9 +403,11 @@ export function applyMethodCoreAndExit(
 
     if (isFinalPhase) {
       layerEl.style.visibility = wipeIn <= 0.002 ? 'hidden' : 'visible';
-      photoEl.style.visibility = useTriptych ? 'hidden' : 'visible';
+      photoEl.style.visibility = 'visible';
     } else {
-      layerEl.style.visibility = useTriptych || wipeIn <= 0.002 ? 'hidden' : 'visible';
+      // Hide earlier phases once final phase covers them cleanly
+      const coveredByExit = exitLinear > 0.01;
+      layerEl.style.visibility = coveredByExit || wipeIn <= 0.002 ? 'hidden' : 'visible';
       photoEl.style.visibility = 'visible';
     }
 
@@ -477,16 +425,15 @@ export function applyMethodCoreAndExit(
     if (insetEl) {
       const insetIn = i === 0 ? insetZeroOpacity : smoothstep(start - 0.01, start + 0.1, coreP);
       const insetOut = isFinalPhase
-        ? easeOutCubic(clamp01(exitLinear / 0.62))
+        ? easeOutCubic(clamp01(exitLinear / 0.34))
         : smoothstep(nextStart - 0.1, nextStart + 0.01, coreP);
       const insetOpacity = insetIn * (1 - insetOut);
       const insetY =
         lerp(24, 0, insetIn) -
         localP * 18 +
-        (isFinalPhase ? insetOut * 54 : -insetOut * 16);
+        (isFinalPhase ? insetOut * 30 : -insetOut * 16);
       insetEl.style.opacity = insetOpacity.toFixed(3);
       insetEl.style.transform = `translate3d(0, ${insetY.toFixed(2)}px, 0)`;
-      insetEl.style.zIndex = isFinalPhase && useTriptych ? '30' : 'auto';
     }
   }
   void isRtl;
@@ -521,8 +468,6 @@ export function MethodStageShowcase({
   const layerRefs = useRef<Array<HTMLDivElement | null>>([]);
   const photoRefs = useRef<Array<HTMLDivElement | null>>([]);
   const insetRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const triptychWrapRef = useRef<HTMLDivElement>(null);
-  const triptychStripRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const handles: MethodStageHandles = {
     rootRef,
@@ -531,8 +476,6 @@ export function MethodStageShowcase({
     layerRefs,
     photoRefs,
     insetRefs,
-    triptychWrapRef,
-    triptychStripRefs,
   };
 
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -592,24 +535,22 @@ export function MethodStageShowcase({
       const enterLinear = clamp01(p / 0.08);
       const enterT = easeOutCubic(enterLinear);
       const exitLinear = clamp01((p - 0.76) / 0.18);
-      const splitEase = easeInOutCubic(exitLinear);
+      const exitEase = easeInOutCubic(exitLinear);
       const coreP = clamp01((p - 0.06) / 0.7);
 
       if (leftColRef.current) {
-        const exitDir = isRtl ? 1 : -1;
-        const colX = splitEase * 44 * exitDir;
-        const colY = lerp(22, 0, enterT);
-        const colOp = enterT * (1 - clamp01((exitLinear - 0.04) / 0.66));
-        leftColRef.current.style.transform = `translate3d(${colX.toFixed(2)}px, ${colY.toFixed(2)}px, 0)`;
+        const colY = lerp(22, 0, enterT) - exitEase * 24;
+        const colOp = enterT * (1 - clamp01(exitLinear / 0.55));
+        leftColRef.current.style.transform = `translate3d(0, ${colY.toFixed(2)}px, 0)`;
         leftColRef.current.style.opacity = colOp.toFixed(3);
       }
 
       if (stageBoxRef.current) {
-        const boxScale = lerp(0.96, 1.0, enterT);
-        const boxY = lerp(14, 0, enterT);
+        const boxScale = lerp(0.96, 1.0, enterT) * lerp(1.0, 0.96, exitEase);
+        const boxY = lerp(14, 0, enterT) - exitEase * 20;
         const boxOp = lerp(0.88, 1.0, enterT);
         stageBoxRef.current.style.clipPath = 'none';
-        stageBoxRef.current.style.overflow = exitLinear > 0.004 ? 'visible' : 'hidden';
+        stageBoxRef.current.style.overflow = 'hidden';
         stageBoxRef.current.style.backgroundColor = 'transparent';
         stageBoxRef.current.style.transform = `translate3d(0, ${boxY.toFixed(2)}px, 0) scale(${boxScale.toFixed(4)})`;
         stageBoxRef.current.style.opacity = boxOp.toFixed(3);
@@ -623,8 +564,6 @@ export function MethodStageShowcase({
           layerRefs,
           photoRefs,
           insetRefs,
-          triptychWrapRef,
-          triptychStripRefs,
         },
         coreP,
         exitLinear,
