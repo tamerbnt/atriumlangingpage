@@ -8,12 +8,27 @@ import { Language } from '../types';
 import { AtriumButton } from './InteractiveButton';
 import { ResilientImage } from './ResilientImage';
 import { EDITORIAL_EASE } from './MotionPrimitives';
+import { PHASES_DATA } from '../data/content';
+import {
+  MethodDesktopStage,
+  MethodStageHandles,
+  PHASE_MEDIA,
+  applyMethodCoreAndExit,
+} from './MethodStageShowcase';
+
+export interface SectorMethodBridgeProps {
+  title?: string;
+  exploreLabel?: string;
+  onExploreAll?: () => void;
+  onSelectPhase?: (phaseId: string, subIndex?: number) => void;
+}
 
 interface SectorOrbitCarouselProps {
   lang: Language;
   isRtl?: boolean;
   onSelectSector?: (sectorId: string) => void;
   onExploreAll?: () => void;
+  methodBridge?: SectorMethodBridgeProps;
 }
 
 /**
@@ -85,17 +100,28 @@ const COPY = {
 const GRID_COLS = 4;
 const GRID_ROWS = 4;
 
-// Continuous 4-Act scroll timeline across 840vh:
-//   0.00 -> 0.06 : Act 1 — Orbital ring blooms right; 2-row heading + Ring CTA sit crisp left (~50vh)
-//   0.06 -> 0.18 : Act 2 — Staggered Ring -> 4x4 Grid silk morph + left index reveal (~101vh)
-//   0.18 -> 0.78 : Act 3 — Fluid lift-glide-land camera across all 16 sectors (~504vh)
-//   0.78 -> 0.85 : Exit A — Left column departs; clip opens full-bleed; tiles gather into organic constellation
-//   0.85 -> 0.97 : Exit B — Constellation snaps into held-hand fanned deck; +16 marquee slices across with optical refraction
-//   0.97 -> 1.00 : Hold — Calm locked deck plateau before sticky unpins into MethodStageShowcase
+// Default 4-Act timeline (mobile 840vh & standalone):
 const MORPH_START = 0.06;
 const MORPH_END = 0.18;
 const GRID_END = 0.78;
 const EXIT_END = 0.97;
+
+// Unified desktop 7-Act timeline (1120vh) when coupled with Method Dossier Peel:
+//   0.000 -> 0.045 : Act 1 — Orbital ring blooms right; 2-row heading + Ring CTA sit crisp left (~50vh)
+//   0.045 -> 0.135 : Act 2 — Staggered Ring -> 4x4 Grid silk morph + left index reveal (~101vh)
+//   0.135 -> 0.585 : Act 3 — Fluid lift-glide-land camera across all 16 sectors (~504vh)
+//   0.585 -> 0.725 : Act 4 — Constellation -> held-hand fanned deck + optical marquee (~157vh)
+//   0.725 -> 0.805 : Act 5 — Dossier Peel: deck glides right into folio stack, Phase 01 peels open (~90vh)
+//   0.805 -> 0.945 : Act 6 — Phases 01 -> 04 upward film-frame wipes & companion insets (~157vh)
+//   0.945 -> 0.985 : Act 7 — Horizontal tri-split exit on Phase 04 & left column departs (~45vh)
+//   0.985 -> 1.000 : Hold — Calm locked plateau before sticky unpins
+const D_MORPH_START = 0.045;
+const D_MORPH_END = 0.135;
+const D_GRID_END = 0.585;
+const D_DECK_END = 0.725;
+const D_PEEL_END = 0.805;
+const D_METHOD_PHASES_END = 0.945;
+const D_METHOD_EXIT_END = 0.985;
 
 /**
  * Deterministic organic constellation offsets for Exit Beat A (Premotio cluster moment
@@ -299,9 +325,14 @@ export function SectorOrbitCarousel({
   isRtl = false,
   onSelectSector,
   onExploreAll,
+  methodBridge,
 }: SectorOrbitCarouselProps) {
+  const hasMethodBridge = Boolean(methodBridge);
   const prefersReduced = Boolean(useReducedMotion());
   const [activeIndex, setActiveIndex] = useState(0);
+  const [activeMethodIdx, setActiveMethodIdx] = useState(0);
+  const activeMethodIdxRef = useRef(0);
+  const methodCount = PHASES_DATA.length;
 
   const items = MANAGEMENT_SECTORS;
   const count = items.length;
@@ -348,6 +379,35 @@ export function SectorOrbitCarousel({
 
   const activeIdxRef = useRef(0);
   const progressRef = useRef(0);
+  const methodPreloadedRef = useRef(false);
+
+  // Embedded Method stage refs (driven inside the exact same rAF loop as sectors)
+  const methodRootRef = useRef<HTMLDivElement>(null);
+  const methodLeftColRef = useRef<HTMLDivElement>(null);
+  const methodStageBoxRef = useRef<HTMLDivElement>(null);
+  const methodLayerRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const methodPhotoRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const methodInsetRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const methodTriptychWrapRef = useRef<HTMLDivElement>(null);
+  const methodTriptychStripRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  const methodHandles: MethodStageHandles = {
+    rootRef: methodRootRef,
+    leftColRef: methodLeftColRef,
+    stageBoxRef: methodStageBoxRef,
+    layerRefs: methodLayerRefs,
+    photoRefs: methodPhotoRefs,
+    insetRefs: methodInsetRefs,
+    triptychWrapRef: methodTriptychWrapRef,
+    triptychStripRefs: methodTriptychStripRefs,
+  };
+
+  const methodHeadingText =
+    methodBridge?.title ??
+    (lang === 'fr' ? 'Notre méthode' : lang === 'ar' ? 'منهجيتنا' : 'Our Method');
+  const methodActionLabel =
+    methodBridge?.exploreLabel ??
+    (lang === 'fr' ? 'Voir la méthode' : lang === 'ar' ? 'استكشف المنهجية' : 'Explore method');
 
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
@@ -438,6 +498,11 @@ export function SectorOrbitCarousel({
       bowAmount: number;
       deckBaseScale: number;
       deckW: number;
+      deckH: number;
+      methodBoxX: number;
+      methodBoxY: number;
+      methodBoxW: number;
+      methodBoxH: number;
       getGridCenter: (row: number, col: number) => { x: number; y: number };
     }
 
@@ -483,6 +548,12 @@ export function SectorOrbitCarousel({
       const targetDeckH = isMobile ? Math.min(fullH * 0.56, 360) : Math.min(fullH * 0.52, 460);
       const deckBaseScale = Math.min(targetDeckW / Math.max(1, tileW), targetDeckH / Math.max(1, tileH));
 
+      // Default fallback slot for Method col-span-7 (overridden by exact DOM rect measure on desktop)
+      const fallbackMethodW = fullW * 0.54;
+      const fallbackMethodH = Math.min(760, Math.max(480, fullH * 0.74));
+      const fallbackMethodX = isRtl ? fullW * 0.3 : fullW * 0.7;
+      const fallbackMethodY = fullH * 0.5;
+
       const getGridCenter = (row: number, col: number) => {
         const wrappedCol = ((col % GRID_COLS) + GRID_COLS) % GRID_COLS;
         const stagger = COL_STAGGER[wrappedCol] * tileH;
@@ -507,6 +578,11 @@ export function SectorOrbitCarousel({
         bowAmount,
         deckBaseScale,
         deckW: tileW * deckBaseScale,
+        deckH: tileH * deckBaseScale,
+        methodBoxX: fallbackMethodX,
+        methodBoxY: fallbackMethodY,
+        methodBoxW: fallbackMethodW,
+        methodBoxH: fallbackMethodH,
         getGridCenter,
       };
     };
@@ -534,13 +610,29 @@ export function SectorOrbitCarousel({
         const fullW = desktopStageRef.current.clientWidth;
         const fullH = desktopStageRef.current.clientHeight;
         if (fullW > 0 && fullH > 0) {
-          deskM = computeMetrics(fullW, fullH, false);
+          const nextDeskM = computeMetrics(fullW, fullH, false);
+          // Read exact transform-free rect of Method's col-span-7 stage wrapper
+          const stageBoxEl = methodStageBoxRef.current;
+          const stageBoxParent = stageBoxEl?.parentElement;
+          if (hasMethodBridge && stageBoxEl && stageBoxParent) {
+            const rootRect = desktopStageRef.current.getBoundingClientRect();
+            const parentRect = stageBoxParent.getBoundingClientRect();
+            if (parentRect.width > 0 && parentRect.height > 0) {
+              nextDeskM.methodBoxW = parentRect.width;
+              nextDeskM.methodBoxH = stageBoxEl.offsetHeight || parentRect.height;
+              nextDeskM.methodBoxX = parentRect.left - rootRect.left + nextDeskM.methodBoxW * 0.5;
+              nextDeskM.methodBoxY = parentRect.top - rootRect.top + nextDeskM.methodBoxH * 0.5;
+            }
+          }
+          deskM = nextDeskM;
           for (let i = 0; i < GRID_TILES.length; i++) {
             const el = tileRefs.current[i];
             if (!el) continue;
             el.style.width = `${deskM.tileW.toFixed(1)}px`;
             el.style.height = `${deskM.tileH.toFixed(1)}px`;
           }
+        } else {
+          deskM = null;
         }
       }
 
@@ -555,6 +647,8 @@ export function SectorOrbitCarousel({
             el.style.width = `${mobM.tileW.toFixed(1)}px`;
             el.style.height = `${mobM.tileH.toFixed(1)}px`;
           }
+        } else {
+          mobM = null;
         }
       }
 
@@ -587,6 +681,7 @@ export function SectorOrbitCarousel({
       p: number,
       morphP: number,
       exitT: number,
+      peelT: number,
       f: number,
       camX: number,
       camY: number,
@@ -603,17 +698,20 @@ export function SectorOrbitCarousel({
       const padScaleBase = lerp(0.82, 1.0, smoothstep(0.3, 1.0, morphP)) * camZoom;
       const spinDir = isRtl ? -1 : 1;
 
-      // In desktop Acts 1-3, Ring/Grid lives centered inside the right/left panel half;
-      // during Exit Beat A it sweeps cleanly to full viewport center (halfW, halfH).
       const centerShiftT = easeInOutCubic(clamp01(exitT / 0.36));
       const baseOriginX = lerp(m.panelCenterX, halfW, centerShiftT);
       const baseOriginY = lerp(m.panelCenterY, halfH, centerShiftT);
 
-      // Held-hand fan target center (slightly lower so cards pivot optically on the vertical midpoint)
       const deckCenterX = halfW;
       const deckCenterY = isMobile ? halfH * 1.04 : halfH * 1.01;
       const spreadRangeLeft = isMobile ? -m.vw * 0.14 : -Math.min(118, m.vw * 0.082);
       const spreadRangeRight = isMobile ? m.vw * 0.09 : Math.min(72, m.vw * 0.05);
+
+      // Dossier Peel phases (desktop only, peelT === 0 on mobile)
+      const glideT = peelT > 0 ? easeInOutCubic(clamp01(peelT / 0.54)) : 0;
+      const openT = peelT > 0 ? easeInOutCubic(clamp01((peelT - 0.36) / 0.62)) : 0;
+      const tuckT = openT > 0 ? smoothstep(0.08, 0.9, openT) : 0;
+      const peelCardOpacity = openT > 0 ? 1 - smoothstep(0.18, 0.86, openT) : 1;
 
       for (let i = 0; i < GRID_TILES.length; i++) {
         const tile = GRID_TILES[i];
@@ -626,8 +724,7 @@ export function SectorOrbitCarousel({
         const gy = baseOriginY + (gc.y - camY) * camZoom;
 
         if (!tile.isCore) {
-          // Perimeter buffer tiles softly materialize in Act 2 and peel outward cleanly during early Beat A
-          if (padBaseOpacity <= 0.004) {
+          if (padBaseOpacity <= 0.004 || peelT > 0.01) {
             el.style.visibility = 'hidden';
             el.style.opacity = '0';
             continue;
@@ -661,14 +758,18 @@ export function SectorOrbitCarousel({
           continue;
         }
 
-        // Core interactive tiles: Ring -> 4x4 Grid -> Constellation Cluster -> Held-Hand Fanned Deck
+        if (peelCardOpacity <= 0.004) {
+          el.style.visibility = 'hidden';
+          el.style.opacity = '0';
+          continue;
+        }
+
         const sIdx = tile.sectorIdx;
         const normIdx = sIdx / (count - 1);
         const delay = normIdx * 0.24;
         const localT = clamp01((morphP - delay) / (1 - 0.24));
         const easeT = easeInOutCubic(localT);
 
-        // Orbital ring seat (starting at 12 o'clock clockwise, mirrored for RTL)
         const baseAngle = (sIdx / count) * Math.PI * 2 * spinDir - Math.PI * 0.5;
         const swirl = Math.sin(easeT * Math.PI) * 0.28 * spinDir * (1 - morphP * 0.25);
         const angle = baseAngle + ringSpin * spinDir + swirl;
@@ -683,7 +784,6 @@ export function SectorOrbitCarousel({
         const ry = m.panelCenterY + sinA * breathR * (1 - 0.04 * ringGate);
         const ringRotDeg = cosA * 6.5 * spinDir;
 
-        // Curved outward silk bow during mid-morph
         const bow = Math.sin(easeT * Math.PI) * m.bowAmount;
         let cx = lerp(rx, gx, easeT) + cosA * bow;
         let cy = lerp(ry, gy, easeT) + sinA * bow;
@@ -692,7 +792,6 @@ export function SectorOrbitCarousel({
         let deckActive = 0;
 
         if (exitT > 0.001) {
-          // Beat A (0 -> 0.42): Gather into organic Premotio constellation cluster (Screenshot 561)
           const gatherDelay = normIdx * 0.14;
           const gatherT = easeInOutCubic(clamp01((exitT - gatherDelay) / 0.28));
           const cluster = CLUSTER_OFFSETS[sIdx % CLUSTER_OFFSETS.length];
@@ -701,18 +800,15 @@ export function SectorOrbitCarousel({
           const clusterScale = m.deckBaseScale * cluster.scale;
           const clusterRot = cluster.rot * spinDir;
 
-          // Beat B (0.34 -> 0.78): Snap tightly into bottom-pivoted held-hand fanned poster deck (Screenshots 562-564)
           const fanDelay = normIdx * 0.16;
           const fanT = easeInOutCubic(clamp01((exitT - 0.34 - fanDelay) / 0.32));
 
-          // Iconic fanned geometry: stepped left edges widening toward the larger tilted front hero card
           const fanCurve = Math.pow(normIdx, 1.25);
           const fanOffsetX = lerp(spreadRangeLeft, spreadRangeRight, fanCurve) * spinDir;
           const fanOffsetY = lerp(16, -6, normIdx) - Math.sin(normIdx * Math.PI) * (isMobile ? 8 : 14);
           const fanAngle = lerp(-12.5, 11.2, Math.pow(normIdx, 1.12)) * spinDir;
           const fanScale = m.deckBaseScale * lerp(0.84, 1.07, Math.pow(normIdx, 1.18));
 
-          // Subtle top-card breathing peel as the headline slices past (mirrors Screenshot 562)
           const peelWindow = Math.sin(smoothstep(0.56, 0.92, exitT) * Math.PI);
           const topPeel = sIdx === count - 1 ? peelWindow : sIdx === count - 2 ? peelWindow * 0.24 : 0;
           const peelX = topPeel * (isMobile ? 16 : 32) * spinDir;
@@ -724,7 +820,6 @@ export function SectorOrbitCarousel({
           const targetScale = lerp(clusterScale, fanScale, fanT);
           const targetRot = lerp(clusterRot, fanAngle + peelRot, fanT);
 
-          // Tiny vertical arc lift during grid -> cluster gather
           const arcLift = Math.sin(gatherT * Math.PI) * 18;
           cx = lerp(cx, targetX, gatherT);
           cy = lerp(cy, targetY, gatherT) - arcLift;
@@ -733,11 +828,29 @@ export function SectorOrbitCarousel({
           deckActive = gatherT;
         }
 
+        // Act 5 — Dossier Peel: glide fanned deck right into Method col-span-7,
+        // neaten into a folio stack, then tuck slightly behind expanding Phase 01.
+        if (glideT > 0.0005) {
+          const stackOffsetX = (lerp(-10, 7, normIdx) + Math.sin(normIdx * Math.PI * 2.1) * 3) * spinDir;
+          const stackOffsetY = lerp(11, -5, normIdx);
+          const stackRot = lerp(-3.6, 2.8, normIdx) * spinDir;
+          const stackScale = m.deckBaseScale * lerp(0.92, 1.0, normIdx);
+
+          const tuckX = (normIdx - 0.5) * 46 * tuckT * spinDir;
+          const tuckY = (normIdx - 0.5) * -14 * tuckT;
+          const tuckRot = (normIdx - 0.5) * 4.8 * tuckT * spinDir;
+
+          cx = lerp(cx, m.methodBoxX + stackOffsetX, glideT) + tuckX;
+          cy = lerp(cy, m.methodBoxY + stackOffsetY, glideT) + tuckY;
+          scale = lerp(scale, stackScale, glideT);
+          rotDeg = lerp(rotDeg, stackRot, glideT) + tuckRot;
+        }
+
         const tx = cx - halfTileW;
         const ty = cy - halfTileH;
 
         el.style.visibility = 'visible';
-        el.style.opacity = '1';
+        el.style.opacity = peelCardOpacity.toFixed(3);
         el.style.pointerEvents = exitT > 0.08 ? 'none' : 'auto';
         el.style.borderRadius = `${lerp(8, 4, deckActive).toFixed(1)}px`;
         el.style.zIndex =
@@ -753,7 +866,6 @@ export function SectorOrbitCarousel({
           ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`
           : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${scale.toFixed(5)})`;
 
-        // Crisp full-contrast photos in Ring & Fanned Deck; soft matte neighbors during Grid browsing
         if (veil) {
           const gridFocus = smoothstep(0.88, 0.08, Math.abs(sIdx - f));
           const targetGridVeil = (1 - gridFocus) * veilStrength;
@@ -825,35 +937,68 @@ export function SectorOrbitCarousel({
 
     let ambientTime = 0;
 
+    const easeOutCubicLocal = (v: number) => 1 - Math.pow(1 - v, 3);
+
+    const warmMethodMedia = () => {
+      if (methodPreloadedRef.current || !hasMethodBridge) return;
+      methodPreloadedRef.current = true;
+      Object.values(PHASE_MEDIA).forEach((media) => {
+        for (const src of [media.primary, media.inset]) {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = src;
+          if (typeof img.decode === 'function') {
+            img.decode().catch(() => {});
+          }
+        }
+      });
+    };
+
     const applyFrame = (p: number) => {
       progressRef.current = p;
 
-      const enterT = smoothstep(0.0, 0.06, p);
-      // Linear exit progress (0 -> 1 over 0.78..0.97), reserving 0.97..1.00 as settled hold plateau
-      const exitT = clamp01((p - GRID_END) / (EXIT_END - GRID_END));
+      const useUnifiedDesktop = Boolean(deskM && hasMethodBridge);
+      const mStart = useUnifiedDesktop ? D_MORPH_START : MORPH_START;
+      const mEnd = useUnifiedDesktop ? D_MORPH_END : MORPH_END;
+      const gEnd = useUnifiedDesktop ? D_GRID_END : GRID_END;
+      const dEnd = useUnifiedDesktop ? D_DECK_END : EXIT_END;
 
-      const morphP = clamp01((p - MORPH_START) / (MORPH_END - MORPH_START));
-      const gridP = clamp01((p - MORPH_END) / (GRID_END - MORPH_END));
+      if (useUnifiedDesktop && p > 0.35 && !methodPreloadedRef.current) {
+        warmMethodMedia();
+      }
+
+      const runwayTop = runway.getBoundingClientRect().top;
+      const vhNow = window.innerHeight || 1;
+      const viewEnterT = smoothstep(vhNow * 0.98, vhNow * 0.28, runwayTop);
+      const enterT = lerp(0.35, 1.0, viewEnterT);
+      const exitT = clamp01((p - gEnd) / (dEnd - gEnd));
+      const peelT = useUnifiedDesktop ? clamp01((p - D_DECK_END) / (D_PEEL_END - D_DECK_END)) : 0;
+      const methodCoreP = useUnifiedDesktop
+        ? clamp01((p - D_PEEL_END) / (D_METHOD_PHASES_END - D_PEEL_END))
+        : 0;
+      const methodExitT = useUnifiedDesktop
+        ? clamp01((p - D_METHOD_PHASES_END) / (D_METHOD_EXIT_END - D_METHOD_PHASES_END))
+        : 0;
+
+      const morphP = clamp01((p - mStart) / (mEnd - mStart));
+      const gridP = clamp01((p - mEnd) / (gEnd - mEnd));
       const f = gridP * (count - 1);
       const i0 = Math.floor(f);
       const i1 = Math.min(count - 1, i0 + 1);
       const uRaw = f - i0;
 
-      // Living orbital rotation fades cleanly out as ring unfolds
       const idleSpinFade = 1 - smoothstep(0.0, 0.55, morphP);
-      const ringSpin = clamp01(p / MORPH_END) * 0.78 + ambientTime * 0.085 * idleSpinFade;
+      const ringSpin = clamp01(p / mEnd) * 0.78 + ambientTime * 0.085 * idleSpinFade;
 
-      // Fluid lift -> glide -> land camera arc across all 16 sectors
       const camU = smoothstep(0.24, 0.76, uRaw);
       const displayF = i0 + camU;
       const zoomSpan = smoothstep(0.14, 0.86, uRaw);
       const zoomSin = Math.sin(zoomSpan * Math.PI);
       const zoomBell = zoomSin * zoomSin;
       const zoomGate = smoothstep(0.88, 1.0, morphP);
-      const ringEnterScale = lerp(0.82, 1.0, enterT);
+      const ringEnterScale = lerp(0.9, 1.0, viewEnterT);
       const camZoom = 1 - zoomBell * 0.14 * zoomGate;
 
-      // Hysteresis around midpoint prevents flickering between adjacent sectors
       let nearest = activeIdxRef.current;
       if (morphP < 0.5) {
         nearest = 0;
@@ -872,9 +1017,12 @@ export function SectorOrbitCarousel({
       const c0 = CORE_COORDS[i0];
       const c1 = CORE_COORDS[i1];
 
-      // 1. Desktop full-bleed tile stage (clips cleanly to right panel during Acts 1-3, opens 0..100% on Exit)
+      // 1. Desktop unified stage (Acts 1-4 Sectors -> Act 5 Dossier Peel -> Acts 6-7 Method)
       if (deskM) {
+        const openT = peelT > 0 ? easeInOutCubic(clamp01((peelT - 0.36) / 0.62)) : 0;
+
         if (desktopTileClipRef.current) {
+          desktopTileClipRef.current.style.visibility = openT >= 0.94 ? 'hidden' : 'visible';
           const clipOpenT = easeInOutCubic(clamp01(exitT / 0.34));
           const leftClipPct = lerp(deskM.leftSplitPct, 0, clipOpenT);
           desktopTileClipRef.current.style.clipPath =
@@ -885,58 +1033,174 @@ export function SectorOrbitCarousel({
               : 'none';
         }
 
-        const pt0 = deskM.getGridCenter(c0.row, c0.col);
-        const pt1 = deskM.getGridCenter(c1.row, c1.col);
-        const camX = pt0.x + (pt1.x - pt0.x) * camU;
-        const camY = pt0.y + (pt1.y - pt0.y) * camU;
-        const deskRingM = enterT < 0.999 ? { ...deskM, ringR: deskM.ringR * ringEnterScale } : deskM;
-        projectTiles(
-          deskRingM,
-          tileRefs.current,
-          tileVeilRefs.current,
-          p,
-          morphP,
-          exitT,
-          displayF,
-          camX,
-          camY,
-          camZoom,
-          ringSpin,
-          0.46,
-          false
-        );
+        if (openT < 0.94) {
+          const pt0 = deskM.getGridCenter(c0.row, c0.col);
+          const pt1 = deskM.getGridCenter(c1.row, c1.col);
+          const camX = pt0.x + (pt1.x - pt0.x) * camU;
+          const camY = pt0.y + (pt1.y - pt0.y) * camU;
+          const deskRingM = viewEnterT < 0.999 ? { ...deskM, ringR: deskM.ringR * ringEnterScale } : deskM;
+          projectTiles(
+            deskRingM,
+            tileRefs.current,
+            tileVeilRefs.current,
+            p,
+            morphP,
+            exitT,
+            peelT,
+            displayF,
+            camX,
+            camY,
+            camZoom,
+            ringSpin,
+            0.46,
+            false
+          );
+        }
 
-        updateMarquee(
-          marqueeLayerRef.current,
-          marqueeTrackRef.current,
-          marqueeCharRefs.current,
-          deskTokenMeasures,
-          deskMarqueeW,
-          deskM.vw,
-          exitT
-        );
+        if (marqueeLayerRef.current) {
+          const marqFadeOut = peelT > 0 ? 1 - clamp01(peelT / 0.1) : 1;
+          marqueeLayerRef.current.style.opacity = marqFadeOut.toFixed(3);
+          if (peelT >= 0.1) {
+            marqueeLayerRef.current.style.visibility = 'hidden';
+          } else {
+            updateMarquee(
+              marqueeLayerRef.current,
+              marqueeTrackRef.current,
+              marqueeCharRefs.current,
+              deskTokenMeasures,
+              deskMarqueeW,
+              deskM.vw,
+              exitT
+            );
+          }
+        }
+
+        // Act 5–7: Dossier Peel + Method 01..04 + Tri-Split exit
+        if (hasMethodBridge && methodRootRef.current) {
+          const showMethod = peelT > 0.2 || methodCoreP > 0 || methodExitT > 0;
+          methodRootRef.current.style.visibility = showMethod ? 'visible' : 'hidden';
+          methodRootRef.current.style.opacity = showMethod ? '1' : '0';
+
+          if (!showMethod) {
+            if (methodLeftColRef.current) {
+              methodLeftColRef.current.style.opacity = '0';
+              methodLeftColRef.current.style.pointerEvents = 'none';
+            }
+            if (methodStageBoxRef.current) {
+              methodStageBoxRef.current.style.opacity = '0';
+              methodStageBoxRef.current.style.visibility = 'hidden';
+            }
+            const layer0 = methodLayerRefs.current[0];
+            if (layer0) layer0.style.visibility = 'hidden';
+          } else {
+            // Left column enters smoothly during Dossier Peel, exits during Phase 04 tri-split
+            if (methodLeftColRef.current) {
+              const leftIn = easeOutCubicLocal(clamp01((peelT - 0.18) / 0.62));
+              const exitDir = isRtl ? 1 : -1;
+              const splitEase = easeInOutCubic(methodExitT);
+              const enterX = lerp(-24 * (isRtl ? -1 : 1), 0, leftIn);
+              const colX = enterX + splitEase * 44 * exitDir;
+              const colY = lerp(24, 0, leftIn);
+              const colOp = leftIn * (1 - clamp01((methodExitT - 0.04) / 0.66));
+              methodLeftColRef.current.style.transform = `translate3d(${colX.toFixed(2)}px, ${colY.toFixed(2)}px, 0)`;
+              methodLeftColRef.current.style.opacity = colOp.toFixed(3);
+              methodLeftColRef.current.style.pointerEvents = colOp > 0.55 ? 'auto' : 'none';
+            }
+
+            if (peelT < 1.0 && methodStageBoxRef.current) {
+              // Expand Phase 01 directly out of the folio stack rect (clip-path GPU wipe, zero distortion)
+              const spinDir = isRtl ? -1 : 1;
+              const clipY = Math.max(0, (deskM.methodBoxH - deskM.deckH) * 0.5) * (1 - openT);
+              const clipX = Math.max(0, (deskM.methodBoxW - deskM.deckW) * 0.5) * (1 - openT);
+              const clipR = lerp(4, 16, openT);
+              const boxY = lerp(16, 0, openT);
+              const boxRot = lerp(1.6 * spinDir, 0, openT);
+              const boxOp = smoothstep(0.0, 0.22, openT);
+
+              methodStageBoxRef.current.style.clipPath =
+                openT < 0.998
+                  ? `inset(${clipY.toFixed(1)}px ${clipX.toFixed(1)}px ${clipY.toFixed(1)}px ${clipX.toFixed(1)}px round ${clipR.toFixed(1)}px)`
+                  : 'none';
+              methodStageBoxRef.current.style.overflow = 'hidden';
+              methodStageBoxRef.current.style.backgroundColor = 'transparent';
+              methodStageBoxRef.current.style.transform =
+                openT < 0.998
+                  ? `translate3d(0, ${boxY.toFixed(2)}px, 0) rotate(${boxRot.toFixed(2)}deg)`
+                  : 'translate3d(0, 0, 0)';
+              methodStageBoxRef.current.style.opacity = boxOp.toFixed(3);
+              methodStageBoxRef.current.style.visibility = boxOp > 0.002 ? 'visible' : 'hidden';
+
+              const photo0 = methodPhotoRefs.current[0];
+              if (photo0) {
+                photo0.style.transform = `translate3d(0, 0, 0) scale(${lerp(1.12, 1.04, openT).toFixed(4)})`;
+              }
+            }
+
+            const insetZeroOpacity = smoothstep(0.68, 1.0, peelT);
+            applyMethodCoreAndExit(
+              {
+                rootRef: methodRootRef,
+                leftColRef: methodLeftColRef,
+                stageBoxRef: methodStageBoxRef,
+                layerRefs: methodLayerRefs,
+                photoRefs: methodPhotoRefs,
+                insetRefs: methodInsetRefs,
+                triptychWrapRef: methodTriptychWrapRef,
+                triptychStripRefs: methodTriptychStripRefs,
+              },
+              methodCoreP,
+              methodExitT,
+              isRtl,
+              methodCount,
+              insetZeroOpacity,
+              setActiveMethodIdx,
+              activeMethodIdxRef,
+              peelT >= 1.0,
+              1.04
+            );
+          }
+        }
       }
 
-      // 2. Mobile stacked stage (same constellation -> fanned deck + optical marquee exit!)
+      // 2. Mobile stacked stage (original 4-Act carousel on 840vh)
       if (mobM) {
-        const pt0 = mobM.getGridCenter(c0.row, c0.col);
-        const pt1 = mobM.getGridCenter(c1.row, c1.col);
-        const mobZoom = 1 - zoomBell * 0.11 * zoomGate;
-        const camX = pt0.x + (pt1.x - pt0.x) * camU;
-        const camY = pt0.y + (pt1.y - pt0.y) * camU;
-        const mobRingM = enterT < 0.999 ? { ...mobM, ringR: mobM.ringR * ringEnterScale } : mobM;
+        const mobMorphP = clamp01((p - MORPH_START) / (MORPH_END - MORPH_START));
+        const mobGridP = clamp01((p - MORPH_END) / (GRID_END - MORPH_END));
+        const mobExitT = clamp01((p - GRID_END) / (EXIT_END - GRID_END));
+        const mobF = mobGridP * (count - 1);
+        const mi0 = Math.floor(mobF);
+        const mi1 = Math.min(count - 1, mi0 + 1);
+        const muRaw = mobF - mi0;
+        const mCamU = smoothstep(0.24, 0.76, muRaw);
+        const mDisplayF = mi0 + mCamU;
+        const mZoomSpan = smoothstep(0.14, 0.86, muRaw);
+        const mZoomSin = Math.sin(mZoomSpan * Math.PI);
+        const mZoomBell = mZoomSin * mZoomSin;
+        const mZoomGate = smoothstep(0.88, 1.0, mobMorphP);
+        const mRingEnterScale = lerp(0.9, 1.0, viewEnterT);
+        const mIdleSpinFade = 1 - smoothstep(0.0, 0.55, mobMorphP);
+        const mRingSpin = clamp01(p / MORPH_END) * 0.78 + ambientTime * 0.085 * mIdleSpinFade;
+        const mc0 = CORE_COORDS[mi0];
+        const mc1 = CORE_COORDS[mi1];
+        const pt0 = mobM.getGridCenter(mc0.row, mc0.col);
+        const pt1 = mobM.getGridCenter(mc1.row, mc1.col);
+        const mobZoom = 1 - mZoomBell * 0.11 * mZoomGate;
+        const camX = pt0.x + (pt1.x - pt0.x) * mCamU;
+        const camY = pt0.y + (pt1.y - pt0.y) * mCamU;
+        const mobRingM = viewEnterT < 0.999 ? { ...mobM, ringR: mobM.ringR * mRingEnterScale } : mobM;
         projectTiles(
           mobRingM,
           mobileTileRefs.current,
           mobileVeilRefs.current,
           p,
-          morphP,
-          exitT,
-          displayF,
+          mobMorphP,
+          mobExitT,
+          0,
+          mDisplayF,
           camX,
           camY,
           mobZoom,
-          ringSpin,
+          mRingSpin,
           0.42,
           true
         );
@@ -948,24 +1212,23 @@ export function SectorOrbitCarousel({
           mobTokenMeasures,
           mobMarqueeW,
           mobM.vw,
-          exitT
+          mobExitT
         );
       }
 
-      // Enter bloom veil only — EXIT stays pure #FFFFFF canvas with razor-sharp deck & text
-      const stageVeilOp = 1 - enterT;
+      // Keep photos crisp immediately on entry (no solid white curtain hiding the orbital ring)
       if (desktopExitVeilRef.current) {
-        desktopExitVeilRef.current.style.opacity = stageVeilOp.toFixed(3);
+        desktopExitVeilRef.current.style.opacity = '0';
       }
       if (mobileExitVeilRef.current) {
-        mobileExitVeilRef.current.style.opacity = stageVeilOp.toFixed(3);
+        mobileExitVeilRef.current.style.opacity = '0';
       }
 
       // 3. Left column choreography (Act 1 CTA visible immediately -> crossfades to Index & Readout in Act 2 -> glides out on Exit A)
       const exitDir = isRtl ? 1 : -1;
       const colExitOp = 1 - smoothstep(0.02, 0.34, exitT);
       const headingOp = enterT * colExitOp;
-      const headingY = (1 - enterT) * 18 - clamp01(exitT / 0.38) * 24;
+      const headingY = (1 - viewEnterT) * 18 - clamp01(exitT / 0.38) * 24;
 
       if (desktopHeadingRef.current) {
         desktopHeadingRef.current.style.opacity = headingOp.toFixed(3);
@@ -976,10 +1239,9 @@ export function SectorOrbitCarousel({
         mobileHeadingRef.current.style.transform = `translate3d(0, ${headingY.toFixed(1)}px, 0)`;
       }
 
-      // Act 1 Ring intro CTA: crisp from frame 1, tucks cleanly away before index arrives
       const ringIntroOut = smoothstep(0.02, 0.46, morphP);
       const ringIntroOp = enterT * (1 - ringIntroOut) * colExitOp;
-      const ringIntroY = (1 - enterT) * 14 - ringIntroOut * 16;
+      const ringIntroY = (1 - viewEnterT) * 14 - ringIntroOut * 16;
       if (desktopRingIntroRef.current) {
         desktopRingIntroRef.current.style.opacity = ringIntroOp.toFixed(3);
         desktopRingIntroRef.current.style.transform = `translate3d(0, ${ringIntroY.toFixed(1)}px, 0)`;
@@ -1066,7 +1328,6 @@ export function SectorOrbitCarousel({
 
       ambientTime += dt;
       const targetP = measureProgress();
-      // Single-source Lenis scroll inertia (zero double-damping lag across all 16 sectors)
       smoothedP = targetP;
       applyFrame(smoothedP);
 
@@ -1095,7 +1356,7 @@ export function SectorOrbitCarousel({
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
     };
-  }, [prefersReduced, isRtl, count, marqueeTokens]);
+  }, [prefersReduced, isRtl, count, marqueeTokens, hasMethodBridge, methodCount]);
 
   const scrollToSectorIndex = (targetIdx: number) => {
     const clamped = Math.min(count - 1, Math.max(0, targetIdx));
@@ -1109,13 +1370,33 @@ export function SectorOrbitCarousel({
     const docTop = rect.top + window.scrollY;
     const span = Math.max(1, rect.height - window.innerHeight);
     const gridFraction = clamped / Math.max(1, count - 1);
-    const targetP = MORPH_END + gridFraction * (GRID_END - MORPH_END);
+    const isUnified = hasMethodBridge && window.innerWidth >= 1024;
+    const mEnd = isUnified ? D_MORPH_END : MORPH_END;
+    const gEnd = isUnified ? D_GRID_END : GRID_END;
+    const targetP = mEnd + gridFraction * (gEnd - mEnd);
+    scrollToYSmooth(docTop + span * targetP);
+  };
+
+  const scrollToMethodPhase = (idx: number) => {
+    const runway = runwayRef.current;
+    if (!runway) {
+      setActiveMethodIdx(idx);
+      return;
+    }
+    const rect = runway.getBoundingClientRect();
+    const docTop = rect.top + window.scrollY;
+    const span = Math.max(1, rect.height - window.innerHeight);
+    const coreTarget =
+      idx === 0 ? 0.04 : Math.min(0.96, (idx + 0.35) / methodCount);
+    const targetP = D_PEEL_END + coreTarget * (D_METHOD_PHASES_END - D_PEEL_END);
     scrollToYSmooth(docTop + span * targetP);
   };
 
   const handleTileClick = (tile: TileDef) => {
     if (!tile.isCore) return;
-    if (progressRef.current < MORPH_END - 0.02) {
+    const isUnified = hasMethodBridge && window.innerWidth >= 1024;
+    const mEnd = isUnified ? D_MORPH_END : MORPH_END;
+    if (progressRef.current < mEnd - 0.02) {
       scrollToSectorIndex(tile.sectorIdx);
       return;
     }
@@ -1258,12 +1539,15 @@ export function SectorOrbitCarousel({
       aria-label={COPY.heading[lang]}
       className="relative w-full bg-[#FFFFFF] text-[#0D0D0D]"
     >
-      {/* Unified 4-Act pinned runway paced at 840vh: same calm 504vh browsing + ~160vh Premotio deck exit */}
-      <div ref={runwayRef} className="relative w-full h-[840vh]">
+      {/* Unified pinned runway: 840vh mobile/standalone, 1120vh desktop when coupled with Method Dossier Peel */}
+      <div
+        ref={runwayRef}
+        className={hasMethodBridge ? 'relative w-full h-[840vh] lg:h-[1120vh]' : 'relative w-full h-[840vh]'}
+      >
         <div className="sticky top-0 h-[100dvh] w-full bg-[#FFFFFF] overflow-hidden">
           {/* ==================== DESKTOP FULL-BLEED STAGE (lg+) ==================== */}
           <div ref={desktopStageRef} className="hidden lg:block relative w-full h-full">
-            {/* Tile Layer: clips cleanly behind left column in Acts 1-3, opens full-bleed for Exit Deck */}
+            {/* Tile Layer: clips cleanly behind left column in Acts 1-3, opens full-bleed for Exit Deck & Dossier Peel */}
             <div
               ref={desktopTileClipRef}
               style={{
@@ -1333,10 +1617,26 @@ export function SectorOrbitCarousel({
               />
             </div>
 
+            {/* Embedded Method Desktop Stage: peels open Phase 01 directly out of the folio stack */}
+            {hasMethodBridge && (
+              <MethodDesktopStage
+                embedded
+                lang={lang}
+                isRtl={isRtl}
+                headingText={methodHeadingText}
+                topActionLabel={methodActionLabel}
+                activeIdx={activeMethodIdx}
+                handles={methodHandles}
+                onJumpToPhase={scrollToMethodPhase}
+                onExploreAll={methodBridge?.onExploreAll}
+                onSelectPhase={methodBridge?.onSelectPhase}
+              />
+            )}
+
             {/* Start Column: 2-row Header + Act 1 CTA -> crossfades to gliding Index & Sector Readout */}
             <div
               ref={desktopLeftColRef}
-              className="relative z-20 w-[52%] xl:w-[54%] h-full flex flex-col justify-between"
+              className="relative z-[25] w-[52%] xl:w-[54%] h-full flex flex-col justify-between"
             >
               <div className="relative z-10 pt-22 xl:pt-24 ps-12 xl:ps-14 pe-8">
                 <div ref={desktopHeadingRef} className="will-change-[transform,opacity]">

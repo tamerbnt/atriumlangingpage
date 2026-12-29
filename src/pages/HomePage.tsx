@@ -256,7 +256,7 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
           onExploreSector={() => onNavigate('platform', 'home_shift_projects', 'project_milestone')}
         />
 
-        {/* 5. 3-ACT ORBITAL RING -> 16-SECTOR GRID CAMERA SHOWCASE (prove fit before explaining rollout) */}
+        {/* 5–6. UNIFIED ORBITAL RING -> 16-SECTOR GRID -> DOSSIER PEEL -> PINNED METHOD STAGE (desktop) */}
         <SectorOrbitCarousel
           lang={lang}
           isRtl={isRtl}
@@ -264,12 +264,32 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
             onNavigate('platform', `home_sector_${sectorId}`, sectorId)
           }
           onExploreAll={() => onNavigate('platform', 'home_sector_explore')}
+          methodBridge={{
+            title:
+              lang === 'fr'
+                ? 'Notre méthode'
+                : lang === 'ar'
+                  ? 'منهجيتنا'
+                  : 'Our Method',
+            exploreLabel: t(HOME_COPY.phasesShort.linkLabel, lang),
+            onExploreAll: () => onNavigate('method', 'home_phases_method'),
+            onSelectPhase: (phaseId) => {
+              const anchorMap: Record<string, string> = {
+                'phase-01': 'family-money',
+                'phase-02': 'family-systems-growth',
+                'phase-03': 'family-owner-people',
+                'phase-04': 'wwd-deliver',
+              };
+              onNavigate('method', `home_phase_${phaseId}`, anchorMap[phaseId] || 'wwd-deliver');
+            },
+          }}
         />
 
-        {/* 6. PREMOTIO-STYLE PINNED VISUAL METHOD STAGE */}
+        {/* 6b. MOBILE / TABLET & REDUCED-MOTION VERTICAL METHOD CHAPTERS */}
         <MethodStageShowcase
           lang={lang}
           isRtl={isRtl}
+          mobileOnly
           bgClass="bg-[#FFFFFF]"
           title={
             lang === 'fr'
