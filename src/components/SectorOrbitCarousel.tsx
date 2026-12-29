@@ -45,36 +45,80 @@ const COPY = {
     ar: 'جاهز مسبقاً لطبيعة نشاطك.',
     en: 'Already built for your trade.',
   },
+  headingLines: {
+    fr: ['Déjà prêt pour', 'votre métier.'] as const,
+    ar: ['جاهز مسبقاً', 'لطبيعة نشاطك.'] as const,
+    en: ['Already built', 'for your trade.'] as const,
+  },
+  ringLead: {
+    fr: 'Chaque activité démarre avec ses écrans, ses rôles et ses règles déjà en place.',
+    ar: 'كل نشاط يبدأ بشاشاته وأدواره وقواعده جاهزة من اليوم الأول.',
+    en: 'Every trade starts with its screens, roles, and rules already wired.',
+  },
+  ringCta: {
+    fr: 'Voir les +16 secteurs',
+    ar: 'استكشف +16 قطاعاً',
+    en: 'Explore +16 sectors',
+  },
   exploreSector: {
     fr: 'Explorer ce secteur',
     ar: 'استكشف هذا القطاع',
     en: 'Explore sector',
   },
   exploreAll: {
-    fr: 'Les 16 secteurs',
-    ar: 'كل القطاعات (16)',
-    en: 'All 16 sectors',
+    fr: 'Les +16 secteurs',
+    ar: 'كل القطاعات (+16)',
+    en: 'All +16 sectors',
   },
   rolesSuffix: {
     fr: 'rôles prêts',
     ar: 'أدوار جاهزة',
     en: 'roles ready',
   },
+  marqueeLine: {
+    fr: '+16 métiers prêts. Finis les (bricolages).',
+    ar: '+16 قطاعاً جاهزاً. ودّع (العشوائية).',
+    en: '+16 trades ready. Ditch the (guesswork).',
+  },
 } as const;
 
 const GRID_COLS = 4;
 const GRID_ROWS = 4;
 
-// Continuous 3-Act scroll progress timeline with enter & exit beats:
-//   0.00 -> 0.06 : Enter — Orbital ring blooms gently from center as heading settles in
-//   0.07 -> 0.21 : Act 2 — Staggered Ring -> Grid silk morph + index reveal
-//   0.21 -> 0.93 : Act 3 — Fluid lift-glide-land grid camera across all 16 sectors
-//   0.93 -> 0.98 : Exit  — Crisp ~84vh tile-by-tile deck stack collapse
-//   0.98 -> 1.00 : Hold  — Settled deck lock plateau before sticky unpins
-const MORPH_START = 0.07;
-const MORPH_END = 0.21;
-const GRID_END = 0.93;
-const EXIT_END = 0.98;
+// Continuous 4-Act scroll timeline across 840vh:
+//   0.00 -> 0.06 : Act 1 — Orbital ring blooms right; 2-row heading + Ring CTA sit crisp left (~50vh)
+//   0.06 -> 0.18 : Act 2 — Staggered Ring -> 4x4 Grid silk morph + left index reveal (~101vh)
+//   0.18 -> 0.78 : Act 3 — Fluid lift-glide-land camera across all 16 sectors (~504vh)
+//   0.78 -> 0.85 : Exit A — Left column departs; clip opens full-bleed; tiles gather into organic constellation
+//   0.85 -> 0.97 : Exit B — Constellation snaps into held-hand fanned deck; +16 marquee slices across with optical refraction
+//   0.97 -> 1.00 : Hold — Calm locked deck plateau before sticky unpins into MethodStageShowcase
+const MORPH_START = 0.06;
+const MORPH_END = 0.18;
+const GRID_END = 0.78;
+const EXIT_END = 0.97;
+
+/**
+ * Deterministic organic constellation offsets for Exit Beat A (Premotio cluster moment
+ * right before snapping into the held-hand fanned poster deck).
+ */
+const CLUSTER_OFFSETS: ReadonlyArray<{ x: number; y: number; rot: number; scale: number }> = [
+  { x: -0.22, y: -0.06, rot: -9.5, scale: 0.74 },
+  { x: -0.17, y: 0.09, rot: 5.5, scale: 0.8 },
+  { x: -0.13, y: -0.14, rot: -5.0, scale: 0.84 },
+  { x: -0.08, y: 0.13, rot: 8.0, scale: 0.72 },
+  { x: -0.04, y: -0.09, rot: -3.0, scale: 0.92 },
+  { x: 0.02, y: 0.14, rot: -7.5, scale: 0.78 },
+  { x: 0.07, y: -0.15, rot: 6.5, scale: 0.82 },
+  { x: 0.12, y: 0.06, rot: -4.0, scale: 0.88 },
+  { x: 0.18, y: -0.1, rot: 8.5, scale: 0.76 },
+  { x: 0.22, y: 0.08, rot: -6.5, scale: 0.74 },
+  { x: -0.15, y: 0.02, rot: -7.0, scale: 0.94 },
+  { x: 0.04, y: -0.03, rot: 4.5, scale: 1.02 },
+  { x: 0.14, y: -0.02, rot: 3.5, scale: 0.96 },
+  { x: -0.06, y: 0.06, rot: -2.5, scale: 0.98 },
+  { x: 0.09, y: 0.11, rot: 5.0, scale: 0.86 },
+  { x: 0.0, y: 0.01, rot: -1.5, scale: 1.06 },
+];
 
 /**
  * Serpentine row-by-row coordinates (row, col) inside the 4x4 core grid so
@@ -183,6 +227,28 @@ function lerp(a: number, b: number, u: number): number {
   return a + (b - a) * u;
 }
 
+interface MarqueeToken {
+  text: string;
+  isLtrIsland?: boolean;
+}
+
+/**
+ * Splits LTR text into individual characters for optical per-letter edge fade.
+ * Splits Arabic RTL text into intact words so cursive shaping & ligatures never break,
+ * isolating "+16" in an LTR island so it always renders as "+16" (never "16+").
+ */
+function buildMarqueeTokens(line: string, isRtl: boolean): MarqueeToken[] {
+  if (isRtl) {
+    return line.split(' ').map((word, idx, arr) => ({
+      text: idx < arr.length - 1 ? `${word}\u00A0` : word,
+      isLtrIsland: word === '+16',
+    }));
+  }
+  return Array.from(line).map((ch) => ({
+    text: ch === ' ' ? '\u00A0' : ch,
+  }));
+}
+
 interface RollingCounterProps {
   value: number;
   total: number;
@@ -216,17 +282,17 @@ function RollingCounter({ value, total }: RollingCounterProps) {
 }
 
 /**
- * Premotio-inspired 3-Act Orbital Ring -> Gallery Grid Morph Showcase for all 16 sectors.
+ * Premotio-inspired 4-Act Orbital Ring -> Gallery Grid -> Held-Hand Fanned Deck + Optical Marquee.
  *
- * - Act 1: Clean monumental header ("Déjà prêt pour votre métier.") at left/start +
- *          all 16 sector photos arranged in a crisp sculptural orbital ring at right/end.
- * - Act 2: Staggered silk-arc morph unfolding those exact same 16 photo textures from
- *          the circular ring into the uniform zero-duplicate 4x4 mosaic wall while the
- *          stacked gliding index and quiet readout emerge seamlessly below the header.
- * - Act 3: Connected 1:1 scroll camera glide through all 16 sectors with crisp native
- *          scale stops, subtle C1 breathing zoom, and soft matte neighboring tiles.
- * - Zero parent scale transform (every tile positioned individually in GPU viewport space)
- *   for razor-sharp native resolution, zero layout reflows, zero overlap, and instant reversal.
+ * - Act 1: 2-row sculptural header ("Déjà prêt pour / votre métier.") + Ring intro CTA left,
+ *          all 16 sector photos arranged in a living orbital ring right.
+ * - Act 2: Staggered silk morph unfolding the 16 textures into a zero-duplicate 4x4 mosaic wall
+ *          while the left CTA crossfades cleanly into the gliding index and active readout.
+ * - Act 3: Connected 1:1 scroll camera glide through all 16 sectors.
+ * - Act 4: Left column exits, viewport clip opens full-bleed, all 16 cards gather into an organic
+ *          constellation and snap into a bottom-pivoted held-hand fanned deck while the massive
+ *          "+16 métiers prêts. Finis les (bricolages)." line sweeps across in mix-blend-difference
+ *          with optical per-character edge fading.
  */
 export function SectorOrbitCarousel({
   lang,
@@ -242,18 +308,34 @@ export function SectorOrbitCarousel({
   const safeActiveIdx = Math.min(count - 1, Math.max(0, activeIndex));
   const activeSector = items[safeActiveIdx] ?? items[0];
 
+  const headingLines = COPY.headingLines[lang];
+  const marqueeLine = COPY.marqueeLine[lang];
+  const marqueeTokens = useMemo(() => buildMarqueeTokens(marqueeLine, isRtl), [marqueeLine, isRtl]);
+
   const runwayRef = useRef<HTMLDivElement>(null);
-  const gridViewportRef = useRef<HTMLDivElement>(null);
+  const desktopStageRef = useRef<HTMLDivElement>(null);
+  const desktopTileClipRef = useRef<HTMLDivElement>(null);
+  const desktopLeftColRef = useRef<HTMLDivElement>(null);
   const mobileViewportRef = useRef<HTMLDivElement>(null);
 
   const desktopHeadingRef = useRef<HTMLDivElement>(null);
+  const desktopRingIntroRef = useRef<HTMLDivElement>(null);
   const desktopIndexWrapRef = useRef<HTMLDivElement>(null);
   const desktopReadoutWrapRef = useRef<HTMLDivElement>(null);
   const mobileHeadingRef = useRef<HTMLDivElement>(null);
+  const mobileRingIntroRef = useRef<HTMLDivElement>(null);
   const mobileReadoutWrapRef = useRef<HTMLDivElement>(null);
   const desktopExitVeilRef = useRef<HTMLDivElement>(null);
   const mobileExitVeilRef = useRef<HTMLDivElement>(null);
   const indexTrackRef = useRef<HTMLDivElement>(null);
+
+  // Full-bleed optical marquee refs (direct child of sticky bg-[#FFFFFF] so mix-blend-difference refracts photos)
+  const marqueeLayerRef = useRef<HTMLDivElement>(null);
+  const marqueeTrackRef = useRef<HTMLDivElement>(null);
+  const marqueeCharRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const mobileMarqueeLayerRef = useRef<HTMLDivElement>(null);
+  const mobileMarqueeTrackRef = useRef<HTMLDivElement>(null);
+  const mobileMarqueeCharRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   const rowRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const arrowRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -270,7 +352,6 @@ export function SectorOrbitCarousel({
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
 
   // Warm-decode all 16 sector images only as the visitor approaches this section
-  // so initial Hero atlas & font downloads never compete with offscreen carousel imagery.
   useEffect(() => {
     const runway = runwayRef.current;
     if (!runway) return;
@@ -305,7 +386,7 @@ export function SectorOrbitCarousel({
     };
   }, [items]);
 
-  // Unified GPU-composited 3-Act animation loop (Desktop split + Mobile stacked)
+  // Unified GPU-composited 4-Act animation loop (Desktop full-bleed stage + Mobile stacked stage)
   useEffect(() => {
     if (prefersReduced) return;
     const runway = runwayRef.current;
@@ -343,29 +424,64 @@ export function SectorOrbitCarousel({
     io.observe(runway);
 
     interface LayoutMetrics {
-      vw: number;
-      vh: number;
+      vw: number; // full stage width
+      vh: number; // full stage height
+      panelW: number; // active right/bottom panel width during Acts 1-3
+      panelH: number; // active right/bottom panel height during Acts 1-3
+      panelCenterX: number; // viewport X center of Ring/Grid during Acts 1-3
+      panelCenterY: number; // viewport Y center of Ring/Grid during Acts 1-3
+      leftSplitPct: number; // desktop left column share (0..100) for clipPath
       tileW: number;
       tileH: number;
       ringR: number;
       ringScale: number;
       bowAmount: number;
+      deckBaseScale: number;
+      deckW: number;
       getGridCenter: (row: number, col: number) => { x: number; y: number };
     }
 
-    const computeMetrics = (vw: number, vh: number, isMobile: boolean): LayoutMetrics => {
-      const tileW = isMobile ? Math.min(vw * 0.68, vh * 0.72) : Math.min(vw * 0.68, vh * 0.64);
-      const tileH = isMobile ? Math.min(vh * 0.76, tileW * 1.04) : Math.min(vh * 0.66, tileW * 1.1);
+    interface TokenMeasure {
+      center: number;
+    }
+
+    let deskM: LayoutMetrics | null = null;
+    let mobM: LayoutMetrics | null = null;
+    let rowStep = 64;
+
+    let deskMarqueeW = 0;
+    let deskTokenMeasures: TokenMeasure[] = [];
+    let mobMarqueeW = 0;
+    let mobTokenMeasures: TokenMeasure[] = [];
+
+    const computeMetrics = (fullW: number, fullH: number, isMobile: boolean): LayoutMetrics => {
+      const leftSplitPct = isMobile ? 0 : fullW >= 1280 ? 54 : 52;
+      const panelW = isMobile ? fullW : fullW * (1 - leftSplitPct / 100);
+      const panelH = fullH;
+      const panelCenterX = isMobile
+        ? fullW * 0.5
+        : isRtl
+          ? panelW * 0.5
+          : fullW - panelW * 0.5;
+      const panelCenterY = fullH * 0.5;
+
+      const tileW = isMobile ? Math.min(panelW * 0.68, panelH * 0.72) : Math.min(panelW * 0.68, panelH * 0.64);
+      const tileH = isMobile ? Math.min(panelH * 0.76, tileW * 1.04) : Math.min(panelH * 0.66, tileW * 1.1);
       const gap = isMobile ? 10 : 14;
       const stepX = tileW + gap;
       const stepY = tileH + gap;
 
       const ringR = isMobile
-        ? Math.min(vw * 0.34, vh * 0.32)
-        : Math.min(vw * 0.35, vh * 0.31);
+        ? Math.min(panelW * 0.34, panelH * 0.32)
+        : Math.min(panelW * 0.35, panelH * 0.31);
       const arcPerCard = (2 * Math.PI * ringR) / count;
       const ringScale = Math.min((arcPerCard * 0.96) / Math.max(1, tileW), isMobile ? 0.25 : 0.245);
       const bowAmount = isMobile ? 28 : 54;
+
+      // Held-hand fanned poster deck proportions (tall editorial card centered across full stage)
+      const targetDeckW = isMobile ? Math.min(fullW * 0.56, 290) : Math.min(fullW * 0.235, 360);
+      const targetDeckH = isMobile ? Math.min(fullH * 0.56, 360) : Math.min(fullH * 0.52, 460);
+      const deckBaseScale = Math.min(targetDeckW / Math.max(1, tileW), targetDeckH / Math.max(1, tileH));
 
       const getGridCenter = (row: number, col: number) => {
         const wrappedCol = ((col % GRID_COLS) + GRID_COLS) % GRID_COLS;
@@ -376,19 +492,49 @@ export function SectorOrbitCarousel({
         };
       };
 
-      return { vw, vh, tileW, tileH, ringR, ringScale, bowAmount, getGridCenter };
+      return {
+        vw: fullW,
+        vh: fullH,
+        panelW,
+        panelH,
+        panelCenterX,
+        panelCenterY,
+        leftSplitPct,
+        tileW,
+        tileH,
+        ringR,
+        ringScale,
+        bowAmount,
+        deckBaseScale,
+        deckW: tileW * deckBaseScale,
+        getGridCenter,
+      };
     };
 
-    let deskM: LayoutMetrics | null = null;
-    let mobM: LayoutMetrics | null = null;
-    let rowStep = 64;
+    const measureMarquee = (
+      trackEl: HTMLDivElement | null,
+      charEls: Array<HTMLSpanElement | null>
+    ): { width: number; measures: TokenMeasure[] } => {
+      if (!trackEl) return { width: 0, measures: [] };
+      const width = trackEl.scrollWidth || trackEl.offsetWidth || 0;
+      const measures: TokenMeasure[] = [];
+      for (let i = 0; i < marqueeTokens.length; i++) {
+        const el = charEls[i];
+        if (!el) {
+          measures.push({ center: 0 });
+        } else {
+          measures.push({ center: el.offsetLeft + el.offsetWidth * 0.5 });
+        }
+      }
+      return { width, measures };
+    };
 
     const measureLayouts = () => {
-      if (gridViewportRef.current) {
-        const vw = gridViewportRef.current.clientWidth;
-        const vh = gridViewportRef.current.clientHeight;
-        if (vw > 0 && vh > 0) {
-          deskM = computeMetrics(vw, vh, false);
+      if (desktopStageRef.current) {
+        const fullW = desktopStageRef.current.clientWidth;
+        const fullH = desktopStageRef.current.clientHeight;
+        if (fullW > 0 && fullH > 0) {
+          deskM = computeMetrics(fullW, fullH, false);
           for (let i = 0; i < GRID_TILES.length; i++) {
             const el = tileRefs.current[i];
             if (!el) continue;
@@ -399,10 +545,10 @@ export function SectorOrbitCarousel({
       }
 
       if (mobileViewportRef.current) {
-        const vw = mobileViewportRef.current.clientWidth;
-        const vh = mobileViewportRef.current.clientHeight;
-        if (vw > 0 && vh > 0) {
-          mobM = computeMetrics(vw, vh, true);
+        const fullW = mobileViewportRef.current.clientWidth;
+        const fullH = mobileViewportRef.current.clientHeight;
+        if (fullW > 0 && fullH > 0) {
+          mobM = computeMetrics(fullW, fullH, true);
           for (let i = 0; i < GRID_TILES.length; i++) {
             const el = mobileTileRefs.current[i];
             if (!el) continue;
@@ -411,6 +557,14 @@ export function SectorOrbitCarousel({
           }
         }
       }
+
+      const dMarq = measureMarquee(marqueeTrackRef.current, marqueeCharRefs.current);
+      deskMarqueeW = dMarq.width;
+      deskTokenMeasures = dMarq.measures;
+
+      const mMarq = measureMarquee(mobileMarqueeTrackRef.current, mobileMarqueeCharRefs.current);
+      mobMarqueeW = mMarq.width;
+      mobTokenMeasures = mMarq.measures;
 
       const firstRow = rowRefs.current[0];
       if (firstRow && firstRow.offsetHeight > 0) {
@@ -438,7 +592,8 @@ export function SectorOrbitCarousel({
       camY: number,
       camZoom: number,
       ringSpin: number,
-      veilStrength: number
+      veilStrength: number,
+      isMobile: boolean
     ) => {
       const halfW = m.vw * 0.5;
       const halfH = m.vh * 0.5;
@@ -448,6 +603,18 @@ export function SectorOrbitCarousel({
       const padScaleBase = lerp(0.82, 1.0, smoothstep(0.3, 1.0, morphP)) * camZoom;
       const spinDir = isRtl ? -1 : 1;
 
+      // In desktop Acts 1-3, Ring/Grid lives centered inside the right/left panel half;
+      // during Exit Beat A it sweeps cleanly to full viewport center (halfW, halfH).
+      const centerShiftT = easeInOutCubic(clamp01(exitT / 0.36));
+      const baseOriginX = lerp(m.panelCenterX, halfW, centerShiftT);
+      const baseOriginY = lerp(m.panelCenterY, halfH, centerShiftT);
+
+      // Held-hand fan target center (slightly lower so cards pivot optically on the vertical midpoint)
+      const deckCenterX = halfW;
+      const deckCenterY = isMobile ? halfH * 1.04 : halfH * 1.01;
+      const spreadRangeLeft = isMobile ? -m.vw * 0.14 : -Math.min(118, m.vw * 0.082);
+      const spreadRangeRight = isMobile ? m.vw * 0.09 : Math.min(72, m.vw * 0.05);
+
       for (let i = 0; i < GRID_TILES.length; i++) {
         const tile = GRID_TILES[i];
         const el = tileEls[i];
@@ -455,22 +622,22 @@ export function SectorOrbitCarousel({
         if (!el) continue;
 
         const gc = m.getGridCenter(tile.row, tile.col);
-        const gx = halfW + (gc.x - camX) * camZoom;
-        const gy = halfH + (gc.y - camY) * camZoom;
+        const gx = baseOriginX + (gc.x - camX) * camZoom;
+        const gy = baseOriginY + (gc.y - camY) * camZoom;
 
         if (!tile.isCore) {
-          // Perimeter buffer tiles softly materialize in Act 2 and peel outward radially on exit (ZERO white veil!)
+          // Perimeter buffer tiles softly materialize in Act 2 and peel outward cleanly during early Beat A
           if (padBaseOpacity <= 0.004) {
             el.style.visibility = 'hidden';
             el.style.opacity = '0';
             continue;
           }
-          const padLocal = clamp01(exitT / 0.72);
+          const padLocal = clamp01(exitT / 0.28);
           const padExit = 1 - Math.pow(1 - padLocal, 3);
-          const dx = gx - halfW;
-          const dy = gy - halfH;
+          const dx = gx - m.panelCenterX;
+          const dy = gy - m.panelCenterY;
           const dist = Math.hypot(dx, dy) || 1;
-          const peelDist = padExit * (180 + (i % 5) * 28);
+          const peelDist = padExit * (220 + (i % 5) * 32);
           const px = gx + (dx / dist) * peelDist;
           const py = gy + (dy / dist) * peelDist;
           const padOpacity = padBaseOpacity * (1 - padExit);
@@ -479,7 +646,7 @@ export function SectorOrbitCarousel({
             el.style.opacity = '0';
             continue;
           }
-          const padScale = padScaleBase * (1 - padExit * 0.16);
+          const padScale = padScaleBase * (1 - padExit * 0.14);
           const padRot = padExit * (i % 2 === 0 ? 7.5 : -7.5);
           el.style.visibility = 'visible';
           el.style.opacity = padOpacity.toFixed(3);
@@ -494,27 +661,26 @@ export function SectorOrbitCarousel({
           continue;
         }
 
-        // Core interactive tiles: continuous single-texture morph from Ring -> Grid -> Deal into crisp Deck Stack!
+        // Core interactive tiles: Ring -> 4x4 Grid -> Constellation Cluster -> Held-Hand Fanned Deck
         const sIdx = tile.sectorIdx;
-        const delay = (sIdx / (count - 1)) * 0.24;
+        const normIdx = sIdx / (count - 1);
+        const delay = normIdx * 0.24;
         const localT = clamp01((morphP - delay) / (1 - 0.24));
         const easeT = easeInOutCubic(localT);
 
         // Orbital ring seat (starting at 12 o'clock clockwise, mirrored for RTL)
         const baseAngle = (sIdx / count) * Math.PI * 2 * spinDir - Math.PI * 0.5;
-        // Subtle silk swirl while unfolding from ring -> grid
         const swirl = Math.sin(easeT * Math.PI) * 0.28 * spinDir * (1 - morphP * 0.25);
         const angle = baseAngle + ringSpin * spinDir + swirl;
         const cosA = Math.cos(angle);
         const sinA = Math.sin(angle);
 
-        // Gentle orbital breath wave (only active while in the ring, smoothly damped to 0 before grid lock)
         const ringGate = 1 - smoothstep(0.0, 0.72, morphP);
         const breathR = m.ringR * (1 + Math.sin(angle * 2 + p * 8) * 0.045 * ringGate);
         const depthScale = 1 + (sinA * 0.065 + Math.cos(angle * 2) * 0.03) * ringGate;
 
-        const rx = halfW + cosA * breathR;
-        const ry = halfH + sinA * breathR * (1 - 0.04 * ringGate);
+        const rx = m.panelCenterX + cosA * breathR;
+        const ry = m.panelCenterY + sinA * breathR * (1 - 0.04 * ringGate);
         const ringRotDeg = cosA * 6.5 * spinDir;
 
         // Curved outward silk bow during mid-morph
@@ -523,23 +689,48 @@ export function SectorOrbitCarousel({
         let cy = lerp(ry, gy, easeT) + sinA * bow;
         let scale = lerp(m.ringScale * depthScale, camZoom, easeT);
         let rotDeg = lerp(ringRotDeg, 0, easeT);
+        let deckActive = 0;
 
-        // Exit Act 4 — Tile-by-Tile Deck Stack: SINGLE easeInOutCubic curve per tile (zero double easing!)
-        let deckEase = 0;
         if (exitT > 0.001) {
-          const dealDelay = (sIdx / (count - 1)) * 0.34;
-          const dealLocal = clamp01((exitT - dealDelay) / (1 - 0.34));
-          deckEase = easeInOutCubic(dealLocal);
-          const stackFan = (1 - smoothstep(0.55, 1.0, dealLocal)) * (sIdx % 2 === 0 ? 1 : -1) * (2.6 + (sIdx % 4) * 1.4);
-          const stackOffset = (count - 1 - sIdx) * 0.9 * (1 - clamp01((exitT - 0.72) / 0.28));
-          const targetDeckX = halfW + stackOffset * spinDir;
-          const targetDeckY = halfH - stackOffset * 0.85;
-          const deckArc = Math.sin(deckEase * Math.PI) * 26 * (sIdx % 2 === 0 ? -1 : 1);
-          const deckScale = lerp(0.92, 1.04, sIdx / (count - 1));
-          cx = lerp(cx, targetDeckX, deckEase) + deckArc * 0.45;
-          cy = lerp(cy, targetDeckY, deckEase) - Math.sin(deckEase * Math.PI) * 18;
-          scale = lerp(scale, deckScale, deckEase);
-          rotDeg = lerp(rotDeg, stackFan, deckEase);
+          // Beat A (0 -> 0.42): Gather into organic Premotio constellation cluster (Screenshot 561)
+          const gatherDelay = normIdx * 0.14;
+          const gatherT = easeInOutCubic(clamp01((exitT - gatherDelay) / 0.28));
+          const cluster = CLUSTER_OFFSETS[sIdx % CLUSTER_OFFSETS.length];
+          const clusterX = deckCenterX + cluster.x * m.vw * spinDir;
+          const clusterY = deckCenterY + cluster.y * m.vh;
+          const clusterScale = m.deckBaseScale * cluster.scale;
+          const clusterRot = cluster.rot * spinDir;
+
+          // Beat B (0.34 -> 0.78): Snap tightly into bottom-pivoted held-hand fanned poster deck (Screenshots 562-564)
+          const fanDelay = normIdx * 0.16;
+          const fanT = easeInOutCubic(clamp01((exitT - 0.34 - fanDelay) / 0.32));
+
+          // Iconic fanned geometry: stepped left edges widening toward the larger tilted front hero card
+          const fanCurve = Math.pow(normIdx, 1.25);
+          const fanOffsetX = lerp(spreadRangeLeft, spreadRangeRight, fanCurve) * spinDir;
+          const fanOffsetY = lerp(16, -6, normIdx) - Math.sin(normIdx * Math.PI) * (isMobile ? 8 : 14);
+          const fanAngle = lerp(-12.5, 11.2, Math.pow(normIdx, 1.12)) * spinDir;
+          const fanScale = m.deckBaseScale * lerp(0.84, 1.07, Math.pow(normIdx, 1.18));
+
+          // Subtle top-card breathing peel as the headline slices past (mirrors Screenshot 562)
+          const peelWindow = Math.sin(smoothstep(0.56, 0.92, exitT) * Math.PI);
+          const topPeel = sIdx === count - 1 ? peelWindow : sIdx === count - 2 ? peelWindow * 0.24 : 0;
+          const peelX = topPeel * (isMobile ? 16 : 32) * spinDir;
+          const peelY = topPeel * (isMobile ? 18 : 34);
+          const peelRot = topPeel * 3.8 * spinDir;
+
+          const targetX = lerp(clusterX, deckCenterX + fanOffsetX + peelX, fanT);
+          const targetY = lerp(clusterY, deckCenterY + fanOffsetY + peelY, fanT);
+          const targetScale = lerp(clusterScale, fanScale, fanT);
+          const targetRot = lerp(clusterRot, fanAngle + peelRot, fanT);
+
+          // Tiny vertical arc lift during grid -> cluster gather
+          const arcLift = Math.sin(gatherT * Math.PI) * 18;
+          cx = lerp(cx, targetX, gatherT);
+          cy = lerp(cy, targetY, gatherT) - arcLift;
+          scale = lerp(scale, targetScale, gatherT);
+          rotDeg = lerp(rotDeg, targetRot, gatherT);
+          deckActive = gatherT;
         }
 
         const tx = cx - halfTileW;
@@ -547,9 +738,11 @@ export function SectorOrbitCarousel({
 
         el.style.visibility = 'visible';
         el.style.opacity = '1';
+        el.style.pointerEvents = exitT > 0.08 ? 'none' : 'auto';
+        el.style.borderRadius = `${lerp(8, 4, deckActive).toFixed(1)}px`;
         el.style.zIndex =
           exitT > 0.005
-            ? String(sIdx === activeIdxRef.current ? 40 : 10 + sIdx)
+            ? String(10 + sIdx)
             : morphP < 0.99
               ? String(20 + (sIdx === 0 ? 22 : Math.round((1 + sinA) * 8)))
               : String(sIdx === activeIdxRef.current ? 12 : 4);
@@ -560,13 +753,73 @@ export function SectorOrbitCarousel({
           ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`
           : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${scale.toFixed(5)})`;
 
-        // Crisp full-contrast photos in the Ring and inside the final Deck Stack; soft matte neighbors during Grid browsing
+        // Crisp full-contrast photos in Ring & Fanned Deck; soft matte neighbors during Grid browsing
         if (veil) {
           const gridFocus = smoothstep(0.88, 0.08, Math.abs(sIdx - f));
           const targetGridVeil = (1 - gridFocus) * veilStrength;
-          const veilGate = smoothstep(0.45, 0.98, morphP) * (1 - deckEase);
+          const veilGate = smoothstep(0.45, 0.98, morphP) * (1 - deckActive);
           veil.style.opacity = (targetGridVeil * veilGate).toFixed(3);
         }
+      }
+    };
+
+    /**
+     * Drives the horizontal optical marquee slicing straight across the fanned deck.
+     * Direct child of sticky bg-[#FFFFFF] with mix-blend-difference so white letters
+     * turn pure #000000 on white canvas, refract vivid colors across cards, and
+     * feather smoothly via per-character/per-word opacity near viewport edges.
+     */
+    const updateMarquee = (
+      layerEl: HTMLDivElement | null,
+      trackEl: HTMLDivElement | null,
+      charEls: Array<HTMLSpanElement | null>,
+      measures: TokenMeasure[],
+      trackW: number,
+      vw: number,
+      exitT: number
+    ) => {
+      if (!layerEl || !trackEl || trackW <= 0 || vw <= 0) return;
+
+      // Enters smoothly as the constellation begins gathering (0.18), peaks centered over the deck (~0.64),
+      // glides cleanly to settle/feather out right before unpinning (1.00).
+      const marqP = clamp01((exitT - 0.16) / 0.84);
+      const isVisible = marqP > 0.002;
+      layerEl.style.visibility = isVisible ? 'visible' : 'hidden';
+      if (!isVisible) return;
+
+      // Sweep distance: starts slightly inside right edge (LTR) / left edge (RTL) and sails across
+      const padStart = vw * 0.92;
+      const padEnd = -trackW - vw * 0.16;
+      const rtlStart = -trackW + vw * 0.08;
+      const rtlEnd = vw * 1.16;
+
+      // Gentle optical slowdown right as the focal phrase crosses dead center over the deck
+      const easedMarq = lerp(marqP, easeInOutCubic(marqP), 0.22);
+      const trackX = isRtl
+        ? lerp(rtlStart, rtlEnd, easedMarq)
+        : lerp(padStart, padEnd, easedMarq);
+
+      trackEl.style.transform = `translate3d(${trackX.toFixed(1)}px, -50%, 0)`;
+
+      // Per-token optical opacity feathering (matches Premotio Screenshots 561/562/560)
+      const tailFadeIn = smoothstep(0.0, 0.12, marqP);
+      const enterBand = vw * 0.22;
+      const exitBand = vw * 0.1;
+
+      for (let i = 0; i < charEls.length; i++) {
+        const el = charEls[i];
+        const m = measures[i];
+        if (!el || !m) continue;
+
+        const screenX = trackX + m.center;
+        const fromRight = (vw - screenX) / enterBand;
+        const fromLeft = screenX / exitBand;
+
+        const op = isRtl
+          ? clamp01(screenX / enterBand) * clamp01((vw - screenX) / exitBand) * tailFadeIn
+          : clamp01(fromRight) * clamp01(fromLeft) * tailFadeIn;
+
+        el.style.opacity = op.toFixed(3);
       }
     };
 
@@ -576,8 +829,7 @@ export function SectorOrbitCarousel({
       progressRef.current = p;
 
       const enterT = smoothstep(0.0, 0.06, p);
-      // Linear exit progress (0 -> 1 over 0.93..0.98) so individual tile curves aren't double-eased,
-      // reserving 0.98..1.00 as a settled lock plateau before sticky unpins.
+      // Linear exit progress (0 -> 1 over 0.78..0.97), reserving 0.97..1.00 as settled hold plateau
       const exitT = clamp01((p - GRID_END) / (EXIT_END - GRID_END));
 
       const morphP = clamp01((p - MORPH_START) / (MORPH_END - MORPH_START));
@@ -587,15 +839,11 @@ export function SectorOrbitCarousel({
       const i1 = Math.min(count - 1, i0 + 1);
       const uRaw = f - i0;
 
-      // Living orbital rotation: gentle ambient idle spin fades cleanly out as the ring unfolds
+      // Living orbital rotation fades cleanly out as ring unfolds
       const idleSpinFade = 1 - smoothstep(0.0, 0.55, morphP);
       const ringSpin = clamp01(p / MORPH_END) * 0.78 + ambientTime * 0.085 * idleSpinFade;
 
-      // Fluid "lift -> glide -> land" camera arc:
-      // 1) Camera holds steady on each sector for the first/last ~14% of the step.
-      // 2) A C2 sin^2 zoom curve gently pulls back slightly before the pan begins,
-      //    breathes smoothly at apex mid-glide, and settles softly onto the next sector.
-      // 3) Eliminates the old cliff at morphP = 0.999 and midpoint zoom snapping.
+      // Fluid lift -> glide -> land camera arc across all 16 sectors
       const camU = smoothstep(0.24, 0.76, uRaw);
       const displayF = i0 + camU;
       const zoomSpan = smoothstep(0.14, 0.86, uRaw);
@@ -605,7 +853,7 @@ export function SectorOrbitCarousel({
       const ringEnterScale = lerp(0.82, 1.0, enterT);
       const camZoom = 1 - zoomBell * 0.14 * zoomGate;
 
-      // Hysteresis around midpoint (0.5) prevents flickering between adjacent sectors
+      // Hysteresis around midpoint prevents flickering between adjacent sectors
       let nearest = activeIdxRef.current;
       if (morphP < 0.5) {
         nearest = 0;
@@ -624,8 +872,19 @@ export function SectorOrbitCarousel({
       const c0 = CORE_COORDS[i0];
       const c1 = CORE_COORDS[i1];
 
-      // 1. Desktop right stage (Bloom Enter -> Ring -> Morph -> Grid Camera -> Deck Stack Exit)
+      // 1. Desktop full-bleed tile stage (clips cleanly to right panel during Acts 1-3, opens 0..100% on Exit)
       if (deskM) {
+        if (desktopTileClipRef.current) {
+          const clipOpenT = easeInOutCubic(clamp01(exitT / 0.34));
+          const leftClipPct = lerp(deskM.leftSplitPct, 0, clipOpenT);
+          desktopTileClipRef.current.style.clipPath =
+            leftClipPct > 0.05
+              ? isRtl
+                ? `inset(0% ${leftClipPct.toFixed(2)}% 0% 0%)`
+                : `inset(0% 0% 0% ${leftClipPct.toFixed(2)}%)`
+              : 'none';
+        }
+
         const pt0 = deskM.getGridCenter(c0.row, c0.col);
         const pt1 = deskM.getGridCenter(c1.row, c1.col);
         const camX = pt0.x + (pt1.x - pt0.x) * camU;
@@ -643,11 +902,22 @@ export function SectorOrbitCarousel({
           camY,
           camZoom,
           ringSpin,
-          0.46
+          0.46,
+          false
+        );
+
+        updateMarquee(
+          marqueeLayerRef.current,
+          marqueeTrackRef.current,
+          marqueeCharRefs.current,
+          deskTokenMeasures,
+          deskMarqueeW,
+          deskM.vw,
+          exitT
         );
       }
 
-      // 2. Mobile top stage (same seamless Enter -> Ring -> Morph -> Grid Camera -> Deck Stack Exit)
+      // 2. Mobile stacked stage (same constellation -> fanned deck + optical marquee exit!)
       if (mobM) {
         const pt0 = mobM.getGridCenter(c0.row, c0.col);
         const pt1 = mobM.getGridCenter(c1.row, c1.col);
@@ -667,11 +937,22 @@ export function SectorOrbitCarousel({
           camY,
           mobZoom,
           ringSpin,
-          0.42
+          0.42,
+          true
+        );
+
+        updateMarquee(
+          mobileMarqueeLayerRef.current,
+          mobileMarqueeTrackRef.current,
+          mobileMarqueeCharRefs.current,
+          mobTokenMeasures,
+          mobMarqueeW,
+          mobM.vw,
+          exitT
         );
       }
 
-      // Enter bloom veil only — EXIT uses zero white veil so the 16-tile deck stays razor sharp into Method
+      // Enter bloom veil only — EXIT stays pure #FFFFFF canvas with razor-sharp deck & text
       const stageVeilOp = 1 - enterT;
       if (desktopExitVeilRef.current) {
         desktopExitVeilRef.current.style.opacity = stageVeilOp.toFixed(3);
@@ -680,10 +961,12 @@ export function SectorOrbitCarousel({
         mobileExitVeilRef.current.style.opacity = stageVeilOp.toFixed(3);
       }
 
-      // 3. Left column choreography: heading enters crisp & tucks upward; index & readout pull away laterally on exit
+      // 3. Left column choreography (Act 1 CTA visible immediately -> crossfades to Index & Readout in Act 2 -> glides out on Exit A)
       const exitDir = isRtl ? 1 : -1;
-      const headingOp = enterT * (1 - smoothstep(0.15, 0.85, exitT));
-      const headingY = (1 - enterT) * 20 - exitT * 26;
+      const colExitOp = 1 - smoothstep(0.02, 0.34, exitT);
+      const headingOp = enterT * colExitOp;
+      const headingY = (1 - enterT) * 18 - clamp01(exitT / 0.38) * 24;
+
       if (desktopHeadingRef.current) {
         desktopHeadingRef.current.style.opacity = headingOp.toFixed(3);
         desktopHeadingRef.current.style.transform = `translate3d(0, ${headingY.toFixed(1)}px, 0)`;
@@ -693,11 +976,30 @@ export function SectorOrbitCarousel({
         mobileHeadingRef.current.style.transform = `translate3d(0, ${headingY.toFixed(1)}px, 0)`;
       }
 
-      const listIn = smoothstep(0.42, 0.96, morphP) * (1 - smoothstep(0.05, 0.72, exitT));
+      // Act 1 Ring intro CTA: crisp from frame 1, tucks cleanly away before index arrives
+      const ringIntroOut = smoothstep(0.02, 0.46, morphP);
+      const ringIntroOp = enterT * (1 - ringIntroOut) * colExitOp;
+      const ringIntroY = (1 - enterT) * 14 - ringIntroOut * 16;
+      if (desktopRingIntroRef.current) {
+        desktopRingIntroRef.current.style.opacity = ringIntroOp.toFixed(3);
+        desktopRingIntroRef.current.style.transform = `translate3d(0, ${ringIntroY.toFixed(1)}px, 0)`;
+        desktopRingIntroRef.current.style.pointerEvents = ringIntroOp > 0.3 ? 'auto' : 'none';
+      }
+      if (mobileRingIntroRef.current) {
+        mobileRingIntroRef.current.style.opacity = ringIntroOp.toFixed(3);
+        mobileRingIntroRef.current.style.transform = `translate3d(0, ${ringIntroY.toFixed(1)}px, 0)`;
+        mobileRingIntroRef.current.style.pointerEvents = ringIntroOp > 0.3 ? 'auto' : 'none';
+      }
+
+      if (desktopLeftColRef.current) {
+        desktopLeftColRef.current.style.pointerEvents = colExitOp > 0.15 ? 'auto' : 'none';
+      }
+
+      const listIn = smoothstep(0.42, 0.96, morphP) * (1 - smoothstep(0.0, 0.28, exitT));
       const listShiftY = (1 - smoothstep(0.42, 0.96, morphP)) * 26;
-      const listShiftX = exitT * 36 * exitDir;
-      const readoutIn = smoothstep(0.5, 1.0, morphP) * (1 - smoothstep(0.08, 0.78, exitT));
-      const readoutShiftY = (1 - smoothstep(0.5, 1.0, morphP)) * 18 + exitT * 16;
+      const listShiftX = clamp01(exitT / 0.36) * 44 * exitDir;
+      const readoutIn = smoothstep(0.5, 1.0, morphP) * (1 - smoothstep(0.0, 0.3, exitT));
+      const readoutShiftY = (1 - smoothstep(0.5, 1.0, morphP)) * 18 + clamp01(exitT / 0.36) * 16;
 
       if (desktopIndexWrapRef.current) {
         desktopIndexWrapRef.current.style.opacity = listIn.toFixed(3);
@@ -709,7 +1011,6 @@ export function SectorOrbitCarousel({
         desktopReadoutWrapRef.current.style.transform = `translate3d(0, ${readoutShiftY.toFixed(1)}px, 0)`;
         desktopReadoutWrapRef.current.style.pointerEvents = readoutIn > 0.5 ? 'auto' : 'none';
       }
-
       if (mobileReadoutWrapRef.current) {
         mobileReadoutWrapRef.current.style.opacity = readoutIn.toFixed(3);
         mobileReadoutWrapRef.current.style.transform = `translate3d(0, ${readoutShiftY.toFixed(1)}px, 0)`;
@@ -781,7 +1082,7 @@ export function SectorOrbitCarousel({
       measureLayouts();
       applyFrame(smoothedP);
     });
-    if (gridViewportRef.current) ro.observe(gridViewportRef.current);
+    if (desktopStageRef.current) ro.observe(desktopStageRef.current);
     if (mobileViewportRef.current) ro.observe(mobileViewportRef.current);
 
     startLoop();
@@ -794,7 +1095,7 @@ export function SectorOrbitCarousel({
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
     };
-  }, [prefersReduced, isRtl, count]);
+  }, [prefersReduced, isRtl, count, marqueeTokens]);
 
   const scrollToSectorIndex = (targetIdx: number) => {
     const clamped = Math.min(count - 1, Math.max(0, targetIdx));
@@ -814,7 +1115,6 @@ export function SectorOrbitCarousel({
 
   const handleTileClick = (tile: TileDef) => {
     if (!tile.isCore) return;
-    // If still in the Ring (Act 1 / early Act 2), smoothly unfold right to the clicked sector
     if (progressRef.current < MORPH_END - 0.02) {
       scrollToSectorIndex(tile.sectorIdx);
       return;
@@ -823,6 +1123,14 @@ export function SectorOrbitCarousel({
       onSelectSector?.(items[tile.sectorIdx].id);
     } else {
       scrollToSectorIndex(tile.sectorIdx);
+    }
+  };
+
+  const handleRingCta = () => {
+    if (onExploreAll) {
+      onExploreAll();
+    } else {
+      scrollToSectorIndex(0);
     }
   };
 
@@ -857,9 +1165,21 @@ export function SectorOrbitCarousel({
       >
         <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 text-start">
-            <h2 className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance mb-10">
-              {COPY.heading[lang]}
+            <h2 className="font-display font-normal text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[1.02] rtl:leading-[1.2] tracking-[-0.024em] text-[#0D0D0D] mb-6">
+              {headingLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
             </h2>
+            <p className="text-[15px] font-normal leading-[1.5] text-[#0D0D0D]/62 max-w-[38ch] mb-6">
+              {COPY.ringLead[lang]}
+            </p>
+            <div className="mb-10">
+              <AtriumButton isRtl={isRtl} variant="obsidian" size="md" onClick={handleRingCta}>
+                {COPY.ringCta[lang]}
+              </AtriumButton>
+            </div>
             <ul className="space-y-2.5">
               {items.map((sector, idx) => {
                 const isAct = idx === safeActiveIdx;
@@ -868,7 +1188,7 @@ export function SectorOrbitCarousel({
                     <button
                       type="button"
                       onClick={() => setActiveIndex(idx)}
-                      className={`inline-flex items-center gap-3 font-display font-medium text-[clamp(1.6rem,2.6vw,2.35rem)] leading-[1.06] rtl:leading-[1.24] tracking-[-0.04em] transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-3 font-display font-normal text-[clamp(1.6rem,2.6vw,2.35rem)] leading-[1.06] rtl:leading-[1.24] tracking-[-0.022em] transition-colors cursor-pointer ${
                         isAct ? 'text-[#0D0D0D]' : 'text-[#0D0D0D]/28 hover:text-[#0D0D0D]/62'
                       }`}
                     >
@@ -896,7 +1216,7 @@ export function SectorOrbitCarousel({
             </button>
 
             <div className="mt-6 text-start">
-              <h3 className="font-display font-medium text-[clamp(1.6rem,2.4vw,2.2rem)] tracking-[-0.036em] text-[#0D0D0D]">
+              <h3 className="font-display font-normal text-[clamp(1.6rem,2.4vw,2.2rem)] tracking-[-0.02em] text-[#0D0D0D]">
                 {t(activeSector.name, lang)}
               </h3>
               <p className="mt-2 text-[15px] font-medium text-[#0D0D0D]/62 max-w-[54ch]">
@@ -938,21 +1258,114 @@ export function SectorOrbitCarousel({
       aria-label={COPY.heading[lang]}
       className="relative w-full bg-[#FFFFFF] text-[#0D0D0D]"
     >
-      {/* Unified 3-Act pinned runway paced at 700vh for calm, readable sector navigation */}
-      <div ref={runwayRef} className="relative w-full h-[700vh]">
+      {/* Unified 4-Act pinned runway paced at 840vh: same calm 504vh browsing + ~160vh Premotio deck exit */}
+      <div ref={runwayRef} className="relative w-full h-[840vh]">
         <div className="sticky top-0 h-[100dvh] w-full bg-[#FFFFFF] overflow-hidden">
-          {/* ==================== DESKTOP SPLIT STAGE (lg+) ==================== */}
-          <div className="hidden lg:flex w-full h-full">
-            {/* Start Column: Clean header first, then index & readout emerge as Ring unfolds */}
-            <div className="relative w-[52%] xl:w-[54%] h-full bg-[#FFFFFF] flex flex-col justify-between">
-              {/* Section header aligned & styled identically to every other app header */}
+          {/* ==================== DESKTOP FULL-BLEED STAGE (lg+) ==================== */}
+          <div ref={desktopStageRef} className="hidden lg:block relative w-full h-full">
+            {/* Tile Layer: clips cleanly behind left column in Acts 1-3, opens full-bleed for Exit Deck */}
+            <div
+              ref={desktopTileClipRef}
+              style={{
+                clipPath: isRtl ? 'inset(0% 52% 0% 0%)' : 'inset(0% 0% 0% 52%)',
+              }}
+              className="pointer-events-none absolute inset-0 z-10 overflow-hidden select-none"
+            >
+              {GRID_TILES.map((tile, idx) => {
+                const sector = items[tile.sectorIdx];
+                const isActive = tile.isCore && tile.sectorIdx === safeActiveIdx;
+                return (
+                  <button
+                    key={tile.key}
+                    ref={(el) => {
+                      tileRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    tabIndex={tile.isCore ? 0 : -1}
+                    aria-hidden={!tile.isCore}
+                    aria-label={tile.isCore ? t(sector.name, lang) : undefined}
+                    data-sector-id={sector.id}
+                    data-sector-index={tile.sectorIdx}
+                    data-active={isActive ? 'true' : 'false'}
+                    data-cursor-label={
+                      tile.isCore
+                        ? lang === 'fr'
+                          ? 'Explorer'
+                          : lang === 'ar'
+                            ? 'استكشف'
+                            : 'Explore'
+                        : undefined
+                    }
+                    onClick={() => handleTileClick(tile)}
+                    style={{
+                      transformOrigin: 'center center',
+                      visibility: tile.isCore ? 'visible' : 'hidden',
+                    }}
+                    className={`group absolute top-0 left-0 overflow-hidden rounded-[8px] bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#0D0D0D] ${
+                      tile.isCore ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                    }`}
+                  >
+                    <ResilientImage
+                      src={tile.isCore ? sector.image : sector.thumb || sector.image}
+                      alt={tile.isCore ? t(sector.name, lang) : ''}
+                      className={`w-full h-full object-cover pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        isActive ? 'group-hover:scale-[1.022]' : ''
+                      }`}
+                      fallbackTitle={t(sector.name, lang)}
+                    />
+                    <span
+                      ref={(el) => {
+                        tileVeilRefs.current[idx] = el;
+                      }}
+                      aria-hidden="true"
+                      style={{ opacity: 0 }}
+                      className="pointer-events-none absolute inset-0 bg-[#FFFFFF] will-change-[opacity]"
+                    />
+                  </button>
+                );
+              })}
+
               <div
-                ref={desktopHeadingRef}
-                className="relative z-10 pt-22 xl:pt-24 ps-12 xl:ps-14 pe-8 will-change-[transform,opacity]"
-              >
-                <h2 className="font-display font-medium text-[clamp(2.1rem,3.6vw,3.35rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
-                  {COPY.heading[lang]}
-                </h2>
+                ref={desktopExitVeilRef}
+                aria-hidden="true"
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-0 z-50 bg-[#FFFFFF] will-change-opacity"
+              />
+            </div>
+
+            {/* Start Column: 2-row Header + Act 1 CTA -> crossfades to gliding Index & Sector Readout */}
+            <div
+              ref={desktopLeftColRef}
+              className="relative z-20 w-[52%] xl:w-[54%] h-full flex flex-col justify-between"
+            >
+              <div className="relative z-10 pt-22 xl:pt-24 ps-12 xl:ps-14 pe-8">
+                <div ref={desktopHeadingRef} className="will-change-[transform,opacity]">
+                  <h2 className="font-display font-normal text-[clamp(2.25rem,3.8vw,3.55rem)] leading-[1.02] rtl:leading-[1.2] tracking-[-0.024em] text-[#0D0D0D]">
+                    {headingLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </h2>
+                </div>
+
+                {/* Act 1 Ring CTA — visible cleanly before the grid unfolds, crossfades out in Act 2 without stealing Act 3 list height */}
+                <div
+                  ref={desktopRingIntroRef}
+                  className="mt-7 space-y-6 absolute top-full inset-x-0 ps-12 xl:ps-14 pe-8 will-change-[transform,opacity]"
+                >
+                  <p className="max-w-[34ch] text-[15px] xl:text-[15.5px] font-normal leading-[1.52] rtl:leading-[1.72] text-[#0D0D0D]/62">
+                    {COPY.ringLead[lang]}
+                  </p>
+                  <AtriumButton
+                    isRtl={isRtl}
+                    variant="obsidian"
+                    size="md"
+                    onClick={handleRingCta}
+                  >
+                    {COPY.ringCta[lang]}
+                  </AtriumButton>
+                </div>
               </div>
 
               {/* Vertically centered monumental index list (emerges cleanly during Act 2) */}
@@ -1008,7 +1421,7 @@ export function SectorOrbitCarousel({
                               ? `translate3d(${isRtl ? -44 : 44}px, 0, 0)`
                               : 'translate3d(0, 0, 0)',
                         }}
-                        className="font-display font-medium text-[clamp(1.95rem,3.1vw,3rem)] leading-[1.0] rtl:leading-[1.2] tracking-[-0.044em] text-[#0D0D0D] whitespace-nowrap will-change-transform"
+                        className="font-display font-normal text-[clamp(1.95rem,3.1vw,3rem)] leading-[1.04] rtl:leading-[1.22] tracking-[-0.024em] text-[#0D0D0D] whitespace-nowrap will-change-transform"
                       >
                         {shortLabels[idx]}
                       </span>
@@ -1070,76 +1483,37 @@ export function SectorOrbitCarousel({
               </div>
             </div>
 
-            {/* End Column: Full-height Orbital Ring -> Grid Camera Viewport */}
+            {/* Optical Horizontal Marquee (direct child of sticky #FFFFFF so mix-blend-difference refracts the fanned deck) */}
             <div
-              ref={gridViewportRef}
-              className="relative w-[48%] xl:w-[46%] h-full bg-[#FFFFFF] overflow-hidden select-none"
+              ref={marqueeLayerRef}
+              aria-hidden="true"
+              style={{ visibility: 'hidden' }}
+              className="pointer-events-none absolute inset-0 z-30 overflow-hidden mix-blend-difference"
             >
-              {GRID_TILES.map((tile, idx) => {
-                const sector = items[tile.sectorIdx];
-                const isActive = tile.isCore && tile.sectorIdx === safeActiveIdx;
-                return (
-                  <button
-                    key={tile.key}
-                    ref={(el) => {
-                      tileRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    tabIndex={tile.isCore ? 0 : -1}
-                    aria-hidden={!tile.isCore}
-                    aria-label={tile.isCore ? t(sector.name, lang) : undefined}
-                    data-sector-id={sector.id}
-                    data-sector-index={tile.sectorIdx}
-                    data-active={isActive ? 'true' : 'false'}
-                    data-cursor-label={
-                      tile.isCore
-                        ? lang === 'fr'
-                          ? 'Explorer'
-                          : lang === 'ar'
-                            ? 'استكشف'
-                            : 'Explore'
-                        : undefined
-                    }
-                    onClick={() => handleTileClick(tile)}
-                    style={{
-                      transformOrigin: 'center center',
-                      visibility: tile.isCore ? 'visible' : 'hidden',
-                    }}
-                    className={`group absolute top-0 left-0 overflow-hidden rounded-[8px] bg-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#0D0D0D] ${
-                      tile.isCore ? 'cursor-pointer' : 'pointer-events-none'
-                    }`}
-                  >
-                    <ResilientImage
-                      src={tile.isCore ? sector.image : sector.thumb || sector.image}
-                      alt={tile.isCore ? t(sector.name, lang) : ''}
-                      className={`w-full h-full object-cover pointer-events-none transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        isActive ? 'group-hover:scale-[1.022]' : ''
-                      }`}
-                      fallbackTitle={t(sector.name, lang)}
-                    />
-                    <span
-                      ref={(el) => {
-                        tileVeilRefs.current[idx] = el;
-                      }}
-                      aria-hidden="true"
-                      style={{ opacity: 0 }}
-                      className="pointer-events-none absolute inset-0 bg-[#FFFFFF] will-change-[opacity]"
-                    />
-                  </button>
-                );
-              })}
               <div
-                ref={desktopExitVeilRef}
-                aria-hidden="true"
-                style={{ opacity: 0 }}
-                className="pointer-events-none absolute inset-0 z-50 bg-[#FFFFFF] will-change-opacity"
-              />
+                ref={marqueeTrackRef}
+                className="absolute top-1/2 left-0 flex items-baseline whitespace-nowrap will-change-transform select-none"
+              >
+                {marqueeTokens.map((tok, i) => (
+                  <span
+                    key={`dm-${i}`}
+                    ref={(el) => {
+                      marqueeCharRefs.current[i] = el;
+                    }}
+                    dir={tok.isLtrIsland ? 'ltr' : undefined}
+                    style={{ opacity: 0 }}
+                    className="inline-block font-display font-normal text-[clamp(3.6rem,7.8vw,7.4rem)] leading-[1.02] rtl:leading-[1.2] tracking-[-0.026em] text-[#FFFFFF] will-change-[opacity]"
+                  >
+                    {tok.text}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* ==================== MOBILE / TABLET STACKED STAGE (< lg) ==================== */}
-          <div className="flex lg:hidden flex-col w-full h-full pt-16 pb-10">
-            {/* Full-bleed Orbital Ring -> Grid Camera Viewport */}
+          <div className="flex lg:hidden relative flex-col w-full h-full pt-16 pb-10">
+            {/* Full-bleed Orbital Ring -> Grid -> Fanned Deck Viewport */}
             <div
               ref={mobileViewportRef}
               className="relative flex-1 min-h-[260px] w-full bg-[#FFFFFF] overflow-hidden select-none"
@@ -1180,6 +1554,7 @@ export function SectorOrbitCarousel({
                   </div>
                 );
               })}
+
               <div
                 ref={mobileExitVeilRef}
                 aria-hidden="true"
@@ -1188,19 +1563,69 @@ export function SectorOrbitCarousel({
               />
             </div>
 
-            {/* Bottom mobile header + quiet intro -> active readout */}
-            <div className="relative w-full px-6 pt-5 text-start">
+            {/* Mobile Optical Horizontal Marquee (same mix-blend-difference signature) */}
+            <div
+              ref={mobileMarqueeLayerRef}
+              aria-hidden="true"
+              style={{ visibility: 'hidden' }}
+              className="pointer-events-none absolute inset-0 z-30 overflow-hidden mix-blend-difference"
+            >
+              <div
+                ref={mobileMarqueeTrackRef}
+                className="absolute top-[42%] left-0 flex items-baseline whitespace-nowrap will-change-transform select-none"
+              >
+                {marqueeTokens.map((tok, i) => (
+                  <span
+                    key={`mm-${i}`}
+                    ref={(el) => {
+                      mobileMarqueeCharRefs.current[i] = el;
+                    }}
+                    dir={tok.isLtrIsland ? 'ltr' : undefined}
+                    style={{ opacity: 0 }}
+                    className="inline-block font-display font-normal text-[clamp(2.5rem,11vw,4.2rem)] leading-[1.04] rtl:leading-[1.2] tracking-[-0.024em] text-[#FFFFFF] will-change-[opacity]"
+                  >
+                    {tok.text}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Bottom mobile header + Act 1 CTA -> active readout */}
+            <div className="relative z-20 w-full px-6 pt-5 text-start">
               <div
                 ref={mobileHeadingRef}
                 className="pb-2 flex items-end justify-between gap-4 will-change-[transform,opacity]"
               >
-                <h2 className="font-display font-medium text-[clamp(1.65rem,6.2vw,2.3rem)] leading-[0.98] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
-                  {COPY.heading[lang]}
+                <h2 className="font-display font-normal text-[clamp(1.7rem,6.4vw,2.35rem)] leading-[1.02] rtl:leading-[1.2] tracking-[-0.024em] text-[#0D0D0D]">
+                  {headingLines.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))}
                 </h2>
                 <RollingCounter value={safeActiveIdx} total={count} />
               </div>
 
               <div className="relative mt-2 min-h-[146px]">
+                {/* Act 1 mobile Ring CTA */}
+                <div
+                  ref={mobileRingIntroRef}
+                  className="absolute inset-x-0 top-0 space-y-4 will-change-[transform,opacity]"
+                >
+                  <p className="text-[14px] font-normal leading-[1.48] rtl:leading-[1.68] text-[#0D0D0D]/62 max-w-[36ch]">
+                    {COPY.ringLead[lang]}
+                  </p>
+                  <AtriumButton
+                    isRtl={isRtl}
+                    variant="obsidian"
+                    size="sm"
+                    onClick={handleRingCta}
+                  >
+                    {COPY.ringCta[lang]}
+                  </AtriumButton>
+                </div>
+
+                {/* Act 2/3 mobile active sector readout */}
                 <div
                   ref={mobileReadoutWrapRef}
                   style={{ opacity: 0, pointerEvents: 'none' }}
@@ -1214,7 +1639,7 @@ export function SectorOrbitCarousel({
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.18, ease: EDITORIAL_EASE }}
                     >
-                      <h3 className="flex items-center gap-2.5 font-display font-medium text-[clamp(1.85rem,7vw,2.7rem)] leading-[1.04] rtl:leading-[1.2] tracking-[-0.04em] text-[#0D0D0D]">
+                      <h3 className="flex items-center gap-2.5 font-display font-normal text-[clamp(1.85rem,7vw,2.7rem)] leading-[1.04] rtl:leading-[1.2] tracking-[-0.024em] text-[#0D0D0D]">
                         <ArrowIcon className="w-6 h-6 shrink-0" strokeWidth={2.2} />
                         <span>{shortLabels[safeActiveIdx]}</span>
                       </h3>

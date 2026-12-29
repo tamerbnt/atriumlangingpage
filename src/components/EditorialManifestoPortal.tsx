@@ -188,7 +188,7 @@ export function EditorialManifestoPortal({
         statementCtaRef.current.style.pointerEvents = ctaActive ? 'auto' : 'none';
       }
 
-      // Beat B -> Full-bleed -> Match-cut exit into the 4:3 start-column plate below
+      // Beat B -> Full-bleed -> Calm symmetrical architectural inset settle (zero empty right-side void)
       const expandT = smoothstep(0.16, 0.72, coreP);
       const enterTop = lerp(isDesktop ? 44 : 52, 0, expandT);
       const enterBottom = lerp(isDesktop ? 7 : 5, 0, expandT);
@@ -198,80 +198,71 @@ export function EditorialManifestoPortal({
       const enterRight = lerp(isRtl ? enterStartInset : enterEndInset, 0, expandT);
       const enterRadius = lerp(14, 0, expandT);
 
-      const exitTargetTop = isDesktop ? 15 : 14;
-      const exitTargetBottom = isDesktop ? 15 : 22;
-      const exitTargetStart = isDesktop ? 4.5 : 5;
-      const exitTargetEnd = isDesktop ? 42 : 5;
-      const exitLeftGoal = isRtl ? exitTargetEnd : exitTargetStart;
-      const exitRightGoal = isRtl ? exitTargetStart : exitTargetEnd;
+      const exitTargetTop = isDesktop ? 3.5 : 3;
+      const exitTargetBottom = isDesktop ? 3.5 : 3;
+      const exitTargetSide = isDesktop ? 2.5 : 3;
 
       const top = lerp(enterTop, exitTargetTop, exitT);
       const bottom = lerp(enterBottom, exitTargetBottom, exitT);
-      const left = lerp(enterLeft, exitLeftGoal, exitT);
-      const right = lerp(enterRight, exitRightGoal, exitT);
+      const left = lerp(enterLeft, exitTargetSide, exitT);
+      const right = lerp(enterRight, exitTargetSide, exitT);
       const radius = lerp(enterRadius, 16, exitT);
-      const hingeArc = Math.sin(exitLinear * Math.PI);
-      const tiltDir = isRtl ? -1 : 1;
-      const rotateY = hingeArc * 6.0 * tiltDir;
 
       if (frameRef.current) {
         frameRef.current.style.clipPath = `inset(${top.toFixed(2)}% ${right.toFixed(2)}% ${bottom.toFixed(2)}% ${left.toFixed(2)}% round ${radius.toFixed(2)}px)`;
         frameRef.current.style.opacity = '1';
-        frameRef.current.style.transform = `perspective(1500px) rotateY(${rotateY.toFixed(2)}deg)`;
+        frameRef.current.style.transform = 'none';
       }
 
       // Pure GPU-composited lens scale & opacity settle (zero per-frame CSS blur repaints!)
       const focusT = smoothstep(0.16, 0.78, coreP);
       if (mediaRef.current) {
-        const scale = lerp(1.13, 1.0, focusT) + exitT * 0.04;
-        mediaRef.current.style.transform = `translate3d(0, ${(-exitT * 8).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        const scale = lerp(1.13, 1.0, focusT) + exitT * 0.025;
+        mediaRef.current.style.transform = `translate3d(0, ${(-exitT * 10).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
         mediaRef.current.style.opacity = lerp(0.84, 1.0, focusT).toFixed(3);
       }
 
-      // Pure GPU-composited directional dusk shutter overlay (handles exposure settle cleanly)
+      // Keep dusk curtain unobtrusive so the full architectural frame stays crisp through unpin
       if (duskCurtainRef.current) {
-        const wipeStart = clamp01((exitT - 0.06) / 0.94);
-        const fromX = isRtl ? lerp(-100, 0, wipeStart) : lerp(100, 0, wipeStart);
-        duskCurtainRef.current.style.opacity = (wipeStart * 0.62).toFixed(3);
-        duskCurtainRef.current.style.transform = `translate3d(${fromX.toFixed(2)}%, 0, 0)`;
+        duskCurtainRef.current.style.opacity = '0';
+        duskCurtainRef.current.style.transform = 'translate3d(0, 0, 0)';
       }
 
-      // Measured bottom scrim eases up as photo fills the frame, then clears cleanly on exit
+      // Measured bottom scrim eases up as photo fills the frame and holds steady for crisp white caption contrast
       if (scrimRef.current) {
-        const scrimOpacity = smoothstep(0.38, 0.76, coreP) * (1 - exitT * 0.52);
+        const scrimOpacity = smoothstep(0.38, 0.76, coreP);
         scrimRef.current.style.opacity = scrimOpacity.toFixed(3);
       }
 
-      // Beat C: Monochrome caption lines reveal via vertical masked slide & reverse-slide out on exit
-      const capOut = smoothstep(0.68, 0.82, p);
-      const capVisible = coreP > 0.52 && capOut < 0.99;
+      // Beat C: Monochrome caption lines reveal via vertical masked slide and remain composed as the plate exits
+      const capVisible = coreP > 0.52;
+      const capLift = exitT * 18;
       if (captionLayerRef.current) {
         captionLayerRef.current.style.visibility = capVisible ? 'visible' : 'hidden';
-        captionLayerRef.current.style.pointerEvents = coreP > 0.7 && capOut < 0.3 ? 'auto' : 'none';
+        captionLayerRef.current.style.pointerEvents = coreP > 0.7 ? 'auto' : 'none';
       }
 
       captionLineRefs.current.forEach((el, idx) => {
         if (!el) return;
         const start = 0.56 + idx * 0.07;
         const lineIn = smoothstep(start, start + 0.2, coreP);
-        const yPct = (1 - lineIn) * 105 - capOut * 105;
-        const op = lineIn * (1 - capOut);
-        el.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0)`;
-        el.style.opacity = op.toFixed(3);
+        const yPct = (1 - lineIn) * 105;
+        el.style.transform = `translate3d(0, calc(${yPct.toFixed(2)}% - ${capLift.toFixed(1)}px), 0)`;
+        el.style.opacity = lineIn.toFixed(3);
       });
 
       if (captionMetaRef.current) {
         const metaIn = smoothstep(0.68, 0.88, coreP);
-        const metaY = (1 - metaIn) * 18 - capOut * 16;
+        const metaY = (1 - metaIn) * 18 - capLift;
         captionMetaRef.current.style.transform = `translate3d(0, ${metaY.toFixed(2)}px, 0)`;
-        captionMetaRef.current.style.opacity = (metaIn * (1 - capOut)).toFixed(3);
+        captionMetaRef.current.style.opacity = metaIn.toFixed(3);
       }
 
       if (ctaWrapRef.current) {
         const ctaIn = smoothstep(0.74, 0.92, coreP);
-        const ctaY = (1 - ctaIn) * 14 - capOut * 14;
+        const ctaY = (1 - ctaIn) * 14 - capLift;
         ctaWrapRef.current.style.transform = `translate3d(0, ${ctaY.toFixed(2)}px, 0)`;
-        ctaWrapRef.current.style.opacity = (ctaIn * (1 - capOut)).toFixed(3);
+        ctaWrapRef.current.style.opacity = ctaIn.toFixed(3);
       }
     };
 
@@ -518,7 +509,7 @@ export function EditorialManifestoPortal({
           <div
             ref={captionLayerRef}
             style={{ visibility: 'hidden', pointerEvents: 'none' }}
-            className="absolute inset-x-0 bottom-0 z-10 w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 pb-10 sm:pb-14 lg:pb-16"
+            className="absolute inset-x-0 bottom-0 z-10 w-full max-w-[1600px] mx-auto px-8 sm:px-12 lg:px-16 xl:px-18 pb-14 sm:pb-16 lg:pb-20"
           >
             <div className="max-w-[740px] text-start">
               <h3 className="font-display font-medium text-[#FFFFFF] text-[clamp(2.25rem,5.2vw,5rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-balance">

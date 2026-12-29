@@ -140,7 +140,6 @@ export function FieldShiftShowcase({
 
   // Desktop scroll-driven DOM refs (zero React re-renders during scroll)
   const plateStageRef = useRef<HTMLDivElement>(null);
-  const plateButtonRef = useRef<HTMLButtonElement>(null);
   const textColRef = useRef<HTMLDivElement>(null);
   const plateCameraRef = useRef<HTMLDivElement>(null);
   const afterLayerRef = useRef<HTMLDivElement>(null);
@@ -207,13 +206,13 @@ export function FieldShiftShowcase({
     const applyFrame = (p: number) => {
       progressRef.current = p;
 
-      // Enter 0..0.10 (~21vh), daylight dissolve 0.10..0.69 (~124vh), radial seed exit 0.69..0.94 (~52.5vh),
-      // plus 0.94..1.00 settled lock plateau before sticky unpins.
-      const enterLinear = clamp01(p / 0.1);
+      // Enter 0..0.08, daylight dissolve 0.08..0.88 (generous calm breathing room),
+      // calm vertical parallax lift 0.88..1.00 before sticky unpins into SectorOrbitCarousel.
+      const enterLinear = clamp01(p / 0.08);
       const enterT = easeOutCubic(enterLinear);
-      const exitLinear = clamp01((p - 0.69) / 0.25);
-      const seedEase = easeInOutCubic(exitLinear);
-      const coreP = clamp01((p - 0.1) / 0.59);
+      const coreP = clamp01((p - 0.08) / 0.8);
+      const exitLinear = clamp01((p - 0.88) / 0.12);
+      const exitT = easeInOutCubic(exitLinear);
 
       // Primary cross-exposure curve: calm dusk opening -> fluid daylight transition -> crisp daylight lock
       const revealT = smoothstep(0.04, 0.84, coreP);
@@ -225,38 +224,24 @@ export function FieldShiftShowcase({
         setDesktopSide(nextSide);
       }
 
-      // 0. Stage-level bespoke handoff (SINGLE smooth curve, zero double smoothstep, zero borderRadius paint churn!)
-      const shiftDir = isRtl ? -1 : 1;
-      const enterTilt = (1 - enterT) * -4.5 * shiftDir;
-      const exitFade = smoothstep(0.8, 1.0, exitLinear);
+      // 0. Stage-level calm vertical parallax settle (zero side throw, tilt, or circle morph)
       if (plateStageRef.current) {
-        const vwShift = Math.min(340, window.innerWidth * 0.22);
-        const stageScale = lerp(0.985, 1.0, enterT) * lerp(1.0, 0.28, seedEase);
-        const stageX = seedEase * vwShift * shiftDir;
-        const stageY = lerp(6, 0, enterT) - Math.sin(exitLinear * Math.PI) * 18;
-        const stageRot = seedEase * 15 * shiftDir;
-        const stageOp = 1 - exitFade * 0.94;
-        plateStageRef.current.style.transform = `perspective(1500px) rotateY(${enterTilt.toFixed(2)}deg) translate3d(${stageX.toFixed(2)}px, ${stageY.toFixed(2)}px, 0) rotate(${stageRot.toFixed(2)}deg) scale(${stageScale.toFixed(4)})`;
-        plateStageRef.current.style.opacity = stageOp.toFixed(3);
-      }
-
-      if (plateButtonRef.current) {
-        const clipRound = lerp(16, 360, clamp01((seedEase - 0.14) / 0.82));
-        plateButtonRef.current.style.clipPath =
-          clipRound > 16.5 ? `inset(0% 0% 0% 0% round ${clipRound.toFixed(1)}px)` : 'inset(0% 0% 0% 0% round 16px)';
+        const stageScale = lerp(0.985, 1.0, enterT) * lerp(1.0, 0.97, exitT);
+        const stageY = lerp(12, 0, enterT) - exitT * 24;
+        plateStageRef.current.style.transform = `translate3d(0, ${stageY.toFixed(2)}px, 0) scale(${stageScale.toFixed(4)})`;
+        plateStageRef.current.style.opacity = '1';
       }
 
       if (textColRef.current) {
-        const colX = seedEase * 32 * shiftDir;
-        const colY = lerp(22, 0, enterT) - seedEase * 16;
-        const colOp = clamp01(enterLinear / 0.65) * (1 - clamp01(exitLinear / 0.68));
-        textColRef.current.style.transform = `translate3d(${colX.toFixed(2)}px, ${colY.toFixed(2)}px, 0)`;
+        const colY = lerp(16, 0, enterT) - exitT * 18;
+        const colOp = lerp(0.92, 1, enterT);
+        textColRef.current.style.transform = `translate3d(0, ${colY.toFixed(2)}px, 0)`;
         textColRef.current.style.opacity = colOp.toFixed(3);
       }
 
       // 1. Tripod-locked camera transform (identical on both layers so geometry never swims)
       if (plateCameraRef.current) {
-        const scale = lerp(1.052, 1.0, entrySettle) + Math.sin(revealT * Math.PI) * 0.016;
+        const scale = lerp(1.052, 1.0, entrySettle) + Math.sin(revealT * Math.PI) * 0.014;
         const yDrift = lerp(8, 0, entrySettle);
         plateCameraRef.current.style.transform = `translate3d(0, ${yDrift.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
       }
@@ -266,17 +251,13 @@ export function FieldShiftShowcase({
         afterLayerRef.current.style.opacity = revealT.toFixed(4);
       }
 
-      // 3. Daylight atmospheric sweep during dissolve + brighter exit wiping blade into the orbital seed
+      // 3. Whisper-quiet daylight atmospheric sweep during mid-dissolve only
       if (lightSweepRef.current) {
-        const coreBandOpacity = Math.sin(revealT * Math.PI) * 0.42;
-        const exitBladeOpacity = Math.sin(exitLinear * Math.PI) * 0.82;
-        const useExitBlade = exitLinear > 0.005;
+        const coreBandOpacity = Math.sin(revealT * Math.PI) * 0.18;
         const startX = isRtl ? 75 : -75;
         const endX = isRtl ? -75 : 75;
-        const bandX = useExitBlade
-          ? lerp(startX, endX, seedEase)
-          : lerp(startX, endX, revealT);
-        lightSweepRef.current.style.opacity = Math.max(coreBandOpacity, exitBladeOpacity).toFixed(3);
+        const bandX = lerp(startX, endX, revealT);
+        lightSweepRef.current.style.opacity = coreBandOpacity.toFixed(3);
         lightSweepRef.current.style.transform = `translate3d(${bandX.toFixed(2)}%, 0, 0)`;
       }
 
@@ -300,12 +281,11 @@ export function FieldShiftShowcase({
         momentAfterRef.current.style.transform = `translate3d(0, ${((1 - inT) * 105).toFixed(2)}%, 0)`;
       }
 
-      // 7. Sequential masked vertical line swaps (Arabic-safe) + staggered hairline retraction on exit
+      // 7. Sequential masked vertical line swaps (Arabic-safe); completed "Après" rows stay locked on exit
       for (let idx = 0; idx < 4; idx++) {
         const s0 = 0.08 + idx * 0.125;
         const s1 = s0 + 0.28;
         const rowT = smoothstep(s0, s1, coreP);
-        const rowExit = easeInOutCubic(clamp01((exitLinear - idx * 0.08) / 0.38));
 
         const beforeEl = rowBeforeRefs.current[idx];
         const afterEl = rowAfterRefs.current[idx];
@@ -316,9 +296,9 @@ export function FieldShiftShowcase({
           beforeEl.style.opacity = (1 - rowT).toFixed(3);
         }
         if (afterEl) {
-          const yIn = (1 - rowT) * 108 + rowExit * 108;
+          const yIn = (1 - rowT) * 108;
           afterEl.style.transform = `translate3d(0, ${yIn.toFixed(2)}%, 0)`;
-          afterEl.style.opacity = (rowT * (1 - rowExit)).toFixed(3);
+          afterEl.style.opacity = rowT.toFixed(3);
         }
       }
     };
@@ -358,7 +338,7 @@ export function FieldShiftShowcase({
     const rect = runway.getBoundingClientRect();
     const docTop = rect.top + window.scrollY;
     const span = Math.max(1, rect.height - window.innerHeight);
-    const targetP = side === 'before' ? 0.13 : 0.66;
+    const targetP = side === 'before' ? 0.1 : 0.82;
     scrollToYSmooth(docTop + span * targetP);
   };
 
@@ -551,9 +531,8 @@ export function FieldShiftShowcase({
         <div className={`sticky top-0 h-[100dvh] w-full ${bgClass} flex items-center overflow-hidden`}>
           <div className="w-full max-w-[1600px] mx-auto px-12 xl:px-14 grid grid-cols-12 gap-12 xl:gap-16 items-center">
             {/* Start Column: Unobstructed matched 4:3 architectural cinema plate */}
-            <div ref={plateStageRef} className="col-span-7 will-change-[transform,opacity]">
+            <div ref={plateStageRef} className="col-span-7 will-change-transform">
               <button
-                ref={plateButtonRef}
                 type="button"
                 data-cursor-label={lang === 'fr' ? 'Avant / Après' : lang === 'ar' ? 'قبل / بعد' : 'Before / After'}
                 onClick={handlePlateClick}
@@ -563,7 +542,7 @@ export function FieldShiftShowcase({
                     : SHIFT_COPY.modes.before[lang]
                 }
                 style={{ clipPath: 'inset(0% 0% 0% 0% round 16px)' }}
-                className="group block w-full relative aspect-[4/3] max-h-[72vh] overflow-hidden rounded-[16px] bg-[#141414] cursor-pointer will-change-[clip-path] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D0D0D]"
+                className="group block w-full relative aspect-[4/3] max-h-[72vh] overflow-hidden rounded-[16px] bg-[#141414] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0D0D0D]"
               >
                 <div
                   ref={plateCameraRef}
