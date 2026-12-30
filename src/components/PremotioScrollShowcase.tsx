@@ -105,48 +105,61 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
     let inViewport = true;
     let isDisposed = false;
 
+    let stableViewportW = window.innerWidth;
+    let stableViewportH = window.innerHeight;
+
+    const handleStableResize = () => {
+      const nextW = window.innerWidth;
+      const nextH = window.innerHeight;
+      if (Math.abs(nextW - stableViewportW) > 1 || Math.abs(nextH - stableViewportH) >= 140) {
+        stableViewportW = nextW;
+        stableViewportH = nextH;
+      }
+    };
+    window.addEventListener('resize', handleStableResize, { passive: true });
+
     const measureTargetProgress = (): number => {
       const rect = runway.getBoundingClientRect();
-      const scrollSpan = Math.max(1, rect.height - window.innerHeight);
+      const scrollSpan = Math.max(1, rect.height - stableViewportH);
       return clamp01(-rect.top / scrollSpan);
     };
 
     const applyDomLayers = (p: number) => {
-      // 3-beat choreography on 345vh runway (~245vh scroll span):
-      //   0.00..0.48  Hero -> tilted 5-column mosaic morph & decisive lock (~118vh)
-      //   0.48..0.62  Calm architectural hold (razor-sharp, clickable CTA, ~34vh)
-      //   0.62..1.00  Unidirectional 5-column upward cascade (~93vh, zero dead white tail)
-      const morphP = clamp01(p / 0.48);
-      const exitLinear = clamp01((p - 0.62) / 0.38);
+      // Unbroken 3-beat choreography on 355vh runway (~255vh scroll span):
+      //   0.00..0.54  Long liquid hero -> tilted 5-column mosaic glide (~138vh)
+      //   0.54..0.68  Calm living diagonal drift (readable, clickable CTA, ~36vh — never frozen dead)
+      //   0.68..1.00  Seamless acceleration upward along the same column rails (~82vh)
+      const morphP = clamp01(p / 0.54);
+      const exitLinear = clamp01((p - 0.68) / 0.32);
       progressRef.current = morphP;
       exitProgressRef.current = exitLinear;
 
-      // Hero typography lifts & dissolves early so the radial field opens cleanly into the mosaic
+      // Hero typography lifts & dissolves cleanly early so zero grey mix-blend remnants linger behind incoming cards
       if (heroOverlayRef.current) {
-        const fadeOut = 1 - smoothstep(0.05, 0.38, morphP);
-        const liftY = -smoothstep(0.04, 0.42, morphP) * 44;
+        const fadeOut = 1 - smoothstep(0.02, 0.22, morphP);
+        const liftY = -smoothstep(0.02, 0.26, morphP) * 44;
         heroOverlayRef.current.style.opacity = fadeOut.toFixed(3);
         heroOverlayRef.current.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0)`;
         heroOverlayRef.current.style.visibility = fadeOut < 0.01 ? 'hidden' : 'visible';
       }
 
-      // Section 2 panel enters decisively, holds completely still, then lifts upward line-by-line
-      // along the exact same vector as the ascending 5-column film strips.
+      // Section 2 panel enters smoothly into the living hold, stays crisp & clickable,
+      // then lifts upward line-by-line along the exact same vector as the ascending film strips.
       if (gridPanelRef.current) {
-        const panelEnter = smoothstep(0.42, 0.86, morphP);
-        const panelExitAll = clamp01((p - 0.68) / 0.28);
+        const panelEnter = smoothstep(0.44, 0.88, morphP);
+        const panelExitAll = clamp01((p - 0.70) / 0.26);
         const panelVis = panelEnter * (1 - smoothstep(0.0, 1.0, panelExitAll));
         gridPanelRef.current.style.visibility = panelEnter > 0.01 && panelExitAll < 0.99 ? 'visible' : 'hidden';
-        gridPanelRef.current.style.pointerEvents = panelEnter > 0.72 && panelExitAll < 0.18 ? 'auto' : 'none';
+        gridPanelRef.current.style.pointerEvents = panelEnter > 0.72 && panelExitAll < 0.16 ? 'auto' : 'none';
         gridPanelRef.current.style.opacity = panelVis > 0.005 ? '1' : '0';
 
         // Per-line upward mask stagger (3 headline lines + CTA) echoing the column wave
         for (let idx = 0; idx < gridLineRefs.current.length; idx++) {
           const lineEl = gridLineRefs.current[idx];
           if (!lineEl) continue;
-          const enterStart = 0.42 + idx * 0.055;
+          const enterStart = 0.46 + idx * 0.06;
           const lineIn = smoothstep(enterStart, enterStart + 0.34, morphP);
-          const exitStart = 0.68 + idx * 0.025;
+          const exitStart = 0.71 + idx * 0.024;
           const exitT = clamp01((p - exitStart) / 0.18);
           const exitEased = exitT * exitT * (1.85 - 0.85 * exitT);
           const yPct = (1 - lineIn) * 108 - exitEased * 112;
@@ -156,8 +169,8 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
         }
 
         if (gridCtaRef.current) {
-          const ctaIn = smoothstep(0.62, 0.94, morphP);
-          const ctaExitT = clamp01((p - 0.76) / 0.18);
+          const ctaIn = smoothstep(0.60, 0.94, morphP);
+          const ctaExitT = clamp01((p - 0.78) / 0.17);
           const ctaExitEased = ctaExitT * ctaExitT * (1.85 - 0.85 * ctaExitT);
           const ctaY = (1 - ctaIn) * 26 - ctaExitEased * 44;
           const ctaOpacity = ctaIn * (1 - smoothstep(0.08, 0.9, ctaExitT));
@@ -207,11 +220,17 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       lastTime = now;
 
       const targetP = measureTargetProgress();
-      // Lenis owns wheel inertia globally; read progress once and synchronously drive DOM + WebGL
-      const instantVel = (targetP - lastP) / dt;
-      smoothedP = targetP;
-      lastP = targetP;
-      velocityRef.current = velocityRef.current * Math.exp(-dt * 10) + instantVel * 0.25;
+      // Gentle liquid chase-damping (scrub feel across mouse wheel & native touch flicks);
+      // snap immediately only on large jumps (e.g. anchor navigation or back-forward restore).
+      if (Math.abs(targetP - smoothedP) > 0.35) {
+        smoothedP = targetP;
+      } else {
+        const chaseAlpha = 1 - Math.exp(-dt * 9.5);
+        smoothedP += (targetP - smoothedP) * chaseAlpha;
+      }
+      const instantVel = (smoothedP - lastP) / dt;
+      lastP = smoothedP;
+      velocityRef.current = velocityRef.current * Math.exp(-dt * 10) + instantVel * 0.28;
 
       applyDomLayers(smoothedP);
       // Same-frame synchronous WebGL draw eliminates 1-frame phase drift between cards & headlines
@@ -226,12 +245,17 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       isDisposed = true;
       stopLoop();
       io.disconnect();
+      window.removeEventListener('resize', handleStableResize);
     };
   }, [prefersReduced, isRtl]);
 
   // Measure a true 1:1 circular portal whose upper rim nests between the two Option B headlines
   // while its center drops slightly into the open chest so cards radiate gracefully in 360°.
   useEffect(() => {
+    let lastStageW = 0;
+    let lastStageH = 0;
+    let hasMeasured = false;
+
     const measurePortal = () => {
       const stage = stickyRef.current;
       const poleA = leftPoleRef.current;
@@ -240,6 +264,16 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
 
       const sRect = stage.getBoundingClientRect();
       if (sRect.width <= 0 || sRect.height <= 0) return;
+      if (
+        hasMeasured &&
+        Math.abs(sRect.width - lastStageW) < 1 &&
+        Math.abs(sRect.height - lastStageH) < 120
+      ) {
+        return;
+      }
+      hasMeasured = true;
+      lastStageW = sRect.width;
+      lastStageH = sRect.height;
       const rA = poleA.getBoundingClientRect();
       const rB = poleB.getBoundingClientRect();
 
@@ -378,7 +412,7 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
       ref={runwayRef}
       dir={isRtl ? 'rtl' : 'ltr'}
       data-hero-root="true"
-      className="relative w-full h-[345vh] bg-[#FFFFFF]"
+      className="relative w-full h-[355vh] bg-[#FFFFFF]"
     >
       {/* Single pinned viewport: 32 hero cards morph -> hold calmly -> cascade upward column by column */}
       <div ref={stickyRef} className="sticky top-0 w-full h-[100dvh] overflow-hidden bg-[#FFFFFF]">

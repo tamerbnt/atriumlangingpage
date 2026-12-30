@@ -304,11 +304,13 @@ export const HeaderNav = memo(function HeaderNav({
             setActiveDropdown(null);
           }
         }}
-        className={`z-40 pointer-events-none transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`z-40 pointer-events-none transition-[transform,opacity,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           scrolledHeaderMode === 'top'
             ? 'absolute top-0 left-0 right-0 bg-transparent translate-y-0 opacity-100'
             : scrolledHeaderMode === 'floating' || dropdownOpen || mobileMenuOpen
-              ? 'fixed top-0 left-0 right-0 bg-transparent translate-y-0 opacity-100'
+              ? isDarkHeroTop
+                ? 'fixed top-0 left-0 right-0 bg-[#0D0D0D]/80 backdrop-blur-md border-b border-white/[0.1] translate-y-0 opacity-100'
+                : 'fixed top-0 left-0 right-0 bg-[#FFFFFF]/92 backdrop-blur-md border-b border-[#0D0D0D]/[0.06] translate-y-0 opacity-100'
               : 'fixed top-0 left-0 right-0 -translate-y-full opacity-0 bg-transparent'
         }`}
       >

@@ -869,9 +869,9 @@ function createCardFragmentShader(tapHalfCount: number): string {
       float innerSpan = max(0.25, vOpticalParams.z);
       float whiteWash = vOpticalParams.w;
 
-      // Crisp split-screen seam clipping in Section 2 tilted 3D mosaic grid
+      // Optional split-screen seam clipping (used on mobile upper-half split; desktop stays uncut & intact)
       float clipMask = 1.0;
-      if (uGridMix > 0.001) {
+      if (uGridMix > 0.001 && uClipMode > -0.5) {
         float rawClip = 1.0;
         if (uClipMode < 0.5) {
           rawClip = 1.0 - smoothstep(uClipLimit - 0.04, uClipLimit + 0.06, vWorldPos.x);
@@ -1230,7 +1230,12 @@ export function PremotioHeroCanvas({
 
     const cards: CardRuntime[] = CARD_CONFIGS.map((cfg, idx) => {
       const slot = getGridSlot(idx);
-      const staggerBucket = (idx * 5) % 8;
+      // Spatial center-spine-outward stagger so columns collect in an orchestrated wave (LTR & RTL balanced)
+      const colDistNorm = Math.abs(slot.col - 2) / 2; // 0 = center spine, 1 = outer rails
+      const rowFrac = slot.row / Math.max(1, slot.count - 1);
+      const microJitter = ((idx * 0.6180339887) % 1) * 0.04;
+      const staggerStart = 0.03 + colDistNorm * 0.14 + rowFrac * 0.08 + microJitter;
+      const staggerDuration = 0.5 + colDistNorm * 0.08 + rowFrac * 0.04;
 
       // Decoupled angle (golden-angle scatter) vs. radialProgress (coprime shuffled depth)
       const radialAngle = ((idx * GOLDEN_ANGLE + 0.37) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
@@ -1277,8 +1282,8 @@ export function PremotioHeroCanvas({
         gridCol: slot.col,
         gridRow: slot.row,
         gridCount: slot.count,
-        staggerStart: 0.02 + staggerBucket * 0.022,
-        staggerEnd: 0.58 + staggerBucket * 0.052,
+        staggerStart,
+        staggerEnd: Math.min(0.92, staggerStart + staggerDuration),
         worldMatrix: new THREE.Matrix4(),
         sortDepth: cfg.z,
         velDirX: initDirX,
@@ -1586,11 +1591,15 @@ export function PremotioHeroCanvas({
     canvas.addEventListener('webglcontextlost', onContextLost, false);
     canvas.addEventListener('webglcontextrestored', onContextRestored, false);
 
-    // Pointer interaction: hover focus + tactile grab, drag & flick-toss (mouse & touch)
-    const pointerNdc = new THREE.Vector2(99, 99);
-    const prevPointerNdc = new THREE.Vector2(99, 99);
+    // Pointer interaction: hover focus + tactile grab, drag & flick-toss (mouse only so mobile scroll stays untouched)
+    const pointerNdc = new THREE.Vector2(0, 0);
+    const prevPointerNdc = new THREE.Vector2(0, 0);
     const pointerVel = new THREE.Vector2(0, 0);
     let pointerActive = false;
+    let smoothPointerX = 0;
+    let smoothPointerY = 0;
+    let smoothPointerBlend = 0;
+    let lastPointerMoveTime = 0;
     let hoveredCard: CardRuntime | null = null;
     let grabbedCard: CardRuntime | null = null;
     let grabbedPointerId: number | null = null;
@@ -1682,7 +1691,7 @@ export function PremotioHeroCanvas({
 
     const onPointerDown = (e: PointerEvent) => {
       if (reducedMotion || heroCovered || tabHidden || pausedRef?.current) return;
-      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
       if (isInteractiveTarget(e.target)) return;
       // Only enable free grab-dragging while in the hero showcase
       if ((progressRef?.current ?? 0) > 0.45) return;
@@ -1696,6 +1705,7 @@ export function PremotioHeroCanvas({
       const hit = findHoveredCard(x, y);
       if (!hit) return;
 
+      const now = performance.now();
       grabbedCard = hit;
       grabbedPointerId = e.pointerId;
       hoveredCard = hit;
@@ -1705,9 +1715,14 @@ export function PremotioHeroCanvas({
       grabTargetY = hit.ny;
       dragVelX = 0;
       dragVelY = 0;
-      lastDragMoveTime = performance.now();
+      lastDragMoveTime = now;
+      lastPointerMoveTime = now;
       hit.wakeVx = 0;
       hit.wakeVy = 0;
+      if (smoothPointerBlend < 0.02) {
+        smoothPointerX = x;
+        smoothPointerY = y;
+      }
       prevPointerNdc.set(x, y);
       pointerNdc.set(x, y);
       pointerActive = true;
@@ -1715,18 +1730,19 @@ export function PremotioHeroCanvas({
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (reducedMotion) return;
+      if (reducedMotion || e.pointerType !== 'mouse') return;
       const rect = mount.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
       const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
       const inside = x >= -1.02 && x <= 1.02 && y >= -1.02 && y <= 1.02;
+      const now = performance.now();
 
       if (grabbedCard && (grabbedPointerId === null || e.pointerId === grabbedPointerId)) {
-        const now = performance.now();
         const moveDt = Math.max(0.008, (now - lastDragMoveTime) * 0.001);
         lastDragMoveTime = now;
+        lastPointerMoveTime = now;
 
         const nextTargetX = THREE.MathUtils.clamp(x + grabOffsetX, -1.25, 1.25);
         const nextTargetY = THREE.MathUtils.clamp(y + grabOffsetY, -1.25, 1.25);
@@ -1743,22 +1759,38 @@ export function PremotioHeroCanvas({
 
       if (!inside) {
         pointerActive = false;
+        lastPointerMoveTime = 0;
+        pointerVel.set(0, 0);
         hoveredCard = null;
         setBodyCursor('', false);
         return;
       }
 
+      const moveDt = lastPointerMoveTime > 0
+        ? Math.max(0.004, Math.min(0.05, (now - lastPointerMoveTime) * 0.001))
+        : 1 / 60;
+      lastPointerMoveTime = now;
+      const rateScale = Math.min(1.5, moveDt * 60);
+
       if (pointerActive) {
+        const velX = (x - prevPointerNdc.x) / moveDt;
+        const velY = (y - prevPointerNdc.y) / moveDt;
         pointerVel.set(
-          THREE.MathUtils.clamp((x - prevPointerNdc.x) * 22, -2.5, 2.5),
-          THREE.MathUtils.clamp((y - prevPointerNdc.y) * 22, -2.5, 2.5)
+          THREE.MathUtils.clamp(velX * 0.36, -2.5, 2.5),
+          THREE.MathUtils.clamp(velY * 0.36, -2.5, 2.5)
         );
+      } else {
+        pointerVel.set(0, 0);
+        if (smoothPointerBlend < 0.02) {
+          smoothPointerX = x;
+          smoothPointerY = y;
+        }
       }
       prevPointerNdc.set(x, y);
       pointerNdc.set(x, y);
       pointerActive = true;
 
-      // Gentle water-wake ripple on nearby free cards
+      // Gentle water-wake ripple normalized across mouse polling rates & capped to prevent spikes
       const wakeRadius = 0.42;
       for (let i = 0; i < COUNT; i++) {
         const c = cards[i];
@@ -1768,14 +1800,22 @@ export function PremotioHeroCanvas({
         if (distSq < wakeRadius * wakeRadius && distSq > 0.0001) {
           const dist = Math.sqrt(distSq);
           const falloff = (1 - dist / wakeRadius) * (1 - dist / wakeRadius);
-          const repel = 0.045 * falloff;
-          c.wakeVx += (dx / dist) * repel + pointerVel.x * 0.032 * falloff;
-          c.wakeVy += (dy / dist) * repel + pointerVel.y * 0.032 * falloff;
+          const repel = 0.045 * falloff * rateScale;
+          const wakePush = 0.032 * falloff * rateScale;
+          c.wakeVx = THREE.MathUtils.clamp(
+            c.wakeVx + (dx / dist) * repel + pointerVel.x * wakePush,
+            -0.85,
+            0.85
+          );
+          c.wakeVy = THREE.MathUtils.clamp(
+            c.wakeVy + (dy / dist) * repel + pointerVel.y * wakePush,
+            -0.85,
+            0.85
+          );
         }
       }
 
-      const now = performance.now();
-      if (e.pointerType === 'mouse' && now - lastHoverCheck > 40) {
+      if (now - lastHoverCheck > 40) {
         lastHoverCheck = now;
         if ((progressRef?.current ?? 0) <= 0.45 && !isInteractiveTarget(e.target)) {
           hoveredCard = findHoveredCard(x, y);
@@ -1795,6 +1835,8 @@ export function PremotioHeroCanvas({
 
     const onPointerLeave = () => {
       pointerActive = false;
+      lastPointerMoveTime = 0;
+      pointerVel.set(0, 0);
       hoveredCard = null;
       if (grabbedCard) releaseGrab();
       else setBodyCursor('', false);
@@ -1872,6 +1914,8 @@ export function PremotioHeroCanvas({
     const _heroQuat = new THREE.Quaternion();
     const _gridFocusEuler = new THREE.Euler(0, 0, 0, 'XYZ');
     const _gridFinalQuat = new THREE.Quaternion();
+    const _bankQuat = new THREE.Quaternion();
+    const _zAxis = new THREE.Vector3(0, 0, 1);
     const _pos = new THREE.Vector3();
     const _quat = new THREE.Quaternion();
     const _scale = new THREE.Vector3();
@@ -1884,6 +1928,7 @@ export function PremotioHeroCanvas({
     let elapsed = 0;
     let lastTime = performance.now();
     let prevGridProgress = 0;
+    let smoothSpeedMetric = 0;
 
     const renderStep = (now: number, forcedDt?: number) => {
       if (disposed) return;
@@ -1922,6 +1967,18 @@ export function PremotioHeroCanvas({
       const dProgress = Math.abs(rawProgress - prevGridProgress) / dt;
       prevGridProgress = rawProgress;
 
+      const targetSpeedMetric = scrollVel + Math.min(2.2, dProgress * 0.45);
+      const speedRate = targetSpeedMetric > smoothSpeedMetric ? 12 : 6;
+      smoothSpeedMetric = THREE.MathUtils.lerp(smoothSpeedMetric, targetSpeedMetric, 1 - Math.exp(-dt * speedRate));
+
+      const ptrPosFollow = 1 - Math.exp(-dt * 12);
+      if (pointerActive) {
+        smoothPointerX = THREE.MathUtils.lerp(smoothPointerX, pointerNdc.x, ptrPosFollow);
+        smoothPointerY = THREE.MathUtils.lerp(smoothPointerY, pointerNdc.y, ptrPosFollow);
+      }
+      const ptrBlendRate = pointerActive ? 10 : 7;
+      smoothPointerBlend = THREE.MathUtils.lerp(smoothPointerBlend, pointerActive ? 1 : 0, 1 - Math.exp(-dt * ptrBlendRate));
+
       const isNarrow = viewportW < 768;
       const isTablet = viewportW < 1024;
       const rtl = isRtlRef.current;
@@ -1930,9 +1987,9 @@ export function PremotioHeroCanvas({
       const halfW0 = zeroFrustum.halfW;
       const halfH0 = zeroFrustum.halfH;
 
-      const ptrMul = 1 - THREE.MathUtils.smoothstep(exitRaw, 0.0, 0.35);
-      const ptrTiltX = pointerActive ? THREE.MathUtils.clamp(-pointerNdc.y * 0.055, -0.06, 0.06) * ptrMul : 0;
-      const ptrTiltY = pointerActive ? THREE.MathUtils.clamp(pointerNdc.x * 0.065, -0.07, 0.07) * ptrMul : 0;
+      const ptrMul = (1 - THREE.MathUtils.smoothstep(exitRaw, 0.0, 0.35)) * smoothPointerBlend;
+      const ptrTiltX = THREE.MathUtils.clamp(-smoothPointerY * 0.055, -0.06, 0.06) * ptrMul;
+      const ptrTiltY = THREE.MathUtils.clamp(smoothPointerX * 0.065, -0.07, 0.07) * ptrMul;
       // Subtle grounded micro-breath during calm hold (eliminates floaty wobble on scroll onset)
       const breathDamp = 1 - Math.min(1, exitRaw * 2.5);
       const gridBreathY = Math.sin(elapsed * 0.42) * 0.026 * breathDamp;
@@ -1942,27 +1999,22 @@ export function PremotioHeroCanvas({
         _gridEuler.set(-0.24 + ptrTiltX * 0.6, (rtl ? -0.08 : 0.08) + ptrTiltY * 0.5, rtl ? 0.24 : -0.24);
       } else {
         const side = rtl ? 1 : -1;
-        _gridOrigin.set(side * halfW0 * 0.56, 0, -0.45);
+        _gridOrigin.set(side * halfW0 * 0.6, 0, -0.45);
         _gridEuler.set(-0.2 + ptrTiltX, -side * 0.26 + ptrTiltY, side * 0.36);
       }
       _gridQuat.setFromEuler(_gridEuler);
 
       const gridCardScale = isTablet
         ? halfH0 * 0.36
-        : Math.min(halfH0 * 0.46, halfW0 * 0.295);
+        : Math.min(halfH0 * 0.44, halfW0 * 0.275);
       const pitchX = gridCardScale * 0.835;
       const pitchY = gridCardScale * 1.1;
       const cascadeTravel = isTablet ? halfH0 * 3.9 : halfH0 * 4.4;
 
-      // Architectural slot mask stays crisp at x=0 during the hold, then glides open as the
-      // headline lifts upward so trailing diagonal columns visibly soar off the top edge.
-      const exitMaskRelease = THREE.MathUtils.smoothstep(exitRaw, 0.24, 0.72);
-      const clipMode = isTablet ? 2.0 : rtl ? 1.0 : 0.0;
-      const clipLimit = isTablet
-        ? halfH0 * 0.06
-        : rtl
-          ? -exitMaskRelease * halfW0 * 1.25
-          : exitMaskRelease * halfW0 * 1.25;
+      // Desktop disables the vertical center clip seam so every photo remains intact with clean edges;
+      // tablet/mobile retains the horizontal upper-half mask to keep the bottom headline readable.
+      const clipMode = isTablet ? 2.0 : -1.0;
+      const clipLimit = isTablet ? halfH0 * 0.06 : 0.0;
 
       material.uniforms.uClipMode.value = clipMode;
       material.uniforms.uClipLimit.value = clipLimit;
@@ -1983,12 +2035,18 @@ export function PremotioHeroCanvas({
         const isHovered = hoveredCard === c || isGrabbed;
         c.focus = THREE.MathUtils.lerp(c.focus, isHovered ? 1 : 0, 1 - Math.exp(-dt * 11));
 
+        // Tight single-direction inner -> outer column wave (no stranded late cards on the opposite side)
+        const colWave = (rtl ? c.gridCol : 4 - c.gridCol) / 4; // 0 = innermost beside headline, 1 = outermost
+        const rowWave = (c.gridCount - 1 - c.gridRow) / Math.max(1, c.gridCount - 1);
+        const waveStart = 0.02 + colWave * 0.06 + rowWave * 0.03;
+        const waveEnd = 0.64 + colWave * 0.16 + rowWave * 0.08;
         const cardT = THREE.MathUtils.clamp(
-          (rawProgress - c.staggerStart) / Math.max(0.01, c.staggerEnd - c.staggerStart),
+          (rawProgress - waveStart) / Math.max(0.01, waveEnd - waveStart),
           0,
           1
         );
-        const gridMix = cardT * cardT * (3 - 2 * cardT);
+        // Pure C2-continuous quintic smootherstep: zero velocity jump on start, zero slam on lock
+        const gridMix = cardT * cardT * cardT * (cardT * (cardT * 6 - 15) + 10);
         const heroWeight = 1 - gridMix;
         const flightArc = 4 * cardT * (1 - cardT);
 
@@ -2016,9 +2074,9 @@ export function PremotioHeroCanvas({
           dragVelX *= Math.exp(-dt * 8);
           dragVelY *= Math.exp(-dt * 8);
         } else {
-          // Airy printer/camera-feed emergence -> freeze wrap once scroll morph begins so cards never pop
+          // Freeze radial wrap strictly before waveStart (0.02) so zero cards teleport mid-morph
           const speedScale = THREE.MathUtils.lerp(1, 0.05, c.focus) * heroWeight;
-          const allowWrap = rawProgress <= 0.04;
+          const allowWrap = rawProgress <= 0.015;
           if (allowWrap) {
             c.radialProgress += c.radialSpeed * dt * speedScale;
             if (c.radialProgress > RADIAL_MAX) {
@@ -2048,8 +2106,8 @@ export function PremotioHeroCanvas({
           const swayX = Math.sin(elapsed * cfg.freqX * 0.34 + cfg.phase) * 0.015 * heroWeight;
           const swayY = Math.cos(elapsed * cfg.freqY * 0.34 + cfg.phase * 0.8) * 0.013 * heroWeight;
           const depthLayer = 0.5 + (cfg.z + 1.3) * 0.35;
-          const pxParallax = pointerActive ? pointerNdc.x * 0.044 * depthLayer * heroWeight : 0;
-          const pyParallax = pointerActive ? pointerNdc.y * 0.034 * depthLayer * heroWeight : 0;
+          const pxParallax = smoothPointerX * 0.044 * depthLayer * heroWeight * smoothPointerBlend;
+          const pyParallax = smoothPointerY * 0.034 * depthLayer * heroWeight * smoothPointerBlend;
 
           const targetNx = originX + fanX * easedR + swayX + pxParallax + c.wakeVx * 0.55 * heroWeight;
           const targetNy = originY + fanY * easedR + swayY + pyParallax + c.wakeVy * 0.55 * heroWeight;
@@ -2143,10 +2201,11 @@ export function PremotioHeroCanvas({
 
         const focusLock = exitRaw > 0.02 ? 0 : c.focus;
 
-        // Tilted 3D mosaic grid slot pose ([6, 6, 7, 7, 6]) riding cleanly along each column's rail
+        // Tilted 3D mosaic grid slot pose ([6, 6, 7, 7, 6]) with gentle living diagonal drift into exit
+        const livingDrift = THREE.MathUtils.smoothstep(rawProgress, 0.45, 1.0) * (pitchY * 0.22);
         const staggerY = c.gridCol % 2 === 1 ? 0.42 : 0.0;
         const localX = (c.gridCol - 2.0) * pitchX;
-        const localY = (c.gridRow - (c.gridCount - 1) * 0.5 + staggerY) * pitchY + gridBreathY + cascadeLocalY;
+        const localY = (c.gridRow - (c.gridCount - 1) * 0.5 + staggerY) * pitchY + gridBreathY + livingDrift + cascadeLocalY;
         const localZ = focusLock * 0.34 + cascadeLocalZ;
         _cardLocalPos.set(localX, localY, localZ).applyQuaternion(_gridQuat);
         _cardGridWorld.copy(_gridOrigin).add(_cardLocalPos);
@@ -2160,9 +2219,28 @@ export function PremotioHeroCanvas({
         _gridFinalQuat.copy(_gridQuat).multiply(_heroQuat.setFromEuler(_gridFocusEuler));
         _heroQuat.setFromEuler(_heroEuler);
 
+        // Compute true travel vector for coherent blur orientation and subtle banking
+        const travelDx = _cardGridWorld.x - _heroPos.x;
+        const travelDy = _cardGridWorld.y - _heroPos.y;
+        const travelDist = Math.hypot(travelDx, travelDy);
+        if (travelDist > 0.0005) {
+          _flightDir.set(travelDx / travelDist, travelDy / travelDist);
+        } else {
+          _flightDir.set(rtl ? 1 : -1, 0);
+        }
+
+        // Single unified gentle upward arc + layered column depth (no pinwheel fighting)
+        const depthArc = flightArc * (0.42 + c.gridCol * 0.11);
         _pos.lerpVectors(_heroPos, _cardGridWorld, gridMix);
-        _pos.z += flightArc * (0.45 + (i % 5) * 0.14);
+        _pos.y += flightArc * 0.24;
+        _pos.z += depthArc;
+
         _quat.slerpQuaternions(_heroQuat, _gridFinalQuat, gridMix);
+        const flightBankZ = -_flightDir.x * flightArc * 0.04;
+        if (Math.abs(flightBankZ) > 0.0001) {
+          _bankQuat.setFromAxisAngle(_zAxis, flightBankZ);
+          _quat.multiply(_bankQuat);
+        }
 
         // Smoothly collapse bleed padding from HERO_QUAD_MUL -> 1.0 as cards lock into the 3D mosaic grid
         const innerSpan = THREE.MathUtils.lerp(HERO_INNER_SPAN, 1, gridMix);
@@ -2182,9 +2260,6 @@ export function PremotioHeroCanvas({
         } else {
           _worldVelDir.set(1, 0);
         }
-        _flightDir.set(_cardGridWorld.x - _heroPos.x, _cardGridWorld.y - _heroPos.y);
-        if (_flightDir.lengthSq() > 0.0001) _flightDir.normalize();
-        else _flightDir.set(rtl ? 1 : -1, 0);
 
         _finalVelDir.copy(_worldVelDir).lerp(_flightDir, flightArc * 0.85);
         if (_finalVelDir.lengthSq() > 0.0001) _finalVelDir.normalize();
@@ -2208,9 +2283,9 @@ export function PremotioHeroCanvas({
         const ringBlur = ringZone * (0.90 + scrollKick * 0.32);
         const ringChroma = ringZone * (0.96 + scrollKick * 0.38);
 
-        // Gate morph shutter smear by real scroll speed so deliberate slow scrolls remain razor-sharp
-        const morphSpeedGate = THREE.MathUtils.smoothstep(scrollVel + dProgress * 0.45, 0.06, 0.55);
-        const flightBurst = flightArc * morphSpeedGate * (0.28 + Math.min(0.46, scrollVel * 0.36 + dProgress * 0.08));
+        // Gate morph shutter smear by smoothed scroll speed so slow scrolls stay sharp without flicker
+        const morphSpeedGate = THREE.MathUtils.smoothstep(smoothSpeedMetric, 0.03, 0.72);
+        const flightBurst = flightArc * morphSpeedGate * (0.28 + Math.min(0.46, smoothSpeedMetric * 0.3));
         const eyeAlpha = isGrabbed ? 1.0 : innerEyeFade;
         // Softly feather opacity strictly behind the original transparent h-20 header bar so nav links stay crisp
         const headerFeather = isGrabbed ? 1.0 : 1 - THREE.MathUtils.smoothstep(c.ny, 0.78, 1.08) * 0.42;
@@ -2238,12 +2313,13 @@ export function PremotioHeroCanvas({
             );
         c.opacity = THREE.MathUtils.lerp(baseHeroOpacity, 1.0, gridMix);
         c.innerSpan = innerSpan;
+        const waveSign = rtl ? 1 : -1;
         c.bend =
           (0.025 + c.blur * 0.16) *
             cfg.bendScale *
             opticalMul *
             Math.sin(elapsed * 0.42 + cfg.phase) +
-          flightArc * 0.22 * (i % 2 === 0 ? 1 : -1) * morphSpeedGate +
+          flightArc * 0.16 * waveSign * morphSpeedGate +
           gridMix * 0.035;
         c.twist = (c.blur + flightBurst) * 0.12 * cfg.bendScale * (1 - c.focus);
         c.wave = (c.blur + flightBurst) * 0.18 * cfg.bendScale * (1 - c.focus) * (1 - gridMix * 0.85);
