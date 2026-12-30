@@ -307,22 +307,8 @@ export default function App() {
         scrollToTargetSection();
       };
 
-      const routeLabels: Record<PageRoute, Record<Language, string>> = {
-        home: { fr: 'Accueil', ar: 'الرئيسية', en: 'Home' },
-        method: { fr: 'Méthode', ar: 'المنهجية', en: 'Method' },
-        about: { fr: 'Qui sommes-nous', ar: 'من نحن', en: 'Who We Are' },
-        services: { fr: 'Services', ar: 'الخدمات', en: 'Services' },
-        platform: { fr: 'Plateforme', ar: 'المنصة', en: 'Platform' },
-        proof: { fr: 'Scénarios', ar: 'النتائج', en: 'Scenarios' },
-        scorecard: { fr: 'Diagnostic', ar: 'التقييم', en: 'Scorecard' },
-        contact: { fr: 'Contact', ar: 'اتصل بنا', en: 'Contact' },
-        profile: { fr: 'Profil', ar: 'حسابي', en: 'Profile' },
-        auth: { fr: 'Connexion', ar: 'الدخول', en: 'Sign in' },
-        index: { fr: 'L’Index', ar: 'الفهرس', en: 'Index' },
-      };
-
       if (curtainRef.current) {
-        curtainRef.current.play(swap, routeLabels[route]?.[lang] ?? 'Atrium');
+        curtainRef.current.play(swap);
       } else {
         swap();
       }

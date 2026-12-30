@@ -1,9 +1,9 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { usePageReveal } from '../lib/pageReveal';
 
 export interface ScribbleTransitionHandle {
-  play: (onSwap: () => void | Promise<void>, destinationLabel?: string) => void;
+  play: (onSwap: () => void | Promise<void>) => void;
 }
 
 const SHUTTER_COLUMNS = [
@@ -15,50 +15,69 @@ const SHUTTER_COLUMNS = [
 ] as const;
 
 const COLUMN_COUNT = SHUTTER_COLUMNS.length;
-const COLUMN_COLOR_HEX = '#141414';
+const MATTE_SHUTTER_HEX = '#0A0A0A';
 
-// Tightened mechanical choreography (~677ms desktop / ~565ms mobile)
-const ENTER_DURATION_MS = 230;
-const ENTER_STAGGER_MS = 34;
-const HOLD_MS = 95;
-const EXIT_DURATION_MS = 220;
-const EXIT_STAGGER_MS = 28;
+// Balanced cinematic pacing: poised, weighted descent (~1.2s desktop / ~1.0s mobile)
+const ENTER_DURATION_MS = 380;
+const ENTER_STAGGER_MS = 48;
+const HOLD_MS = 85;
+const EXIT_DURATION_MS = 380;
+const EXIT_STAGGER_MS = 44;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
 }
 
-// Unified mechanical shutter curve matching cubic-bezier(0.76, 0, 0.24, 1)
-function mechanicalInOut(t: number): number {
-  const x = clamp01(t);
-  return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+// Analytical cubic-bezier solver for weighted, filmic motion
+function createCubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+
+  const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const sampleY = (t: number) => ((ay * t + by) * t + cy) * t;
+  const sampleDerivX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+
+  return (x: number): number => {
+    const target = clamp01(x);
+    if (target === 0 || target === 1) return target;
+    let t = target;
+    for (let i = 0; i < 8; i++) {
+      const err = sampleX(t) - target;
+      const d = sampleDerivX(t);
+      if (Math.abs(err) < 1e-6 || Math.abs(d) < 1e-6) break;
+      t = clamp01(t - err / d);
+    }
+    return sampleY(t);
+  };
 }
 
+// Film-gate shutter curve: calm takeoff, smooth middle glide, settled landing
+const easeShutter = createCubicBezier(0.76, 0, 0.24, 1);
+const easeSoft = createCubicBezier(0.4, 0, 0.2, 1);
+
 /**
- * Site-wide 5-column staggered vertical shutter page transition (3 columns on mobile):
- * Sweeps up left-to-right (right-to-left in RTL Arabic), briefly displays the Atrium mark
- * & destination label during the solid hold beat, swaps invisibly, and clears swiftly.
+ * Minimal cinematic 5-column matte shutter transition (3 columns on mobile):
+ * Pure flat #0A0A0A columns descend sequentially from top to bottom with
+ * balanced weighted timing, swap the route invisibly behind a calm hold beat
+ * (displaying only the Atrium mark), then continue smoothly downward off-screen.
  */
 export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
   function ScribblePageTransition(_props, ref) {
     const prefersReduced = useReducedMotion();
     const { beginPageTransition, releasePageReveal } = usePageReveal();
-    const [holdLabel, setHoldLabel] = useState<string>('');
 
     const overlayRef = useRef<HTMLDivElement>(null);
     const veilRef = useRef<HTMLDivElement>(null);
-    const markRef = useRef<HTMLDivElement>(null);
     const columnRefs = useRef<Array<HTMLDivElement | null>>([]);
-    const seamRefs = useRef<Array<HTMLDivElement | null>>([]);
-    const topLipRefs = useRef<Array<HTMLDivElement | null>>([]);
-    const bottomLipRefs = useRef<Array<HTMLDivElement | null>>([]);
 
     const runningRef = useRef(false);
     const rafIdRef = useRef<number | null>(null);
-    const pendingSwapRef = useRef<{
-      swap: () => void | Promise<void>;
-      label?: string;
-    } | null>(null);
+    const pendingSwapRef = useRef<(() => void | Promise<void>) | null>(null);
 
     const resetOverlay = useCallback(() => {
       if (overlayRef.current) {
@@ -67,23 +86,15 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
       }
       if (veilRef.current) {
         veilRef.current.style.opacity = '0';
-      }
-      if (markRef.current) {
-        markRef.current.style.opacity = '0';
-        markRef.current.style.transform = 'translate3d(0, 6px, 0) scale(0.96)';
+        veilRef.current.style.willChange = 'auto';
       }
       for (let i = 0; i < COLUMN_COUNT; i++) {
         const col = columnRefs.current[i];
-        const seam = seamRefs.current[i];
-        const topLip = topLipRefs.current[i];
-        const bottomLip = bottomLipRefs.current[i];
-        if (col) col.style.transform = 'translate3d(0, 102%, 0)';
-        if (seam) seam.style.opacity = '0';
-        if (topLip) topLip.style.opacity = '0';
-        if (bottomLip) bottomLip.style.opacity = '0';
-        if (col) col.style.willChange = 'auto';
+        if (col) {
+          col.style.transform = 'translate3d(0, -101%, 0)';
+          col.style.willChange = 'auto';
+        }
       }
-      if (veilRef.current) veilRef.current.style.willChange = 'auto';
     }, []);
 
     useEffect(() => {
@@ -111,7 +122,7 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
     };
 
     const runSequence = useCallback(
-      (initialSwap: () => void | Promise<void>, destinationLabel?: string) => {
+      (initialSwap: () => void | Promise<void>) => {
         if (prefersReduced) {
           releasePageReveal();
           void initialSwap();
@@ -119,7 +130,7 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
         }
 
         if (runningRef.current) {
-          pendingSwapRef.current = { swap: initialSwap, label: destinationLabel };
+          pendingSwapRef.current = initialSwap;
           return;
         }
 
@@ -133,14 +144,14 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
 
         runningRef.current = true;
         pendingSwapRef.current = null;
-        setHoldLabel(destinationLabel || '');
         beginPageTransition();
 
         const order = getOrderedVisibleIndices();
         const visibleCount = Math.max(1, order.length);
         const enterEnd = (visibleCount - 1) * ENTER_STAGGER_MS + ENTER_DURATION_MS;
         const exitStart = enterEnd + HOLD_MS;
-        const totalEnd = exitStart + (visibleCount - 1) * EXIT_STAGGER_MS + EXIT_DURATION_MS;
+        const exitSpan = (visibleCount - 1) * EXIT_STAGGER_MS + EXIT_DURATION_MS;
+        const totalEnd = exitStart + exitSpan;
 
         let swapped = false;
         let revealReleased = false;
@@ -154,112 +165,66 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
         overlay.style.visibility = 'visible';
         overlay.style.pointerEvents = 'auto';
 
+        const performSwap = () => {
+          if (swapped) return;
+          swapped = true;
+          const pending = pendingSwapRef.current;
+          pendingSwapRef.current = null;
+          void (pending ?? initialSwap)();
+        };
+
         const step = (now: number) => {
           const elapsed = now - startTime;
 
           if (elapsed <= enterEnd) {
             if (veil) {
-              const vp = clamp01(elapsed / (ENTER_DURATION_MS * 1.15));
-              veil.style.opacity = (vp * 0.36).toFixed(3);
-            }
-
-            if (markRef.current) {
-              const markIn = clamp01((elapsed - enterEnd * 0.6) / (enterEnd * 0.4));
-              markRef.current.style.opacity = markIn.toFixed(3);
-              markRef.current.style.transform = `translate3d(0, ${(1 - markIn) * 6}px, 0) scale(${(0.96 + markIn * 0.04).toFixed(3)})`;
+              const vp = easeSoft(elapsed / enterEnd);
+              veil.style.opacity = (vp * 0.22).toFixed(3);
             }
 
             for (let rank = 0; rank < order.length; rank++) {
               const idx = order[rank];
               const col = columnRefs.current[idx];
-              const seam = seamRefs.current[idx];
-              const topLip = topLipRefs.current[idx];
-              const bottomLip = bottomLipRefs.current[idx];
               if (!col) continue;
 
               const local = clamp01((elapsed - rank * ENTER_STAGGER_MS) / ENTER_DURATION_MS);
-              const eased = mechanicalInOut(local);
-              const y = 102 * (1 - eased);
+              const eased = easeShutter(local);
+              const y = -101 * (1 - eased);
               col.style.transform = `translate3d(0, ${y.toFixed(3)}%, 0)`;
-
-              const movingFade =
-                local > 0.01 && local < 0.96
-                  ? Math.min(1, local / 0.1) * clamp01((0.96 - local) / 0.16)
-                  : 0;
-              if (seam) seam.style.opacity = (movingFade * 0.16).toFixed(3);
-              if (topLip) topLip.style.opacity = (movingFade * 0.85).toFixed(3);
-              if (bottomLip) bottomLip.style.opacity = '0';
             }
           } else if (elapsed < exitStart) {
             for (let i = 0; i < COLUMN_COUNT; i++) {
               const col = columnRefs.current[i];
-              const seam = seamRefs.current[i];
-              const topLip = topLipRefs.current[i];
-              const bottomLip = bottomLipRefs.current[i];
               if (col) col.style.transform = 'translate3d(0, 0%, 0)';
-              if (seam) seam.style.opacity = '0';
-              if (topLip) topLip.style.opacity = '0';
-              if (bottomLip) bottomLip.style.opacity = '0';
             }
-            if (markRef.current) {
-              markRef.current.style.opacity = '1';
-              markRef.current.style.transform = 'translate3d(0, 0, 0) scale(1)';
-            }
-            if (!swapped) {
-              swapped = true;
-              const pending = pendingSwapRef.current;
-              pendingSwapRef.current = null;
-              void (pending?.swap ?? initialSwap)();
-              if (veil) veil.style.opacity = '0';
-            }
+            if (veil) veil.style.opacity = '0.22';
+            performSwap();
           } else if (elapsed < totalEnd) {
-            if (!swapped) {
-              swapped = true;
-              const pending = pendingSwapRef.current;
-              pendingSwapRef.current = null;
-              void (pending?.swap ?? initialSwap)();
-              if (veil) veil.style.opacity = '0';
-            }
+            performSwap();
 
-            if (!revealReleased) {
+            const exitElapsed = elapsed - exitStart;
+            if (!revealReleased && exitElapsed >= 40) {
               revealReleased = true;
               releasePageReveal();
             }
 
-            const exitElapsed = elapsed - exitStart;
-            if (markRef.current) {
-              const markOut = 1 - clamp01(exitElapsed / 85);
-              markRef.current.style.opacity = markOut.toFixed(3);
-              markRef.current.style.transform = `translate3d(0, ${(-(1 - markOut) * 6).toFixed(1)}px, 0) scale(${(0.96 + markOut * 0.04).toFixed(3)})`;
+            if (veil) {
+              const vp = 1 - easeSoft(exitElapsed / exitSpan);
+              veil.style.opacity = (vp * 0.22).toFixed(3);
             }
 
             for (let rank = 0; rank < order.length; rank++) {
               const idx = order[rank];
               const col = columnRefs.current[idx];
-              const seam = seamRefs.current[idx];
-              const topLip = topLipRefs.current[idx];
-              const bottomLip = bottomLipRefs.current[idx];
               if (!col) continue;
 
               const local = clamp01((exitElapsed - rank * EXIT_STAGGER_MS) / EXIT_DURATION_MS);
-              const eased = mechanicalInOut(local);
-              const y = -102 * eased;
+              const eased = easeShutter(local);
+              const y = 101 * eased;
               col.style.transform = `translate3d(0, ${y.toFixed(3)}%, 0)`;
-
-              const movingFade =
-                local > 0.01 && local < 0.97
-                  ? Math.min(1, local / 0.1) * clamp01((0.97 - local) / 0.16)
-                  : 0;
-              if (seam) seam.style.opacity = (movingFade * 0.16).toFixed(3);
-              if (bottomLip) bottomLip.style.opacity = (movingFade * 0.85).toFixed(3);
-              if (topLip) topLip.style.opacity = '0';
             }
           } else {
-            if (!swapped) {
-              const pending = pendingSwapRef.current;
-              pendingSwapRef.current = null;
-              void (pending?.swap ?? initialSwap)();
-            }
+            performSwap();
             if (!revealReleased) {
               releasePageReveal();
             }
@@ -270,7 +235,7 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
             if (pendingSwapRef.current) {
               const chained = pendingSwapRef.current;
               pendingSwapRef.current = null;
-              runSequence(chained.swap, chained.label);
+              runSequence(chained);
             }
             return;
           }
@@ -286,8 +251,8 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
     useImperativeHandle(
       ref,
       () => ({
-        play: (onSwap, destinationLabel) => {
-          runSequence(onSwap, destinationLabel);
+        play: (onSwap) => {
+          runSequence(onSwap);
         },
       }),
       [runSequence]
@@ -301,9 +266,10 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
         className="fixed inset-0 z-[45] flex w-full h-[100dvh] pointer-events-none overflow-hidden"
         style={{ visibility: 'hidden' }}
       >
+        {/* Subtle matte shadow veil softens contrast behind the descending columns */}
         <div
           ref={veilRef}
-          className="pointer-events-none absolute inset-0 bg-[#0D0D0D] opacity-0"
+          className="pointer-events-none absolute inset-0 bg-[#0A0A0A] opacity-0"
         />
 
         {SHUTTER_COLUMNS.map((col, i) => (
@@ -316,57 +282,18 @@ export const ScribblePageTransition = forwardRef<ScribbleTransitionHandle>(
               col.hideOnMobile ? 'hidden md:block' : 'block'
             }`}
             style={{
-              transform: 'translate3d(0, 102%, 0)',
+              transform: 'translate3d(0, -101%, 0)',
               backfaceVisibility: 'hidden',
             }}
           >
+            {/* Pure flat matte fill with tiny horizontal overlap to prevent subpixel cracks */}
             <div
               className="absolute inset-y-0 -inset-x-[1px]"
-              style={{ backgroundColor: COLUMN_COLOR_HEX }}
+              style={{ backgroundColor: MATTE_SHUTTER_HEX }}
             />
-            <div
-              ref={(el) => {
-                topLipRefs.current[i] = el;
-              }}
-              className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-white/25 opacity-0"
-            />
-            <div
-              ref={(el) => {
-                bottomLipRefs.current[i] = el;
-              }}
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-[1px] bg-white/25 opacity-0"
-            />
-            {i > 0 && (
-              <div
-                ref={(el) => {
-                  seamRefs.current[i] = el;
-                }}
-                className={`pointer-events-none absolute inset-y-0 left-0 w-px bg-white/12 opacity-0 ${
-                  i === 1 ? 'hidden md:block' : 'block'
-                }`}
-              />
-            )}
           </div>
         ))}
 
-        {/* Centered minimal mark + destination cue visible only during the brief hold beat */}
-        <div
-          ref={markRef}
-          style={{ opacity: 0, transform: 'translate3d(0, 6px, 0) scale(0.96)' }}
-          className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 will-change-[transform,opacity]"
-        >
-          <img
-            src="/brand/mark-on-black.svg"
-            alt=""
-            className="w-7 h-7 object-contain select-none opacity-92"
-          />
-          {holdLabel && (
-            <div className="flex items-center gap-2 text-[12px] font-medium text-white/88 tracking-[0.06em] uppercase rtl:normal-case rtl:tracking-normal">
-              <span aria-hidden="true" className="w-1.5 h-1.5 bg-white/80" />
-              <span>{holdLabel}</span>
-            </div>
-          )}
-        </div>
       </div>
     );
   }

@@ -98,6 +98,97 @@ function scheduleDropdownImagePreload(): () => void {
   };
 }
 
+function parseRgba(color: string): { r: number; g: number; b: number; a: number } | null {
+  const match = color.match(
+    /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i
+  );
+  if (!match) return null;
+  const r = Number(match[1]);
+  const g = Number(match[2]);
+  const b = Number(match[3]);
+  const a = match[4] !== undefined ? Number(match[4]) : 1;
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b) || !Number.isFinite(a)) {
+    return null;
+  }
+  return { r, g, b, a };
+}
+
+function relativeLuminance(r: number, g: number, b: number): number {
+  const toLinear = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function shouldSkipSurfaceElement(el: HTMLElement): boolean {
+  if (el.closest('header') || el.hasAttribute('data-nav-backdrop')) return true;
+  if (el === document.body || el === document.documentElement) return false;
+  const style = window.getComputedStyle(el);
+  if (style.visibility === 'hidden' || Number(style.opacity) < 0.05) return true;
+  if (style.position === 'fixed') {
+    const z = Number.parseInt(style.zIndex || '0', 10);
+    if (Number.isFinite(z) && z > 40) return true;
+  }
+  return false;
+}
+
+function detectSurfaceToneAt(
+  x: number,
+  y: number,
+  fallback: 'dark' | 'light'
+): 'dark' | 'light' {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return fallback;
+  const clampedX = Math.max(0, Math.min(window.innerWidth - 1, Math.round(x)));
+  const clampedY = Math.max(0, Math.min(window.innerHeight - 1, Math.round(y)));
+
+  const stack = document.elementsFromPoint(clampedX, clampedY);
+  let accumR = 0;
+  let accumG = 0;
+  let accumB = 0;
+  let remainA = 1;
+  let explicitZoneTone: 'dark' | 'light' | null = null;
+
+  for (const node of stack) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (shouldSkipSurfaceElement(node)) continue;
+
+    if (!explicitZoneTone && remainA > 0.35) {
+      const zt = node.dataset.zoneTone;
+      if (zt === 'dark' || zt === 'light') {
+        explicitZoneTone = zt;
+      }
+    }
+
+    const bg = window.getComputedStyle(node).backgroundColor;
+    const rgba = bg ? parseRgba(bg) : null;
+    if (rgba && rgba.a > 0.02) {
+      const contrib = rgba.a * remainA;
+      accumR += rgba.r * contrib;
+      accumG += rgba.g * contrib;
+      accumB += rgba.b * contrib;
+      remainA *= 1 - rgba.a;
+      if (remainA <= 0.15) {
+        const covered = 1 - remainA;
+        const lum = relativeLuminance(accumR / covered, accumG / covered, accumB / covered);
+        return lum < 0.42 ? 'dark' : 'light';
+      }
+    }
+
+    if ((node.dataset.zoneTone === 'dark' || node.dataset.zoneTone === 'light') && remainA > 0.5) {
+      return node.dataset.zoneTone;
+    }
+  }
+
+  if (explicitZoneTone) return explicitZoneTone;
+  if (remainA < 0.85) {
+    const covered = 1 - remainA;
+    const lum = relativeLuminance(accumR / covered, accumG / covered, accumB / covered);
+    return lum < 0.42 ? 'dark' : 'light';
+  }
+  return fallback;
+}
+
 export const HeaderNav = memo(function HeaderNav({
   lang,
   currentPage,
@@ -114,43 +205,151 @@ export const HeaderNav = memo(function HeaderNav({
   const closeTimerRef = useRef<number | null>(null);
   const preloadTimerRef = useRef<number | null>(null);
   const isDropdownOpenRef = useRef(false);
+  const logoRef = useRef<HTMLAnchorElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const toneRafRef = useRef<number | null>(null);
 
   const isRtl = lang === 'ar';
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const dropdownOpen = activeDropdown !== null;
   const defaultDarkTop = currentPage === 'method' || currentPage === 'services' || currentPage === 'about';
-  const [zoneTone, setZoneTone] = useState<'dark' | 'light'>('dark');
-  const isDarkHeroTop = currentPage === 'about' ? zoneTone === 'dark' : defaultDarkTop;
+  const defaultTone: 'dark' | 'light' = defaultDarkTop ? 'dark' : 'light';
+
+  const [headerTones, setHeaderTones] = useState<{
+    logo: 'dark' | 'light';
+    nav: 'dark' | 'light';
+  }>(() => ({ logo: defaultTone, nav: defaultTone }));
+
+  const isLogoDark = headerTones.logo === 'dark';
+  const isNavDark = headerTones.nav === 'dark';
+  const scrolledHeaderModeRef = useRef<'top' | 'hidden' | 'floating'>('top');
+  scrolledHeaderModeRef.current = scrolledHeaderMode;
 
   useEffect(() => {
-    const syncTone = () => {
-      if (currentPage !== 'about') return;
-      const sampleY = 44;
-      const zones = document.querySelectorAll<HTMLElement>('[data-zone-tone]');
-      let matched: 'dark' | 'light' = 'dark';
-      zones.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= sampleY && rect.bottom > sampleY) {
-          matched = el.dataset.zoneTone === 'light' ? 'light' : 'dark';
+    setHeaderTones({ logo: defaultTone, nav: defaultTone });
+  }, [defaultTone, currentPage]);
+
+  useEffect(() => {
+    const sampleHeaderTones = () => {
+      const vw = window.innerWidth || 1280;
+      const sampleY = scrolledHeaderModeRef.current === 'top' ? 40 : 32;
+
+      const logoRect = logoRef.current?.getBoundingClientRect();
+      const logoX =
+        logoRect && logoRect.width > 0
+          ? logoRect.left + logoRect.width * 0.5
+          : isRtl
+            ? vw * 0.86
+            : vw * 0.14;
+
+      const navEl = vw >= 1024 ? navRef.current : mobileTriggerRef.current;
+      const navRect = navEl?.getBoundingClientRect();
+      const navSamples: number[] =
+        navRect && navRect.width > 40
+          ? [
+              navRect.left + navRect.width * 0.18,
+              navRect.left + navRect.width * 0.5,
+              navRect.left + navRect.width * 0.82,
+            ]
+          : navRect && navRect.width > 0
+            ? [navRect.left + navRect.width * 0.5]
+            : [isRtl ? vw * 0.22 : vw * 0.78];
+
+      const logoTone = detectSurfaceToneAt(logoX, sampleY, defaultTone);
+
+      let darkHits = 0;
+      for (const sx of navSamples) {
+        if (detectSurfaceToneAt(sx, sampleY, defaultTone) === 'dark') {
+          darkHits += 1;
         }
-      });
-      setZoneTone((prev) => (prev === matched ? prev : matched));
+      }
+      const navTone: 'dark' | 'light' =
+        darkHits > navSamples.length / 2 ? 'dark' : 'light';
+
+      setHeaderTones((prev) =>
+        prev.logo === logoTone && prev.nav === navTone
+          ? prev
+          : { logo: logoTone, nav: navTone }
+      );
     };
 
-    const sync = (y: number, dir: 1 | -1) => {
-      if (y < 90) {
-        setScrolledHeaderMode((prev) => (prev === 'top' ? prev : 'top'));
-      } else if (y > 200 && dir === -1) {
-        setScrolledHeaderMode((prev) => (prev === 'floating' ? prev : 'floating'));
-      } else if (y > 200 && dir === 1) {
-        setScrolledHeaderMode((prev) => (prev === 'hidden' ? prev : 'hidden'));
-      }
-      syncTone();
+    const scheduleToneSample = () => {
+      if (toneRafRef.current !== null) return;
+      toneRafRef.current = window.requestAnimationFrame(() => {
+        toneRafRef.current = null;
+        sampleHeaderTones();
+      });
     };
-    const unsub = subscribeScrollVelocity((t) => sync(t.y, t.direction));
-    sync(window.scrollY || 0, 1);
-    return unsub;
-  }, [currentPage]);
+
+    let lastY = window.scrollY || 0;
+    let accumDelta = 0;
+    let lastDir: 1 | -1 | 0 = 0;
+    const HIDE_DELTA_PX = 24;
+    const SHOW_DELTA_PX = 12;
+
+    const setMode = (next: 'top' | 'hidden' | 'floating') => {
+      if (scrolledHeaderModeRef.current === next) return;
+      scrolledHeaderModeRef.current = next;
+      setScrolledHeaderMode(next);
+    };
+
+    const sync = (y: number) => {
+      const clampedY = Math.max(0, y);
+      const dy = clampedY - lastY;
+      lastY = clampedY;
+
+      if (clampedY < 90) {
+        accumDelta = 0;
+        lastDir = 0;
+        setMode('top');
+      } else if (clampedY > 200 && Math.abs(dy) > 0.2) {
+        const dir: 1 | -1 = dy > 0 ? 1 : -1;
+        if (dir !== lastDir) {
+          lastDir = dir;
+          accumDelta = dy;
+        } else {
+          accumDelta += dy;
+        }
+
+        if (dir === 1 && accumDelta >= HIDE_DELTA_PX) {
+          setMode('hidden');
+        } else if (dir === -1 && accumDelta <= -SHOW_DELTA_PX) {
+          setMode('floating');
+        }
+      } else if (clampedY >= 90 && clampedY <= 200 && scrolledHeaderModeRef.current === 'hidden' && dy < -0.5) {
+        setMode('floating');
+      }
+
+      scheduleToneSample();
+    };
+
+    // Initialize mode cleanly based on scroll position without forcing hide on mount/route change
+    if (lastY < 90) {
+      setMode('top');
+    } else {
+      setMode('floating');
+    }
+    scheduleToneSample();
+
+    const unsub = subscribeScrollVelocity((t) => sync(t.y));
+    const onResize = () => scheduleToneSample();
+    window.addEventListener('resize', onResize, { passive: true });
+
+    const lateTimer = window.setTimeout(sampleHeaderTones, 220);
+    const settleTimer = window.setTimeout(sampleHeaderTones, 700);
+
+    return () => {
+      unsub();
+      window.removeEventListener('resize', onResize);
+      window.clearTimeout(lateTimer);
+      window.clearTimeout(settleTimer);
+      if (toneRafRef.current !== null) {
+        window.cancelAnimationFrame(toneRafRef.current);
+        toneRafRef.current = null;
+      }
+    };
+  }, [currentPage, defaultTone, isRtl]);
 
   useEffect(() => {
     return scheduleDropdownImagePreload();
@@ -304,14 +503,10 @@ export const HeaderNav = memo(function HeaderNav({
             setActiveDropdown(null);
           }
         }}
-        className={`z-40 pointer-events-none transition-[transform,opacity,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          scrolledHeaderMode === 'top'
-            ? 'absolute top-0 left-0 right-0 bg-transparent translate-y-0 opacity-100'
-            : scrolledHeaderMode === 'floating' || dropdownOpen || mobileMenuOpen
-              ? isDarkHeroTop
-                ? 'fixed top-0 left-0 right-0 bg-[#0D0D0D]/80 backdrop-blur-md border-b border-white/[0.1] translate-y-0 opacity-100'
-                : 'fixed top-0 left-0 right-0 bg-[#FFFFFF]/92 backdrop-blur-md border-b border-[#0D0D0D]/[0.06] translate-y-0 opacity-100'
-              : 'fixed top-0 left-0 right-0 -translate-y-full opacity-0 bg-transparent'
+        className={`fixed top-0 left-0 right-0 z-40 pointer-events-none transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] bg-transparent ${
+          scrolledHeaderMode === 'hidden' && !dropdownOpen && !mobileMenuOpen
+            ? '-translate-y-full opacity-0'
+            : 'translate-y-0 opacity-100'
         }`}
       >
         {/* Top Navigation Bar */}
@@ -321,29 +516,37 @@ export const HeaderNav = memo(function HeaderNav({
           }`}
         >
           <a
+            ref={logoRef}
             href={SITE_CONFIG.routes.home}
             onClick={(e) => {
               e.preventDefault();
               handleLinkClick('home', 'header_brand');
             }}
             aria-label={SITE_CONFIG.brandName}
-            className={`pointer-events-auto inline-flex items-center py-2 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 ${
-              isDarkHeroTop ? 'focus-visible:outline-white' : 'focus-visible:outline-[#0D0D0D]'
+            className={`pointer-events-auto relative inline-flex items-center py-2 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 ${
+              isLogoDark ? 'focus-visible:outline-white' : 'focus-visible:outline-[#0D0D0D]'
             }`}
           >
             <img
-              src={
-                isDarkHeroTop
-                  ? '/brand/logo-horizontal-on-black.png'
-                  : '/brand/logo-horizontal-on-white.png'
-              }
+              src="/brand/logo-horizontal-on-white.png"
               alt={SITE_CONFIG.brandName}
-              className="w-[126px] sm:w-[144px] h-auto block select-none"
+              className={`w-[126px] sm:w-[144px] h-auto block select-none transition-opacity duration-200 ${
+                isLogoDark ? 'opacity-0' : 'opacity-100'
+              }`}
+            />
+            <img
+              src="/brand/logo-horizontal-on-black.png"
+              alt=""
+              aria-hidden="true"
+              className={`w-[126px] sm:w-[144px] h-auto block select-none absolute inset-x-0 top-1/2 -translate-y-1/2 transition-opacity duration-200 pointer-events-none ${
+                isLogoDark ? 'opacity-100' : 'opacity-0'
+              }`}
             />
           </a>
 
           {/* Desktop Nav: What We Do · Platform · Scenarios · Scorecard · Contact */}
           <nav
+            ref={navRef}
             aria-label={
               lang === 'fr'
                 ? 'Navigation principale'
@@ -352,7 +555,7 @@ export const HeaderNav = memo(function HeaderNav({
                   : 'Primary navigation'
             }
             className={`pointer-events-auto hidden lg:flex items-center gap-5 xl:gap-6 text-[13px] font-medium tracking-[0.005em] transition-colors duration-200 ${
-              isDarkHeroTop ? 'text-white/75' : 'text-[#0D0D0D]/62'
+              isNavDark ? 'text-white/85' : 'text-[#0D0D0D]/76'
             }`}
           >
             {NAV_COPY.links.map((item) => {
@@ -396,14 +599,14 @@ export const HeaderNav = memo(function HeaderNav({
                       }
                     }}
                     data-nav-open={isOpen ? 'true' : 'false'}
-                    className={`kinetic-nav-trigger relative inline-flex items-center gap-1 py-1.5 transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 rounded-sm ${
-                      isDarkHeroTop ? 'focus-visible:outline-white' : 'focus-visible:outline-[#0D0D0D]'
+                    className={`kinetic-nav-trigger relative inline-flex items-center gap-1 py-1.5 transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 rounded-sm ${
+                      isNavDark ? 'focus-visible:outline-white' : 'focus-visible:outline-[#0D0D0D]'
                     } ${
                       highlighted
-                        ? isDarkHeroTop
+                        ? isNavDark
                           ? 'text-white font-medium'
                           : 'text-[#0D0D0D] font-medium'
-                        : isDarkHeroTop
+                        : isNavDark
                           ? 'hover:text-white'
                           : 'hover:text-[#0D0D0D]'
                     }`}
@@ -412,17 +615,17 @@ export const HeaderNav = memo(function HeaderNav({
                     <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform duration-200 ${
                         isOpen
-                          ? isDarkHeroTop
+                          ? isNavDark
                             ? 'rotate-180 text-white'
                             : 'rotate-180 text-[#0D0D0D]'
-                          : 'opacity-60'
+                          : 'opacity-70'
                       }`}
                     />
                     {isActive && !isOpen && (
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-x-0 bottom-0 h-[1.5px] rounded-full ${
-                          isDarkHeroTop ? 'bg-white' : 'bg-[#0D0D0D]'
+                        className={`absolute inset-x-0 bottom-0 h-[1.5px] rounded-full transition-colors duration-200 ${
+                          isNavDark ? 'bg-white' : 'bg-[#0D0D0D]'
                         }`}
                       />
                     )}
@@ -452,14 +655,14 @@ export const HeaderNav = memo(function HeaderNav({
                     handleLinkClick(item.route, `header_nav_${item.route}`);
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`kinetic-nav-trigger relative inline-flex items-center py-1.5 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 rounded-sm ${
-                    isDarkHeroTop ? 'focus-visible:outline-white' : 'focus-visible:outline-[#0D0D0D]'
+                  className={`kinetic-nav-trigger relative inline-flex items-center py-1.5 transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 rounded-sm ${
+                    isNavDark ? 'focus-visible:outline-white' : 'focus-visible:outline-[#0D0D0D]'
                   } ${
                     isActive
-                      ? isDarkHeroTop
+                      ? isNavDark
                         ? 'text-white font-medium'
                         : 'text-[#0D0D0D] font-medium'
-                      : isDarkHeroTop
+                      : isNavDark
                         ? 'hover:text-white'
                         : 'hover:text-[#0D0D0D]'
                   }`}
@@ -468,8 +671,8 @@ export const HeaderNav = memo(function HeaderNav({
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className={`absolute inset-x-0 bottom-0 h-[1.5px] rounded-full ${
-                        isDarkHeroTop ? 'bg-white' : 'bg-[#0D0D0D]'
+                      className={`absolute inset-x-0 bottom-0 h-[1.5px] rounded-full transition-colors duration-200 ${
+                        isNavDark ? 'bg-white' : 'bg-[#0D0D0D]'
                       }`}
                     />
                   )}
@@ -481,6 +684,7 @@ export const HeaderNav = memo(function HeaderNav({
           {/* Right Controls: Mobile Trigger */}
           <div className="pointer-events-auto flex items-center gap-3 shrink-0 lg:hidden">
             <button
+              ref={mobileTriggerRef}
               type="button"
               aria-label={
                 mobileMenuOpen
@@ -497,10 +701,10 @@ export const HeaderNav = memo(function HeaderNav({
               }
               aria-expanded={mobileMenuOpen}
               onClick={onToggleMobileMenu}
-              className={`inline-flex items-center justify-center w-10 h-10 rounded-[12px] cursor-pointer transition-colors ${
-                isDarkHeroTop
-                  ? 'text-white hover:bg-white/20 bg-white/12'
-                  : 'text-[#0D0D0D] hover:bg-[#0D0D0D]/10 bg-[#ECECEF]'
+              className={`inline-flex items-center justify-center w-10 h-10 bg-transparent cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 rounded-sm ${
+                isNavDark
+                  ? 'text-white hover:opacity-75 focus-visible:outline-white'
+                  : 'text-[#0D0D0D] hover:opacity-70 focus-visible:outline-[#0D0D0D]'
               }`}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
