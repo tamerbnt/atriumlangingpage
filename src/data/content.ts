@@ -137,6 +137,18 @@ export const SEO_META: Record<PageRoute, { title: LocalizedText; description: Lo
       en: 'Ours to Build. Yours to Keep. Meet the builders, our principles, and full capabilities.',
     },
   },
+  index: {
+    title: {
+      fr: 'L’Index Structure — Atrium',
+      ar: 'فهرس الهيكلة — أتريوم',
+      en: 'The Structure Index — Atrium',
+    },
+    description: {
+      fr: 'L’Index Structure rassemble les systèmes, les règles et les équipes autonomes qui prouvent qu’on n’est pas obligé d’improviser.',
+      ar: 'فهرس الهيكلة هو مرجعنا للأنظمة والقواعد والفرق المستقلة التي تثبت أن العمل لا يحتاج إلى ارتجال.',
+      en: 'The Structure Index is our compendium of systems, rules, and self-running teams that prove you don’t have to wing it.',
+    },
+  },
 };
 
 export const NAV_COPY: {
@@ -151,6 +163,7 @@ export const NAV_COPY: {
     { route: 'platform', label: { fr: 'Plateforme', ar: 'المنصة', en: 'Platform' } },
     { route: 'proof', label: { fr: 'Scénarios', ar: 'نماذج العمل', en: 'Scenarios' } },
     { route: 'scorecard', label: { fr: 'Scorecard', ar: 'التقييم', en: 'Scorecard' } },
+    { route: 'index', label: { fr: 'Index', ar: 'الفهرس', en: 'Index' } },
     { route: 'profile', label: { fr: 'Profil', ar: 'حسابي', en: 'Profile' } },
   ],
   primaryCta: {

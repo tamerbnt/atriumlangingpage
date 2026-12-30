@@ -1650,15 +1650,6 @@ export function SectorOrbitCarousel({
                 >
                   {COPY.exploreSector[lang]}
                 </AtriumButton>
-                {onExploreAll && (
-                  <button
-                    type="button"
-                    onClick={onExploreAll}
-                    className="text-[13.5px] font-medium text-[#0D0D0D]/62 hover:text-[#0D0D0D] underline underline-offset-4 decoration-[#0D0D0D]/22 hover:decoration-[#0D0D0D] transition-colors cursor-pointer"
-                  >
-                    {COPY.exploreAll[lang]}
-                  </button>
-                )}
               </div>
             </div>
           </div>
@@ -1785,7 +1776,7 @@ export function SectorOrbitCarousel({
                 className="pointer-events-none absolute inset-0 z-[22] flex flex-col items-center justify-center px-10 xl:px-14 pt-[72px] pb-6"
               >
                 <div className="w-full max-w-[1180px] mx-auto">
-                  <div className="text-center max-w-2xl mx-auto mb-[clamp(1rem,3vh,2.75rem)] overflow-hidden pb-[0.12em]">
+                  <div className="text-center max-w-2xl mx-auto mb-[clamp(1rem,3vh,2.75rem)] overflow-hidden pt-2 -mt-2 pb-5 -mb-5">
                     <div
                       ref={archHeadingRef}
                       style={{ opacity: 0, transform: 'translate3d(0, 100%, 0)' }}
@@ -1989,16 +1980,6 @@ export function SectorOrbitCarousel({
                       >
                         {COPY.exploreSector[lang]}
                       </AtriumButton>
-
-                      {onExploreAll && (
-                        <button
-                          type="button"
-                          onClick={onExploreAll}
-                          className="text-[13px] font-medium text-[#0D0D0D]/58 hover:text-[#0D0D0D] underline underline-offset-4 decoration-[#0D0D0D]/22 hover:decoration-[#0D0D0D] transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          {COPY.exploreAll[lang]}
-                        </button>
-                      )}
                     </div>
                   </div>
 
@@ -2182,15 +2163,6 @@ export function SectorOrbitCarousel({
                     >
                       {COPY.exploreSector[lang]}
                     </AtriumButton>
-                    {onExploreAll && (
-                      <button
-                        type="button"
-                        onClick={onExploreAll}
-                        className="text-[13.5px] font-medium text-[#0D0D0D]/62 hover:text-[#0D0D0D] underline underline-offset-4 decoration-[#0D0D0D]/22 hover:decoration-[#0D0D0D] cursor-pointer"
-                      >
-                        {COPY.exploreAll[lang]}
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>

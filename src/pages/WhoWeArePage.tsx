@@ -5,8 +5,9 @@ import {
   useScroll,
   useTransform,
 } from 'motion/react';
+import { ArrowUpRight } from 'lucide-react';
 import { AboutFilmReel } from '../components/AboutFilmReel';
-import { AtriumButton, AtriumTextButton } from '../components/InteractiveButton';
+import { AtriumButton } from '../components/InteractiveButton';
 import { ScopePrefillPayload } from '../components/ScopeCheck';
 import {
   ABOUT_COPY,
@@ -263,15 +264,44 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
                     {t(col.title, lang)}
                   </h3>
 
-                  <ul className="space-y-3">
-                    {col.items.map((item, idx) => (
-                      <li
-                        key={idx}
-                        className="text-[15px] font-normal leading-[1.42] text-[#0D0D0D]/80 transition-[padding,color] duration-200 hover:ps-1.5 hover:text-[#B8471E]"
-                      >
-                        {t(item, lang)}
-                      </li>
-                    ))}
+                  <ul className="space-y-2.5">
+                    {col.items.map((item, idx) => {
+                      const itemLabel = t(item, lang);
+                      const colLabel = t(col.title, lang);
+                      const packageId =
+                        col.id === 'strategy'
+                          ? 'restructure'
+                          : 'diagnostic';
+                      const challengeSummary =
+                        lang === 'fr'
+                          ? `${itemLabel} (${colLabel}) — Je souhaite en discuter avec Atrium.`
+                          : lang === 'ar'
+                            ? `${itemLabel} (${colLabel}) — أرغب في مناقشة هذا الموضوع مع أتريوم.`
+                            : `${itemLabel} (${colLabel}) — I would like to discuss this with Atrium.`;
+
+                      return (
+                        <li key={idx}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onNavigate('profile', `capability_${col.id}_${idx}`, 'profile-inquiry', {
+                                packageId,
+                                topic: itemLabel,
+                                category: colLabel,
+                                challengeSummary,
+                              })
+                            }
+                            className="group w-full text-start inline-flex items-center justify-between gap-2 py-0.5 text-[15px] font-normal leading-[1.42] text-[#0D0D0D]/80 transition-[padding,color] duration-200 hover:ps-1.5 hover:text-[#B8471E] focus-visible:outline-none focus-visible:text-[#B8471E] focus-visible:underline underline-offset-4 cursor-pointer"
+                          >
+                            <span>{itemLabel}</span>
+                            <ArrowUpRight
+                              aria-hidden="true"
+                              className="w-3.5 h-3.5 shrink-0 opacity-0 -translate-x-1 rtl:translate-x-1 rtl:-scale-x-100 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-200"
+                            />
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </motion.div>
               );
@@ -339,7 +369,7 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
             {t(ABOUT_COPY.closingLine, lang)}
           </h2>
 
-          <div className="flex flex-wrap items-center justify-center gap-6">
+          <div className="flex items-center justify-center">
             <AtriumButton
               variant="primary"
               onDark
@@ -349,14 +379,6 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
             >
               {t(ABOUT_COPY.closingPrimary, lang)}
             </AtriumButton>
-            <AtriumTextButton
-              tone="light"
-              underlined
-              isRtl={isRtl}
-              onClick={() => onNavigate('scorecard', 'about_closing_scorecard')}
-            >
-              {t(ABOUT_COPY.closingSecondary, lang)}
-            </AtriumTextButton>
           </div>
         </div>
       </section>

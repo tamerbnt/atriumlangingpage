@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Eye, EyeOff, LogOut } from 'lucide-react';
+import { ArrowUpRight, Eye, EyeOff, LogOut, X } from 'lucide-react';
+import { MANAGEMENT_APP_URL } from '../data/managementAppData';
 import { SITE_CONFIG } from '../data/siteConfig';
+import { scrollToElement } from '../lib/smoothScroll';
 import {
   getSupabaseBrowserClient,
   isSupabaseAuthConfigured,
@@ -9,7 +11,10 @@ import {
 } from '../lib/supabaseClient';
 import { AuthUser, Language, PageRoute, UserProfileSnapshot } from '../types';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { ProfileInquiryCard } from '../components/profile/ProfileInquiryCard';
+import { SignOutConfirmModal } from '../components/profile/SignOutConfirmModal';
 import { ResilientImage } from '../components/ResilientImage';
+import type { ScopePrefillPayload } from '../components/ScopeCheck';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 
@@ -81,6 +86,26 @@ const COPY = {
     ar: 'التقييم',
     en: 'Scorecard',
   },
+  bookDiagnostic: {
+    fr: 'Réserver un diagnostic',
+    ar: 'احجز تشخيصاً',
+    en: 'Book a diagnostic',
+  },
+  tryManagementApp: {
+    fr: 'Essayer l’application de gestion',
+    ar: 'جرّب تطبيق التسيير',
+    en: 'Try Management App',
+  },
+  pendingTopicHint: {
+    fr: 'Connectez-vous ou créez un compte pour envoyer votre demande.',
+    ar: 'سجّل الدخول أو أنشئ حساباً لإرسال طلبك.',
+    en: 'Sign in or create an account to send your request.',
+  },
+  clearTopic: {
+    fr: 'Retirer',
+    ar: 'إزالة',
+    en: 'Remove',
+  },
   confirmEmailNotice: {
     fr: 'Vérifiez votre boîte e-mail.',
     ar: 'تحقق من بريدك الإلكتروني.',
@@ -123,7 +148,7 @@ const COPY = {
   },
   labels: {
     client: { fr: 'Client Atrium', ar: 'عميل أتريوم', en: 'Atrium client' },
-    webApp: { fr: 'Web App', ar: 'التطبيق', en: 'Web app' },
+    webApp: { fr: 'Application de gestion', ar: 'تطبيق التسيير', en: 'Management App' },
     plan: { fr: 'Plan', ar: 'الباقة', en: 'Plan' },
     email: { fr: 'E-mail', ar: 'البريد', en: 'Email' },
     language: { fr: 'Langue', ar: 'اللغة', en: 'Language' },
@@ -255,6 +280,9 @@ function formatPlanLabel(snapshot: UserProfileSnapshot | null, lang: Language): 
 interface ProfilePageProps {
   lang: Language;
   prefilledEmail?: string;
+  prefill?: ScopePrefillPayload | null;
+  authToken?: string | null;
+  onClearPrefill?: () => void;
   user: AuthUser | null;
   profileSnapshot?: UserProfileSnapshot | null;
   profileLoading?: boolean;
@@ -270,6 +298,9 @@ interface ProfilePageProps {
 export function ProfilePage({
   lang,
   prefilledEmail = '',
+  prefill = null,
+  authToken = null,
+  onClearPrefill,
   user,
   profileSnapshot = null,
   profileLoading = false,
@@ -294,12 +325,34 @@ export function ProfilePage({
   const [googleLoading, setGoogleLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [signOutModalOpen, setSignOutModalOpen] = useState(false);
+  const [inquiryOpen, setInquiryOpen] = useState(Boolean(prefill));
 
   useEffect(() => {
     if (prefilledEmail) {
       setEmail(prefilledEmail);
     }
   }, [prefilledEmail]);
+
+  useEffect(() => {
+    if (prefill) {
+      setInquiryOpen(true);
+    }
+  }, [prefill]);
+
+  useEffect(() => {
+    if (!user || !prefill) return;
+    setInquiryOpen(true);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById('profile-inquiry');
+      if (el) {
+        scrollToElement(el, { offset: -96 });
+      }
+      const msgInput = document.getElementById('inquiry-message') as HTMLTextAreaElement | null;
+      msgInput?.focus({ preventScroll: true });
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [user, prefill]);
 
   useEffect(() => {
     if (authRedirectError) {
@@ -337,11 +390,27 @@ export function ProfilePage({
     }
   };
 
-  const handleSignOut = () => {
+  const handleConfirmSignOut = () => {
+    setSignOutModalOpen(false);
+    setInquiryOpen(false);
     setError('');
     setNotice('');
     setPassword('');
     onSignOut();
+  };
+
+  const handleOpenDiagnosticForm = () => {
+    setInquiryOpen(true);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        const el = document.getElementById('profile-inquiry');
+        if (el) {
+          scrollToElement(el, { offset: -96 });
+        }
+        const msgInput = document.getElementById('inquiry-message') as HTMLTextAreaElement | null;
+        msgInput?.focus({ preventScroll: true });
+      }, 60);
+    });
   };
 
   const handleGoogleSignIn = async () => {
@@ -620,6 +689,10 @@ export function ProfilePage({
     const latestScore = profileSnapshot?.diagnostics.latestScore;
     const branchesCount = profileSnapshot?.webApp.branchesCount;
     const assessmentsCount = profileSnapshot?.diagnostics.assessmentsCount ?? 0;
+    const isAssignedClient = Boolean(profileSnapshot?.client.assigned);
+    const isUsingManagementApp = Boolean(profileSnapshot?.webApp.active);
+    const showBookDiagnosticBtn = !profileLoading && !isAssignedClient;
+    const showTryAppBtn = !profileLoading && !isUsingManagementApp;
 
     return (
       <section
@@ -754,24 +827,80 @@ export function ProfilePage({
           </motion.div>
 
           <div className="mt-10 sm:mt-12 flex flex-wrap items-center justify-between gap-6">
-            <button
-              type="button"
-              onClick={() => onNavigate('scorecard', 'profile_open_scorecard')}
-              className="inline-flex items-center justify-center rounded-full bg-[#1C1C1C] hover:bg-[#0D0D0D] text-[#FFFFFF] px-8 py-4 text-[14.5px] font-medium tracking-[-0.01em] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {COPY.openScorecard[lang]}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('scorecard', 'profile_open_scorecard')}
+                className="inline-flex items-center justify-center rounded-full bg-[#1C1C1C] hover:bg-[#0D0D0D] text-[#FFFFFF] px-8 py-4 text-[14.5px] font-medium tracking-[-0.01em] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {COPY.openScorecard[lang]}
+              </button>
+
+              {showBookDiagnosticBtn && (
+                <button
+                  type="button"
+                  onClick={handleOpenDiagnosticForm}
+                  className="inline-flex items-center justify-center rounded-full bg-[#F5F5F7] hover:bg-[#ECECEF] text-[#0D0D0D] px-7 py-4 text-[14.5px] font-medium tracking-[-0.01em] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {COPY.bookDiagnostic[lang]}
+                </button>
+              )}
+
+              {showTryAppBtn && (
+                <a
+                  href={MANAGEMENT_APP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F5F5F7] hover:bg-[#ECECEF] text-[#0D0D0D] px-7 py-4 text-[14.5px] font-medium tracking-[-0.01em] transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>{COPY.tryManagementApp[lang]}</span>
+                  <ArrowUpRight className="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
+                </a>
+              )}
+            </div>
 
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={() => setSignOutModalOpen(true)}
               className="inline-flex items-center gap-2 text-[14.5px] font-medium text-[#0D0D0D]/62 hover:text-[#0D0D0D] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>{COPY.signOut[lang]}</span>
             </button>
           </div>
+
+          {inquiryOpen && (
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={prefersReduced ? { duration: 0.01 } : { duration: 0.4, ease: EDITORIAL_EASE }}
+              className="mt-10 sm:mt-12"
+            >
+              <ProfileInquiryCard
+                lang={lang}
+                prefill={prefill}
+                authToken={authToken}
+                defaultName={displayName}
+                defaultEmail={user.email}
+                defaultBusiness={profileSnapshot?.webApp.businessName || ''}
+                onDismiss={() => {
+                  setInquiryOpen(false);
+                  onClearPrefill?.();
+                }}
+                onSubmitted={() => {
+                  onClearPrefill?.();
+                }}
+              />
+            </motion.div>
+          )}
         </div>
+
+        <SignOutConfirmModal
+          open={signOutModalOpen}
+          lang={lang}
+          onCancel={() => setSignOutModalOpen(false)}
+          onConfirm={handleConfirmSignOut}
+        />
       </section>
     );
   }
@@ -793,14 +922,45 @@ export function ProfilePage({
               {COPY.signedOutTitle[lang]}
             </h1>
 
-            <div className="rounded-[16px] overflow-hidden bg-[#F5F5F7] aspect-[16/10] w-full">
-              <ResilientImage
-                src={SITE_CONFIG.images.atriumInterior}
-                alt="Atrium"
-                priority
-                className="w-full h-full object-cover"
-                fallbackTitle="Atrium"
-              />
+            <div className="flex flex-col gap-5">
+              {prefill && (
+                <div
+                  id="profile-inquiry"
+                  className="rounded-[16px] bg-[#F5F5F7] text-[#0D0D0D] px-6 py-5 flex items-start justify-between gap-4"
+                >
+                  <div className="min-w-0">
+                    <p className="font-display font-medium text-[clamp(1.2rem,1.7vw,1.45rem)] leading-[1.15] rtl:leading-[1.3] tracking-[-0.024em] text-[#0D0D0D] break-words">
+                      {prefill.topic || prefill.challengeSummary}
+                    </p>
+                    <p className="mt-1.5 font-sans text-[13.5px] leading-[1.45] text-[#0D0D0D]/62">
+                      {COPY.pendingTopicHint[lang]}
+                    </p>
+                  </div>
+                  {onClearPrefill && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInquiryOpen(false);
+                        onClearPrefill();
+                      }}
+                      aria-label={COPY.clearTopic[lang]}
+                      className="w-8 h-8 rounded-[10px] text-[#0D0D0D]/50 hover:text-[#0D0D0D] hover:bg-[#ECECEF] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="rounded-[16px] overflow-hidden bg-[#F5F5F7] aspect-[16/10] w-full">
+                <ResilientImage
+                  src={SITE_CONFIG.images.atriumInterior}
+                  alt="Atrium"
+                  priority
+                  className="w-full h-full object-cover"
+                  fallbackTitle="Atrium"
+                />
+              </div>
             </div>
           </motion.div>
 

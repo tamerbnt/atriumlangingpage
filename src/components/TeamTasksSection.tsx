@@ -1,6 +1,7 @@
 import {
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -513,9 +514,10 @@ function StatusNode({
 
 interface TeamTasksSectionProps {
   lang: Language;
+  actions?: ReactNode;
 }
 
-export function TeamTasksSection({ lang }: TeamTasksSectionProps) {
+export function TeamTasksSection({ lang, actions }: TeamTasksSectionProps) {
   const prefersReduced = Boolean(useReducedMotion());
 
   const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS);
@@ -1024,7 +1026,7 @@ export function TeamTasksSection({ lang }: TeamTasksSectionProps) {
       >
         {/* Left: Home-page display headline + live team progress rings (drop targets & filters) */}
         <div className="lg:col-span-5 flex flex-col">
-          <ScrollMaskHeading className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
+          <ScrollMaskHeading className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[1.06] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
             {COPY.title[lang]}
           </ScrollMaskHeading>
 
@@ -1108,6 +1110,12 @@ export function TeamTasksSection({ lang }: TeamTasksSectionProps) {
               </button>
             )}
           </ScrollFloat>
+
+          {actions && (
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {actions}
+            </div>
+          )}
         </div>
 
         {/* Right: Borderless task ledger with underline tabs, live drag-and-drop & trace */}

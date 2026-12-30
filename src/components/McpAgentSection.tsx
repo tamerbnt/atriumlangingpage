@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
   LayoutGroup,
@@ -201,9 +201,10 @@ type Phase = 'idle' | 'typing' | 'sending' | 'calling' | 'reply' | 'done';
 interface McpAgentSectionProps {
   lang: Language;
   isRtl: boolean;
+  actions?: ReactNode;
 }
 
-export function McpAgentSection({ lang, isRtl }: McpAgentSectionProps) {
+export function McpAgentSection({ lang, isRtl, actions }: McpAgentSectionProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const [activeId, setActiveId] = useState<McpScenario['id']>('invoice');
   const [runSeed, setRunSeed] = useState(0);
@@ -395,11 +396,16 @@ export function McpAgentSection({ lang, isRtl }: McpAgentSectionProps) {
       ref={sectionRef}
       className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center"
     >
-      {/* Left editorial column (Home page typography, zero eyebrow/subtitle) */}
+      {/* Left editorial column */}
       <div className="lg:col-span-5 flex flex-col justify-center">
-        <ScrollMaskHeading className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
+        <ScrollMaskHeading className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[1.06] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
           {COPY.title[lang]}
         </ScrollMaskHeading>
+        {actions && (
+          <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {actions}
+          </div>
+        )}
       </div>
 
       {/* Right borderless live-texting Claude-style flow directly on page background */}

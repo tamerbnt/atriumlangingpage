@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { FieldShiftShowcase } from '../components/FieldShiftShowcase';
-import { AtriumButton, AtriumTextButton } from '../components/InteractiveButton';
+import { AtriumButton } from '../components/InteractiveButton';
 import { PremotioScrollShowcase } from '../components/PremotioScrollShowcase';
 import { MinimalFaqSection } from '../components/MinimalFaqSection';
 import {
@@ -361,27 +361,18 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
           dataColorZone="faq"
           hideDividers
           action={
-            <>
-              <AtriumButton
-                isRtl={isRtl}
-                variant="obsidian"
-                size="md"
-                onClick={() => onNavigate('contact', 'home_faq_cta')}
-              >
-                {lang === 'fr'
-                  ? 'Poser une question'
-                  : lang === 'ar'
-                    ? 'اطرح سؤالك'
-                    : 'Ask a question'}
-              </AtriumButton>
-              <AtriumTextButton
-                isRtl={isRtl}
-                underlined
-                onClick={() => onNavigate('scorecard', 'home_faq_scorecard')}
-              >
-                {t(NAV_COPY.scorecardCta, lang)}
-              </AtriumTextButton>
-            </>
+            <AtriumButton
+              isRtl={isRtl}
+              variant="obsidian"
+              size="md"
+              onClick={() => onNavigate('contact', 'home_faq_cta')}
+            >
+              {lang === 'fr'
+                ? 'Poser une question'
+                : lang === 'ar'
+                  ? 'اطرح سؤالك'
+                  : 'Ask a question'}
+            </AtriumButton>
           }
         />
 
@@ -393,7 +384,7 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
           className="relative bg-[#FFFFFF] text-[#0D0D0D] py-28 sm:py-36 lg:py-44"
         >
           <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 text-center">
-            <div className="overflow-hidden pb-[0.12em]">
+            <div className="overflow-hidden pt-2 -mt-2 pb-5 -mb-5">
               <motion.h2
                 style={prefersReduced ? undefined : { y: closingTitleY }}
                 className="font-display font-medium text-[clamp(2.5rem,5.4vw,5.2rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] max-w-4xl mx-auto text-balance will-change-transform"
@@ -403,7 +394,7 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
             </div>
             <motion.div
               style={prefersReduced ? undefined : { y: closingCtaY, opacity: closingCtaOpacity }}
-              className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7 will-change-[transform,opacity]"
+              className="mt-12 flex items-center justify-center will-change-[transform,opacity]"
             >
               <AtriumButton
                 isRtl={isRtl}
@@ -413,17 +404,6 @@ export function HomePage({ lang, onNavigate }: HomePageProps) {
               >
                 {t(NAV_COPY.primaryCta, lang)}
               </AtriumButton>
-              <button
-                type="button"
-                onClick={() => onNavigate('proof', 'home_closing_sample')}
-                className="inline-flex items-center text-[14.5px] font-medium tracking-[-0.01em] text-[#0D0D0D]/72 hover:text-[#0D0D0D] underline underline-offset-4 decoration-[#0D0D0D]/28 hover:decoration-[#0D0D0D] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {lang === 'fr'
-                  ? 'Voir un exemple de rapport'
-                  : lang === 'ar'
-                    ? 'نموذج التقرير المكتوب'
-                    : 'See sample report'}
-              </button>
             </motion.div>
           </div>
         </section>

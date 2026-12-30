@@ -469,7 +469,7 @@ export function PremotioScrollShowcase({ lang, onNavigate }: PremotioScrollShowc
           <div className="w-full max-w-[540px] text-start">
             <h2 className="font-display font-bold text-[#0D0D0D] text-[clamp(2.5rem,5.6vw,5.6rem)] leading-[1.0] rtl:leading-[1.16] tracking-[-0.028em]">
               {gridHeadline.map((line, idx) => (
-                <span key={line} className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
+                <span key={line} className="block overflow-hidden pt-[0.06em] -mt-[0.06em] pb-[0.22em] -mb-[0.22em]">
                   <span
                     ref={(el) => {
                       gridLineRefs.current[idx] = el;

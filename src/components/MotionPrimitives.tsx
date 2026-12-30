@@ -242,7 +242,7 @@ export function MaskedText({
   if (isRtl) {
     return (
       <Tag ref={containerRef} className={className}>
-        <span className="block overflow-hidden pb-[0.11em] -mb-[0.11em]">
+        <span className="block overflow-hidden pt-[0.06em] -mt-[0.06em] pb-[0.24em] -mb-[0.24em]">
           <span
             onTransitionEnd={(e: TransitionEvent<HTMLSpanElement>) => {
               if (shouldReveal && e.target === e.currentTarget && e.propertyName === 'transform') {
@@ -250,7 +250,7 @@ export function MaskedText({
               }
             }}
             style={{
-              transform: shouldReveal ? 'translate3d(0, 0%, 0)' : 'translate3d(0, 100%, 0)',
+              transform: shouldReveal ? 'translate3d(0, 0%, 0)' : 'translate3d(0, 125%, 0)',
               opacity: shouldReveal ? 1 : 0,
               transitionProperty: settled ? 'none' : 'transform, opacity',
               transitionDuration: '380ms, 280ms',
@@ -277,7 +277,7 @@ export function MaskedText({
         return (
           <span key={`${idx}-${word}`}>
             <span
-              className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em]"
+              className="inline-block overflow-hidden align-bottom pt-[0.06em] -mt-[0.06em] pb-[0.24em] -mb-[0.24em]"
               aria-hidden="true"
             >
               <span
@@ -295,7 +295,7 @@ export function MaskedText({
                     : undefined
                 }
                 style={{
-                  transform: shouldReveal ? 'translate3d(0, 0%, 0)' : 'translate3d(0, 100%, 0)',
+                  transform: shouldReveal ? 'translate3d(0, 0%, 0)' : 'translate3d(0, 125%, 0)',
                   opacity: shouldReveal ? 1 : 0,
                   transitionProperty: settled ? 'none' : 'transform, opacity',
                   transitionDuration: '360ms, 260ms',

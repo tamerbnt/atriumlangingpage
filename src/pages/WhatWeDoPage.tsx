@@ -7,7 +7,7 @@ import {
 } from 'motion/react';
 import { ArrowDown } from 'lucide-react';
 import { ApproachFocusStage } from '../components/ApproachFocusStage';
-import { AtriumButton, AtriumTextButton } from '../components/InteractiveButton';
+import { AtriumButton } from '../components/InteractiveButton';
 import { MinimalFaqSection, type MinimalFaqItem } from '../components/MinimalFaqSection';
 import { ResilientImage } from '../components/ResilientImage';
 import { ScopePrefillPayload } from '../components/ScopeCheck';
@@ -302,29 +302,19 @@ export function WhatWeDoPage({ lang, onNavigate }: WhatWeDoPageProps) {
         tone="terracotta"
         hideDividers
         action={
-          <>
-            <AtriumButton
-              variant="obsidian"
-              onDark
-              size="md"
-              isRtl={isRtl}
-              onClick={() => onNavigate('contact', 'wwd_faq_cta')}
-            >
-              {lang === 'fr'
-                ? 'Poser une question'
-                : lang === 'ar'
-                  ? 'اطرح سؤالك'
-                  : 'Ask a question'}
-            </AtriumButton>
-            <AtriumTextButton
-              tone="light"
-              underlined
-              isRtl={isRtl}
-              onClick={() => onNavigate('scorecard', 'wwd_faq_scorecard')}
-            >
-              {t(NAV_COPY.scorecardCta, lang)}
-            </AtriumTextButton>
-          </>
+          <AtriumButton
+            variant="obsidian"
+            onDark
+            size="md"
+            isRtl={isRtl}
+            onClick={() => onNavigate('contact', 'wwd_faq_cta')}
+          >
+            {lang === 'fr'
+              ? 'Poser une question'
+              : lang === 'ar'
+                ? 'اطرح سؤالك'
+                : 'Ask a question'}
+          </AtriumButton>
         }
       />
 
@@ -347,14 +337,6 @@ export function WhatWeDoPage({ lang, onNavigate }: WhatWeDoPageProps) {
             >
               {t(NAV_COPY.primaryCta, lang)}
             </AtriumButton>
-            <AtriumTextButton
-              tone="light"
-              underlined
-              isRtl={isRtl}
-              onClick={() => onNavigate('scorecard', 'wwd_closing_scorecard')}
-            >
-              {t(NAV_COPY.scorecardCta, lang)}
-            </AtriumTextButton>
           </div>
         </div>
       </section>

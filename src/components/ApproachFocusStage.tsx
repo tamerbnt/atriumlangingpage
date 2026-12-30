@@ -8,7 +8,7 @@ import {
 import { NAV_COPY, t } from '../data/content';
 import { scrollToElement } from '../lib/smoothScroll';
 import { Language, LocalizedText, PageRoute } from '../types';
-import { AtriumButton, AtriumTextButton } from './InteractiveButton';
+import { AtriumButton } from './InteractiveButton';
 
 interface ApproachBeat {
   id: string;
@@ -184,21 +184,6 @@ export function ApproachFocusStage({ lang, onNavigate }: ApproachFocusStageProps
                   >
                     {t(NAV_COPY.primaryCta, lang)}
                   </AtriumButton>
-                  <AtriumTextButton
-                    isRtl={isRtl}
-                    tone="light"
-                    underlined
-                    onClick={() => {
-                      const el = document.getElementById('wwd-deliver');
-                      if (el) scrollToElement(el, { offset: -72 });
-                    }}
-                  >
-                    {lang === 'fr'
-                      ? 'Voir nos livrables'
-                      : lang === 'ar'
-                        ? 'شاهد المخرجات'
-                        : 'See deliverables'}
-                  </AtriumTextButton>
                 </div>
               )}
             </div>
@@ -257,21 +242,6 @@ export function ApproachFocusStage({ lang, onNavigate }: ApproachFocusStageProps
                   >
                     {t(NAV_COPY.primaryCta, lang)}
                   </AtriumButton>
-                  <AtriumTextButton
-                    isRtl={isRtl}
-                    tone="light"
-                    underlined
-                    onClick={() => {
-                      const el = document.getElementById('wwd-deliver');
-                      if (el) scrollToElement(el, { offset: 0 });
-                    }}
-                  >
-                    {lang === 'fr'
-                      ? 'Voir nos livrables'
-                      : lang === 'ar'
-                        ? 'شاهد المخرجات'
-                        : 'See deliverables'}
-                  </AtriumTextButton>
                 </div>
               )}
             </div>

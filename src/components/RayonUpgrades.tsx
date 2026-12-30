@@ -14,7 +14,6 @@ import {
   Maximize2,
   Minus,
   Plus,
-  QrCode,
   X,
   ZoomIn,
   ZoomOut,
@@ -561,7 +560,7 @@ export function LiveWorkspaceSandbox({ lang }: { lang: Language }) {
  * 4. OUTPUT SHOWCASE & ZOOMABLE INSPECTION LIGHTBOX (Results + Method)
  * ─────────────────────────────────────────────────────────────────────────── */
 
-type ArtifactKind = 'invoice' | 'receipt' | 'awb' | 'dossier' | 'manual';
+type ArtifactKind = 'invoice' | 'dossier' | 'manual' | 'app';
 
 interface DeliverableItem {
   id: ArtifactKind;
@@ -592,26 +591,6 @@ const DELIVERABLE_ITEMS: DeliverableItem[] = [
     },
   },
   {
-    id: 'receipt',
-    title: { fr: 'Ticket caisse thermique', ar: 'تذكرة صندوق حرارية', en: 'Thermal POS Receipt' },
-    format: { fr: '80 mm', ar: '80 مم', en: '80 mm' },
-    summary: {
-      fr: 'Impression rapide hors-ligne avec QR de suivi.',
-      ar: 'طباعة فورية دون إنترنت مع رمز QR للمتابعة.',
-      en: 'Instant offline printout with tracking QR code.',
-    },
-  },
-  {
-    id: 'awb',
-    title: { fr: 'Bordereau colis AWB', ar: 'ملصق شحن AWB', en: 'AWB Shipping Label' },
-    format: { fr: '100 × 150 mm', ar: '100 × 150 مم', en: '100 × 150 mm' },
-    summary: {
-      fr: 'Code wilaya, montant COD et référence client lisibles.',
-      ar: 'رمز الولاية، مبلغ الدفع عند الاستلام وبيانات العميل.',
-      en: 'Wilaya code, COD amount, and clear dispatch hub.',
-    },
-  },
-  {
     id: 'manual',
     title: { fr: 'Manuel d’exploitation', ar: 'دليل التشغيل المكتوب', en: 'Operating Manual' },
     format: { fr: 'Phase 4', ar: 'المرحلة 4', en: 'Phase 4' },
@@ -621,48 +600,83 @@ const DELIVERABLE_ITEMS: DeliverableItem[] = [
       en: 'Role cards, cash-close checklist, and stock rules.',
     },
   },
+  {
+    id: 'app',
+    title: { fr: 'Application de gestion', ar: 'تطبيق التسيير', en: 'Management App' },
+    format: { fr: 'Web, tablette & mobile', ar: 'ويب، لوحي وهاتف', en: 'Web, tablet & mobile' },
+    summary: {
+      fr: 'Ventes, stocks, équipe et suivi multi-sites synchronisés.',
+      ar: 'المبيعات، المخزون، الفريق ومتابعة الفروع متزامنة.',
+      en: 'Sales, inventory, team, and multi-branch control in sync.',
+    },
+  },
 ];
 
 function ArtifactGraphic({ kind, lang, expanded = false }: { kind: ArtifactKind; lang: Language; expanded?: boolean }) {
   const pad = expanded ? 'p-8 sm:p-10' : 'p-5 sm:p-6';
 
-  if (kind === 'receipt') {
+  if (kind === 'app') {
+    const branches = [
+      { name: lang === 'ar' ? 'حيدرة' : 'Hydra', value: '94 000 DZD', width: '92%' },
+      { name: lang === 'ar' ? 'الشراقة' : 'Cheraga', value: '61 500 DZD', width: '64%' },
+      { name: lang === 'ar' ? 'باب الزوار' : 'Bab Ezzouar', value: '41 000 DZD', width: '44%' },
+    ];
     return (
-      <div className={`bg-[#FFFFFF] border border-[#0D0D0D]/8 text-[#0D0D0D] rounded-[12px] ${pad} max-w-[260px] mx-auto font-mono-tabular text-xs space-y-3`}>
-        <div className="text-center pb-3 border-b border-dashed border-[#0D0D0D]/16">
-          <div className="font-display font-medium text-sm">ATRIUM POS</div>
-          <div className="text-[11px] text-[#0D0D0D]/56">#0184</div>
-        </div>
-        <div className="space-y-1.5 text-[11px]">
-          <div className="flex justify-between"><span>{lang === 'ar' ? 'منتج أ' : 'Article A'} ×2</span><span className="tabular-nums">4 800</span></div>
-          <div className="flex justify-between"><span>{lang === 'ar' ? 'منتج ب' : 'Article B'} ×1</span><span className="tabular-nums">3 200</span></div>
-        </div>
-        <div className="pt-2.5 border-t border-dashed border-[#0D0D0D]/16 flex justify-between font-medium text-xs">
-          <span>{lang === 'ar' ? 'المجموع' : 'TOTAL'}</span>
-          <span className="tabular-nums">8 000 DZD</span>
-        </div>
-        <div className="pt-2 flex justify-center">
-          <QrCode className="w-10 h-10 text-[#0D0D0D]" />
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'awb') {
-    return (
-      <div className={`bg-[#FFFFFF] border border-[#0D0D0D]/8 text-[#0D0D0D] rounded-[12px] ${pad} space-y-4`}>
-        <div className="flex items-center justify-between border-b border-[#0D0D0D]/12 pb-3">
-          <span className="font-display font-medium text-lg tabular-nums">16 ALG</span>
-          <span className="font-mono-tabular text-xs font-medium text-[#0D0D0D]/56 tabular-nums">AWB 100×150</span>
-        </div>
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <div className="text-[11px] text-[#0D0D0D]/56">
-              {lang === 'fr' ? 'Montant COD' : lang === 'ar' ? 'عند الاستلام' : 'COD amount'}
-            </div>
-            <div className="font-mono-tabular text-xl font-medium tabular-nums">14 500 DZD</div>
+      <div className={`bg-[#F5F5F7] border border-[#0D0D0D]/8 text-[#0D0D0D] rounded-[12px] ${pad} space-y-5`}>
+        <div className="flex items-center justify-between gap-3 pb-1">
+          <div className="font-display font-medium text-sm tracking-[-0.02em]">
+            {lang === 'fr'
+              ? 'Application de gestion'
+              : lang === 'ar'
+                ? 'تطبيق التسيير'
+                : 'Management App'}
           </div>
-          <QrCode className="w-11 h-11 text-[#0D0D0D] shrink-0" />
+          <div className="font-mono-tabular text-xs text-[#0D0D0D]/52 tabular-nums">
+            {lang === 'fr' ? '3 agences' : lang === 'ar' ? '3 فروع' : '3 branches'}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <div className="font-mono-tabular text-base sm:text-lg font-medium tracking-[-0.02em] text-[#0D0D0D] tabular-nums">
+              196 500
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#0D0D0D]/54">
+              {lang === 'fr' ? 'Encaissé DZD' : lang === 'ar' ? 'المداخيل دج' : 'Collected DZD'}
+            </div>
+          </div>
+          <div>
+            <div className="font-mono-tabular text-base sm:text-lg font-medium tracking-[-0.02em] text-[#0D0D0D] tabular-nums">
+              48
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#0D0D0D]/54">
+              {lang === 'fr' ? 'Commandes' : lang === 'ar' ? 'الطلبات' : 'Orders'}
+            </div>
+          </div>
+          <div>
+            <div className="font-mono-tabular text-base sm:text-lg font-medium tracking-[-0.02em] text-[#0D0D0D] tabular-nums">
+              98 %
+            </div>
+            <div className="mt-0.5 text-[11px] text-[#0D0D0D]/54">
+              {lang === 'fr' ? 'Stock suivi' : lang === 'ar' ? 'تتبع المخزون' : 'Stock synced'}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2.5 pt-2">
+          {branches.map((b) => (
+            <div key={b.name} className="grid grid-cols-12 items-center gap-3 text-[11.5px]">
+              <span className="col-span-4 sm:col-span-3 font-medium text-[#0D0D0D]/76 truncate">
+                {b.name}
+              </span>
+              <div className="col-span-4 sm:col-span-6 h-1.5 rounded-full bg-[#0D0D0D]/[0.08] overflow-hidden">
+                <div style={{ width: b.width }} className="h-full rounded-full bg-[#0D0D0D]" />
+              </div>
+              <span className="col-span-4 sm:col-span-3 text-end font-mono-tabular text-[#0D0D0D]/62 tabular-nums">
+                {b.value}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -674,7 +688,7 @@ function ArtifactGraphic({ kind, lang, expanded = false }: { kind: ArtifactKind;
         <div className="font-display font-medium text-2xl sm:text-3xl leading-[1.06] tracking-[-0.03em] whitespace-pre-line">
           {lang === 'fr' ? 'Manuel\nd’exploitation' : lang === 'ar' ? 'دليل\nالتشغيل' : 'Operating\nManual'}
         </div>
-        <div className="pt-4 border-t border-white/15 text-xs text-white/62">
+        <div className="pt-4 text-xs text-white/62">
           <span>{lang === 'fr' ? 'Clôture caisse & rôles' : lang === 'ar' ? 'إغلاق الصندوق والأدوار' : 'Cash close & roles'}</span>
         </div>
       </div>
@@ -684,7 +698,7 @@ function ArtifactGraphic({ kind, lang, expanded = false }: { kind: ArtifactKind;
   if (kind === 'invoice') {
     return (
       <div className={`bg-[#FFFFFF] border border-[#0D0D0D]/8 text-[#0D0D0D] rounded-[12px] ${pad} space-y-3`}>
-        <div className="flex items-center justify-between pb-2.5 border-b border-[#0D0D0D]/10">
+        <div className="flex items-center justify-between pb-1">
           <span className="font-display font-medium text-sm">
             {lang === 'fr' ? 'Facture' : lang === 'ar' ? 'فاتورة' : 'Invoice'}
           </span>
@@ -694,7 +708,7 @@ function ArtifactGraphic({ kind, lang, expanded = false }: { kind: ArtifactKind;
           <div className="h-2.5 w-3/4 rounded-full bg-[#0D0D0D]/10" />
           <div className="h-2.5 w-1/2 rounded-full bg-[#0D0D0D]/6" />
         </div>
-        <div className="pt-3 border-t border-[#0D0D0D]/10 flex items-baseline justify-between">
+        <div className="pt-3 flex items-baseline justify-between">
           <span className="text-xs text-[#0D0D0D]/56">
             {lang === 'ar' ? 'الصافي' : lang === 'en' ? 'Total' : 'TTC'}
           </span>
@@ -706,7 +720,7 @@ function ArtifactGraphic({ kind, lang, expanded = false }: { kind: ArtifactKind;
 
   return (
     <div className={`bg-[#FFFFFF] border border-[#0D0D0D]/8 text-[#0D0D0D] rounded-[12px] ${pad} space-y-3.5`}>
-      <div className="font-display font-medium text-sm pb-2.5 border-b border-[#0D0D0D]/10">
+      <div className="font-display font-medium text-sm pb-1">
         {lang === 'fr' ? 'Priorités 30 / 90 j' : lang === 'ar' ? 'أولويات 30 / 90 يوماً' : '30 / 90-day priorities'}
       </div>
       {[
@@ -762,7 +776,7 @@ export function DeliverableShowcase({
     return () => window.removeEventListener('keydown', onKey);
   }, [activeIdx, isRtl]);
 
-  const bgClass = tone === 'ivory' ? 'bg-[#FFFFFF] border-t border-[#0D0D0D]/8' : 'bg-[#FFFFFF] border-t border-[#0D0D0D]/8';
+  const bgClass = tone === 'ivory' ? 'bg-[#FFFFFF]' : 'bg-[#FFFFFF]';
   const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
@@ -789,14 +803,14 @@ export function DeliverableShowcase({
                 setActiveIdx(idx);
               }}
               className={`group text-start rounded-[16px] bg-[#FFFFFF] border border-[#0D0D0D]/10 hover:border-[#0D0D0D]/26 p-6 flex flex-col justify-between gap-6 transition-[transform,border-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 cursor-pointer ${
-                idx === 0 ? 'lg:col-span-2' : ''
+                idx === 0 || item.id === 'app' ? 'lg:col-span-2' : ''
               }`}
             >
               <div className="w-full">
                 <ArtifactGraphic kind={item.id} lang={lang} />
               </div>
 
-              <div className="flex items-end justify-between gap-4 pt-4 border-t border-[#0D0D0D]/8">
+              <div className="flex items-end justify-between gap-4 pt-2">
                 <div>
                   <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#0D0D0D]">
                     {item.title[lang]}
@@ -835,7 +849,7 @@ export function DeliverableShowcase({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-2xl bg-[#FFFFFF] text-[#0D0D0D] rounded-[16px] border border-[#0D0D0D]/10 overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-[#0D0D0D]/10">
+              <div className="flex items-center justify-between gap-4 px-6 py-4">
                 <div>
                   <div className="font-display font-medium text-lg tracking-[-0.02em]">{activeItem.title[lang]}</div>
                   <div className="text-xs text-[#0D0D0D]/56">{activeItem.format[lang]}</div>

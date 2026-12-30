@@ -9,7 +9,7 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
-import { AtriumButton, AtriumTextButton } from '../components/InteractiveButton';
+import { AtriumButton } from '../components/InteractiveButton';
 import { MinimalFaqSection, type MinimalFaqItem } from '../components/MinimalFaqSection';
 import {
   EDITORIAL_EASE,
@@ -42,7 +42,6 @@ import {
   STRUCTURE_TOOL_PILLARS,
   type StructureToolPillar,
 } from '../data/managementAppData';
-import { buildWhatsAppUrl } from '../data/siteConfig';
 import type { Language, LocalizedText, PageRoute } from '../types';
 
 interface PlatformPageProps {
@@ -272,7 +271,6 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
     };
   }, [selectedSector, isRtl]);
 
-  const whatsappHref = buildWhatsAppUrl(t(UI_COPY.whatsappMessage, lang));
   const PrevChevron = isRtl ? ChevronRight : ChevronLeft;
   const NextChevron = isRtl ? ChevronLeft : ChevronRight;
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -417,25 +415,6 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
                 >
                   {t(UI_COPY.tryApp, lang)}
                 </AtriumButton>
-                <AtriumTextButton
-                  isRtl={isRtl}
-                  underlined
-                  onClick={() => {
-                    const familyAnchor =
-                      backboneGroup === 'sales'
-                        ? 'family-customers'
-                        : backboneGroup === 'finance'
-                          ? 'family-money'
-                          : 'family-owner-people';
-                    onNavigate('method', `platform_backbone_${backboneGroup}`, familyAnchor);
-                  }}
-                >
-                  {lang === 'fr'
-                    ? 'Voir les situations traitées sur le terrain'
-                    : lang === 'ar'
-                      ? 'شاهد المواقف التي نعالجها ميدانياً'
-                      : 'See the floor situations this fixes'}
-                </AtriumTextButton>
               </div>
             </div>
 
@@ -457,35 +436,27 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
         className="scroll-mt-20 bg-[#FFFFFF] py-24 sm:py-32"
       >
         <div className="max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14">
-          <McpAgentSection lang={lang} isRtl={isRtl} />
-          <div className="mt-10 flex flex-wrap items-center gap-5">
-            <AtriumButton
-              isRtl={isRtl}
-              variant="obsidian"
-              size="md"
-              href={MANAGEMENT_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              icon={<ExternalLink className="w-4 h-4" />}
-            >
-              {lang === 'fr'
-                ? 'Tester avec mes données'
-                : lang === 'ar'
-                  ? 'جرّبه على بياناتك'
-                  : 'Try with your data'}
-            </AtriumButton>
-            <AtriumTextButton
-              isRtl={isRtl}
-              underlined
-              onClick={() => onNavigate('contact', 'platform_mcp_demo')}
-            >
-              {lang === 'fr'
-                ? 'Réserver une démo'
-                : lang === 'ar'
-                  ? 'احجز عرضاً عملياً'
-                  : 'Book a demo'}
-            </AtriumTextButton>
-          </div>
+          <McpAgentSection
+            lang={lang}
+            isRtl={isRtl}
+            actions={
+              <AtriumButton
+                isRtl={isRtl}
+                variant="obsidian"
+                size="md"
+                href={MANAGEMENT_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                icon={<ExternalLink className="w-4 h-4" />}
+              >
+                {lang === 'fr'
+                  ? 'Tester avec mes données'
+                  : lang === 'ar'
+                    ? 'جرّبه على بياناتك'
+                    : 'Try with your data'}
+              </AtriumButton>
+            }
+          />
         </div>
       </section>
 
@@ -495,30 +466,23 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
         className="scroll-mt-20 bg-[#FFFFFF] py-24 sm:py-32"
       >
         <div className="max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14">
-          <BusinessHealthSection lang={lang} />
-          <div className="mt-10 flex flex-wrap items-center gap-5">
-            <AtriumButton
-              isRtl={isRtl}
-              variant="obsidian"
-              size="md"
-              onClick={() => onNavigate('scorecard', 'platform_health_scorecard')}
-            >
-              {lang === 'fr'
-                ? 'Évaluer mon activité en 2 min'
-                : lang === 'ar'
-                  ? 'قيّم نشاطك في دقيقتين'
-                  : 'Score my business in 2 min'}
-            </AtriumButton>
-            <AtriumTextButton
-              isRtl={isRtl}
-              underlined
-              href={MANAGEMENT_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t(UI_COPY.tryApp, lang)}
-            </AtriumTextButton>
-          </div>
+          <BusinessHealthSection
+            lang={lang}
+            actions={
+              <AtriumButton
+                isRtl={isRtl}
+                variant="obsidian"
+                size="md"
+                onClick={() => onNavigate('scorecard', 'platform_health_scorecard')}
+              >
+                {lang === 'fr'
+                  ? 'Évaluer mon activité en 2 min'
+                  : lang === 'ar'
+                    ? 'قيّم نشاطك في دقيقتين'
+                    : 'Score my business in 2 min'}
+              </AtriumButton>
+            }
+          />
         </div>
       </section>
 
@@ -528,31 +492,22 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
         className="scroll-mt-20 bg-[#FFFFFF] py-24 sm:py-32"
       >
         <div className="max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14">
-          <TeamTasksSection lang={lang} />
-          <div className="mt-10 flex flex-wrap items-center gap-5">
-            <AtriumButton
-              isRtl={isRtl}
-              variant="obsidian"
-              size="md"
-              href={MANAGEMENT_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              icon={<ExternalLink className="w-4 h-4" />}
-            >
-              {t(UI_COPY.tryApp, lang)}
-            </AtriumButton>
-            <AtriumTextButton
-              isRtl={isRtl}
-              underlined
-              onClick={() => onNavigate('contact', 'platform_tasks_demo')}
-            >
-              {lang === 'fr'
-                ? 'Réserver une démo'
-                : lang === 'ar'
-                  ? 'احجز عرضاً عملياً'
-                  : 'Book a demo'}
-            </AtriumTextButton>
-          </div>
+          <TeamTasksSection
+            lang={lang}
+            actions={
+              <AtriumButton
+                isRtl={isRtl}
+                variant="obsidian"
+                size="md"
+                href={MANAGEMENT_APP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                icon={<ExternalLink className="w-4 h-4" />}
+              >
+                {t(UI_COPY.tryApp, lang)}
+              </AtriumButton>
+            }
+          />
         </div>
       </section>
 
@@ -636,17 +591,6 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
               >
                 {t(UI_COPY.tryApp, lang)}
               </AtriumButton>
-              <AtriumTextButton
-                isRtl={isRtl}
-                underlined
-                onClick={() => onNavigate('method', 'platform_structure_method')}
-              >
-                {lang === 'fr'
-                  ? 'Voir la méthode complète'
-                  : lang === 'ar'
-                    ? 'استكشف المنهجية الكاملة'
-                    : 'See the full method'}
-              </AtriumTextButton>
             </div>
           </ScrollFloat>
         </div>
@@ -692,17 +636,6 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
                   ? 'جرّب العمل دون إنترنت'
                   : 'Test offline mode'}
             </AtriumButton>
-            <AtriumTextButton
-              isRtl={isRtl}
-              underlined
-              onClick={() => onNavigate('contact', 'platform_offline_demo')}
-            >
-              {lang === 'fr'
-                ? 'Réserver une démo'
-                : lang === 'ar'
-                  ? 'احجز عرضاً عملياً'
-                  : 'Book a demo'}
-            </AtriumTextButton>
           </div>
         </div>
       </section>
@@ -720,29 +653,18 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
         }
         items={PLATFORM_FAQS}
         action={
-          <>
-            <AtriumButton
-              isRtl={isRtl}
-              variant="obsidian"
-              size="md"
-              onClick={() => onNavigate('contact', 'platform_faq_cta')}
-            >
-              {lang === 'fr'
-                ? 'Poser une question'
-                : lang === 'ar'
-                  ? 'اطرح سؤالك'
-                  : 'Ask a question'}
-            </AtriumButton>
-            <AtriumTextButton
-              isRtl={isRtl}
-              underlined
-              href={MANAGEMENT_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t(UI_COPY.tryApp, lang)}
-            </AtriumTextButton>
-          </>
+          <AtriumButton
+            isRtl={isRtl}
+            variant="obsidian"
+            size="md"
+            onClick={() => onNavigate('contact', 'platform_faq_cta')}
+          >
+            {lang === 'fr'
+              ? 'Poser une question'
+              : lang === 'ar'
+                ? 'اطرح سؤالك'
+                : 'Ask a question'}
+          </AtriumButton>
         }
       />
 
@@ -750,30 +672,17 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
       <ScrollClosingBand
         title={t(PLATFORM_CLOSING_COPY.title, lang)}
         actions={
-          <>
-            <AtriumButton
-              isRtl={isRtl}
-              variant="primary"
-              size="lg"
-              href={MANAGEMENT_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              icon={<ExternalLink className="w-4 h-4" />}
-            >
-              {t(UI_COPY.tryApp, lang)}
-            </AtriumButton>
-            {whatsappHref && (
-              <AtriumTextButton
-                isRtl={isRtl}
-                underlined
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t(UI_COPY.whatsappLabel, lang)}
-              </AtriumTextButton>
-            )}
-          </>
+          <AtriumButton
+            isRtl={isRtl}
+            variant="primary"
+            size="lg"
+            href={MANAGEMENT_APP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            icon={<ExternalLink className="w-4 h-4" />}
+          >
+            {t(UI_COPY.tryApp, lang)}
+          </AtriumButton>
         }
       />
 
@@ -1047,17 +956,6 @@ export function PlatformPage({ lang, onNavigate }: PlatformPageProps) {
                   >
                     {t(UI_COPY.trySector, lang)}
                   </AtriumButton>
-                  <AtriumTextButton
-                    isRtl={isRtl}
-                    underlined
-                    onClick={() => {
-                      const label = `platform-sector-${selectedSector.id}`;
-                      handleCloseModal();
-                      onNavigate('contact', label);
-                    }}
-                  >
-                    {t(UI_COPY.talkSector, lang)}
-                  </AtriumTextButton>
                 </div>
 
                 <button

@@ -272,20 +272,6 @@ export function VerbDetailDrawer({
                       ? 'ناقش هذا معنا'
                       : 'Fix this with us'}
               </AtriumButton>
-
-              <AtriumButton
-                variant="outlined"
-                onDark
-                size="md"
-                hideArrow
-                isRtl={isRtl}
-                onClick={() => {
-                  onClose();
-                  onNavigate('scorecard', `wwd_drawer_scorecard_${verb.id}`);
-                }}
-              >
-                {lang === 'fr' ? 'Scorecard gratuit' : lang === 'ar' ? 'التقييم المجاني' : 'Free scorecard'}
-              </AtriumButton>
             </div>
           </motion.aside>
         </div>

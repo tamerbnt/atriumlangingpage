@@ -40,12 +40,12 @@ export function ScrollMaskHeading({
     target: ref,
     offset: [offsetStart as 'start end', offsetEnd as 'center center'],
   });
-  const y = useTransform(progress, [0.06, 0.88], ['105%', '0%'], { ease: easeOutCubic });
+  const y = useTransform(progress, [0.06, 0.88], ['120%', '0%'], { ease: easeOutCubic });
 
   const Tag = motion[as];
 
   return (
-    <div ref={ref} className="overflow-hidden pb-[0.12em]">
+    <div ref={ref} className="overflow-hidden pt-2 -mt-2 pb-5 -mb-5">
       <Tag
         style={prefersReduced ? undefined : { y }}
         className={`will-change-transform ${className}`}
@@ -166,7 +166,7 @@ export function ScrollClosingBand({ title, actions }: ScrollClosingBandProps) {
     target: ref,
     offset: ['start end', 'center center'],
   });
-  const titleY = useTransform(progress, [0.08, 0.82], ['105%', '0%'], {
+  const titleY = useTransform(progress, [0.08, 0.82], ['120%', '0%'], {
     ease: easeOutCubic,
   });
   const ctaY = useTransform(progress, [0.22, 0.9], [22, 0], {
@@ -180,7 +180,7 @@ export function ScrollClosingBand({ title, actions }: ScrollClosingBandProps) {
       className="relative bg-[#FFFFFF] text-[#0D0D0D] py-28 sm:py-36 lg:py-44"
     >
       <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 text-center">
-        <div className="overflow-hidden pb-[0.12em]">
+        <div className="overflow-hidden pt-2 -mt-2 pb-5 -mb-5">
           <motion.h2
             style={prefersReduced ? undefined : { y: titleY }}
             className="font-display font-medium text-[clamp(2.5rem,5.4vw,5.2rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] max-w-4xl mx-auto text-balance will-change-transform"

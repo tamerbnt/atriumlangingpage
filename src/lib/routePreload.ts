@@ -7,6 +7,7 @@ const loadPlatformPage = () => import('../pages/PlatformPage');
 const loadProofPage = () => import('../pages/ResultsPage');
 const loadScorecardPage = () => import('../pages/ScorecardPage');
 const loadProfilePage = () => import('../pages/ProfilePage');
+const loadStructureIndexPage = () => import('../pages/StructureIndexPage');
 
 export const LazyWhatWeDoPage = lazy(() =>
   loadWhatWeDoPage().then((m) => ({ default: m.WhatWeDoPage }))
@@ -25,6 +26,9 @@ export const LazyScorecardPage = lazy(() =>
 );
 export const LazyProfilePage = lazy(() =>
   loadProfilePage().then((m) => ({ default: m.ProfilePage }))
+);
+export const LazyStructureIndexPage = lazy(() =>
+  loadStructureIndexPage().then((m) => ({ default: m.StructureIndexPage }))
 );
 
 const preloaded = new Set<PageRoute>();
@@ -54,11 +58,14 @@ export function preloadRoute(route: PageRoute): void {
     case 'auth':
       void loadProfilePage();
       break;
+    case 'index':
+      void loadStructureIndexPage();
+      break;
   }
 }
 
 export async function preloadAllRoutes(): Promise<void> {
-  const routes: PageRoute[] = ['method', 'about', 'platform', 'proof', 'scorecard', 'profile'];
+  const routes: PageRoute[] = ['method', 'about', 'platform', 'proof', 'scorecard', 'profile', 'index'];
   routes.forEach((route) => preloaded.add(route));
   await Promise.allSettled([
     loadWhatWeDoPage(),
@@ -67,6 +74,7 @@ export async function preloadAllRoutes(): Promise<void> {
     loadProofPage(),
     loadScorecardPage(),
     loadProfilePage(),
+    loadStructureIndexPage(),
   ]);
 }
 
@@ -88,7 +96,7 @@ export function preloadRoutesOnIdle(): () => void {
   }
 
   idlePreloadScheduled = true;
-  const routes: PageRoute[] = ['method', 'about', 'platform', 'proof', 'scorecard', 'profile'];
+  const routes: PageRoute[] = ['method', 'about', 'platform', 'proof', 'scorecard', 'profile', 'index'];
   const w = window as Window & {
     requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
     cancelIdleCallback?: (id: number) => void;

@@ -94,6 +94,17 @@ interface RateBucket {
 const bookingRateBuckets = new Map<string, RateBucket>();
 const analyticsRateBuckets = new Map<string, RateBucket>();
 const authRateBuckets = new Map<string, RateBucket>();
+const indexRateBuckets = new Map<string, RateBucket>();
+
+interface StoredIndexSubscriber {
+  id: string;
+  email: string;
+  language: string;
+  createdAt: string;
+}
+
+let knownIndexEmails: Set<string> | null = null;
+let loadingIndexEmailsPromise: Promise<Set<string>> | null = null;
 
 function isRateLimited(
   buckets: Map<string, RateBucket>,
@@ -176,6 +187,41 @@ async function appendJsonl(filename: string, record: unknown): Promise<boolean> 
     console.warn(`Could not persist ${filename} to disk:`, err instanceof Error ? err.message : 'unknown');
     return false;
   }
+}
+
+async function loadKnownIndexEmails(): Promise<Set<string>> {
+  if (knownIndexEmails) return knownIndexEmails;
+  if (loadingIndexEmailsPromise) return loadingIndexEmailsPromise;
+
+  loadingIndexEmailsPromise = (async () => {
+    const emails = new Set<string>();
+    try {
+      const filePath = resolveDataFile('index_subscribers.jsonl');
+      const raw = await fs.promises.readFile(filePath, 'utf8');
+      for (const line of raw.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const parsed = JSON.parse(trimmed) as { email?: unknown };
+          if (typeof parsed.email === 'string' && parsed.email.trim()) {
+            emails.add(parsed.email.trim().toLowerCase());
+          }
+        } catch {
+          // Ignore malformed historical line
+        }
+      }
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code !== 'ENOENT') {
+        console.warn('Could not read index_subscribers.jsonl:', err instanceof Error ? err.message : 'unknown');
+      }
+    }
+    knownIndexEmails = emails;
+    loadingIndexEmailsPromise = null;
+    return emails;
+  })();
+
+  return loadingIndexEmailsPromise;
 }
 
 async function dispatchResendEmail(subject: string, textBody: string): Promise<boolean> {
@@ -612,6 +658,76 @@ async function startServer() {
     }
 
     res.status(200).json({ ok: true });
+  });
+
+  app.post('/api/index-subscribe', async (req: Request, res: Response) => {
+    const clientIp = getClientIp(req);
+    if (isRateLimited(indexRateBuckets, clientIp, 10, 15 * 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+
+    const honeypot = cleanString(body.website, 120);
+    if (honeypot.length > 0) {
+      res.status(201).json({
+        ok: true,
+        alreadySubscribed: false,
+        subscriberId: `IDX-${Date.now().toString(36).toUpperCase()}`,
+        persisted: false,
+      });
+      return;
+    }
+
+    const rawEmail = cleanString(body.email, 160).toLowerCase();
+    const emailValid = rawEmail.length >= 5 && rawEmail.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawEmail);
+    if (!emailValid) {
+      res.status(400).json({ ok: false, error: 'INVALID_EMAIL' });
+      return;
+    }
+
+    const rawLang = cleanString(body.language, 10).toLowerCase() || 'fr';
+    const language = ALLOWED_LANGUAGES.has(rawLang) ? rawLang : 'fr';
+
+    const existingEmails = await loadKnownIndexEmails();
+    if (existingEmails.has(rawEmail)) {
+      res.status(200).json({ ok: true, alreadySubscribed: true });
+      return;
+    }
+
+    const record: StoredIndexSubscriber = {
+      id: `IDX-${Date.now().toString(36).toUpperCase()}`,
+      email: rawEmail,
+      language,
+      createdAt: new Date().toISOString(),
+    };
+
+    existingEmails.add(rawEmail);
+
+    const emailBody = [
+      `Subscriber ID : ${record.id}`,
+      `Email : ${record.email}`,
+      `Langue : ${record.language}`,
+      `Date : ${record.createdAt}`,
+    ].join('\n');
+
+    const [persisted] = await Promise.all([
+      appendJsonl('index_subscribers.jsonl', record),
+      dispatchResendEmail(`Nouvel abonné Index Structure — ${record.email}`, emailBody),
+      dispatchWebhook('index.subscribed', record),
+    ]);
+
+    if (!persisted) {
+      existingEmails.delete(rawEmail);
+    }
+
+    res.status(201).json({
+      ok: true,
+      alreadySubscribed: false,
+      subscriberId: record.id,
+      persisted,
+    });
   });
 
   // ============================================================================

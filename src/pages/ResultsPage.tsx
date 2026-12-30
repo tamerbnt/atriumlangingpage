@@ -64,13 +64,6 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
                   >
                     {t(NAV_COPY.primaryCta, lang)}
                   </AtriumButton>
-                  <AtriumTextButton
-                    isRtl={isRtl}
-                    underlined
-                    onClick={() => onNavigate('scorecard', 'proof_hero_scorecard')}
-                  >
-                    {t(NAV_COPY.scorecardCta, lang)}
-                  </AtriumTextButton>
                 </div>
               </MaskedBlock>
             </div>
@@ -147,7 +140,7 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
               >
                 <div className="mt-10">
                   <div className="bg-[#FFFFFF] border border-[#0D0D0D]/10 rounded-[16px] p-6 sm:p-10 lg:p-12">
-                    <div className="flex items-center gap-3 pb-6 border-b border-[#0D0D0D]/10">
+                    <div className="flex items-center gap-3 pb-4">
                       <FileText className="w-5 h-5 text-[#0D0D0D]" strokeWidth={1.75} />
                       <span className="font-display text-lg font-medium tracking-[-0.02em] text-[#0D0D0D]">
                         {lang === 'fr'
@@ -158,12 +151,11 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
                       </span>
                     </div>
 
-                    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
+                    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
                       {PROOF_COPY.sampleReport.sections.map((sec, sIdx) => (
                         <StaggerReveal
                           key={sec.code}
                           index={sIdx}
-                          className="pt-5 border-t border-[#0D0D0D]/10 first:border-t-0 first:pt-0 md:[&:nth-child(2)]:border-t-0 md:[&:nth-child(2)]:pt-0"
                         >
                           <h3 className="font-display text-lg font-medium tracking-[-0.02em] text-[#0D0D0D]">
                             {t(sec.title, lang)}
@@ -175,7 +167,7 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
                       ))}
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-[#0D0D0D]/10 flex flex-wrap items-center gap-5">
+                    <div className="mt-10 flex flex-wrap items-center gap-5">
                       <AtriumButton
                         isRtl={isRtl}
                         variant="obsidian"
@@ -184,13 +176,6 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
                       >
                         {t(NAV_COPY.primaryCta, lang)}
                       </AtriumButton>
-                      <AtriumTextButton
-                        isRtl={isRtl}
-                        underlined
-                        onClick={() => onNavigate('scorecard', 'proof_sample_report_scorecard')}
-                      >
-                        {t(NAV_COPY.scorecardCta, lang)}
-                      </AtriumTextButton>
                     </div>
                   </div>
                 </div>
@@ -201,7 +186,7 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
       </section>
 
       {/* 4. WRITTEN SIGN-OFF CHECKLIST */}
-      <section className="bg-[#FFFFFF] border-t border-[#0D0D0D]/8 py-20 sm:py-28">
+      <section className="bg-[#FFFFFF] py-20 sm:py-28">
         <div className="max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14">
           <SectionHeader
             theme="light"
@@ -213,22 +198,9 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
                   ? 'مصادقة خطية قبل كل مرحلة.'
                   : 'Signed off before every next step.'
             }
-            action={
-              <AtriumTextButton
-                isRtl={isRtl}
-                underlined
-                onClick={() => onNavigate('method', 'proof_signoff_method')}
-              >
-                {lang === 'fr'
-                  ? 'Voir la méthode'
-                  : lang === 'ar'
-                    ? 'استكشف المنهجية'
-                    : 'Explore method'}
-              </AtriumTextButton>
-            }
           />
 
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 border-t border-[#0D0D0D]/12 pt-8">
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {PHASES_DATA.map((phase, idx) => (
               <StaggerReveal key={phase.id} index={idx}>
                 <button
@@ -268,82 +240,9 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
         </div>
       </section>
 
-      {/* 5. HONEST CASE FORMAT + PILOT OFFER */}
+      {/* 5. PILOT OFFER */}
       <section className="bg-[#FFFFFF] py-20 sm:py-28">
-        <div className="max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 space-y-12">
-          <SectionHeader
-            theme="light"
-            isRtl={isRtl}
-            title={t(PROOF_COPY.caseTemplateTitle, lang)}
-          />
-
-          <div className="space-y-5">
-            {PROOF_COPY.caseTemplates.map((tpl) => {
-              const outcomeLabel =
-                tpl.id === 'scenario-dist'
-                  ? lang === 'fr'
-                    ? 'Clarté'
-                    : lang === 'ar'
-                      ? 'الوضوح'
-                      : 'Clarity'
-                  : tpl.id === 'scenario-industry'
-                    ? lang === 'fr'
-                      ? 'Contrôle'
-                      : lang === 'ar'
-                        ? 'التحكم'
-                        : 'Control'
-                    : lang === 'fr'
-                      ? 'Autonomie'
-                      : lang === 'ar'
-                        ? 'الاستقلالية'
-                        : 'Autonomy';
-              return (
-              <div
-                key={tpl.id}
-                id={tpl.id}
-                className="scroll-mt-28 rounded-[16px] bg-[#FFFFFF] border border-[#0D0D0D]/10 overflow-hidden"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 lg:divide-x divide-[#0D0D0D]/8">
-                  <div className="p-6">
-                    <div className="text-xs font-medium text-[#0D0D0D]/56">
-                      {lang === 'fr' ? 'Secteur' : lang === 'ar' ? 'القطاع' : 'Sector'}
-                      <span aria-hidden="true"> · </span>
-                      <span className="text-[#B8471E]">{outcomeLabel}</span>
-                    </div>
-                    <div className="mt-1.5 font-display text-sm font-medium tracking-[-0.015em] text-[#0D0D0D]">
-                      {t(tpl.sector, lang)}
-                    </div>
-                  </div>
-                  <div className="p-6">
-                    <div className="text-xs font-medium text-[#0D0D0D]/56">
-                      {lang === 'fr' ? 'Problème constaté' : lang === 'ar' ? 'المشكلة المرصودة' : 'Audited problem'}
-                    </div>
-                    <div className="mt-1.5 font-display text-sm font-medium tracking-[-0.015em] text-[#0D0D0D]">
-                      {t(tpl.problem, lang)}
-                    </div>
-                  </div>
-                  <div className="p-6">
-                    <div className="text-xs font-medium text-[#0D0D0D]/56">
-                      {lang === 'fr' ? 'Action installée' : lang === 'ar' ? 'ما تم تركيبه' : 'Action installed'}
-                    </div>
-                    <div className="mt-1.5 font-display text-sm font-medium tracking-[-0.015em] text-[#0D0D0D]">
-                      {t(tpl.action, lang)}
-                    </div>
-                  </div>
-                  <div className="p-6 bg-[#141414] text-[#FFFFFF]">
-                    <div className="text-xs font-medium text-white/68">
-                      {lang === 'fr' ? 'Résultat mesuré' : lang === 'ar' ? 'النتيجة المقاسة' : 'Measured result'}
-                    </div>
-                    <div className="mt-1.5 font-display text-sm font-medium tracking-[-0.015em] text-[#FFFFFF]">
-                      {t(tpl.result, lang)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              );
-            })}
-          </div>
-
+        <div className="max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14">
           <div className="rounded-[16px] bg-[#141414] text-[#FFFFFF] border border-white/10 p-8 sm:p-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="max-w-2xl">
               <h3 className="font-display text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-[#FFFFFF]">
@@ -375,7 +274,7 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
             <h2 className="font-display font-medium text-[clamp(2.2rem,4.6vw,4.25rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#FFFFFF] max-w-3xl mx-auto text-balance">
               {t(FINAL_CTA_COPY.title, lang)}
             </h2>
-            <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7">
+            <div className="mt-10 flex items-center justify-center">
               <AtriumButton
                 isRtl={isRtl}
                 variant="obsidian"
@@ -385,14 +284,6 @@ export function ResultsPage({ lang, onNavigate }: ResultsPageProps) {
               >
                 {t(NAV_COPY.primaryCta, lang)}
               </AtriumButton>
-              <AtriumTextButton
-                isRtl={isRtl}
-                tone="light"
-                underlined
-                onClick={() => onNavigate('method', 'proof_closing_method')}
-              >
-                {lang === 'fr' ? 'Voir la méthode' : lang === 'ar' ? 'استكشف المنهجية' : 'See the method'}
-              </AtriumTextButton>
             </div>
           </div>
         </div>

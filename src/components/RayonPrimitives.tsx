@@ -365,7 +365,7 @@ export function FloatingFieldStories({
           style={prefersReduced ? undefined : { opacity: headlineEnterOpacity }}
           className="sticky top-0 h-[64vh] flex flex-col items-center justify-center text-center max-w-2xl mx-auto z-10 pointer-events-none will-change-opacity"
         >
-          <div className="overflow-hidden pb-[0.12em]">
+          <div className="overflow-hidden pt-2 -mt-2 pb-5 -mb-5">
             <motion.h2
               style={prefersReduced ? undefined : { y: headlineMaskY }}
               className="font-display font-medium text-[clamp(2.6rem,4.8vw,4.5rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance will-change-transform"

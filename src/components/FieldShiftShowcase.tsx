@@ -643,7 +643,7 @@ export function FieldShiftShowcase({
               <ul className="space-y-5 xl:space-y-6 my-auto pt-5">
                 {[0, 1, 2, 3].map((idx) => (
                   <li key={idx} className="text-start">
-                    <div className="relative overflow-hidden pb-[0.12em]">
+                    <div className="relative overflow-hidden pt-1 -mt-1 pb-2 -mb-2">
                       <span
                         ref={(el) => {
                           rowBeforeRefs.current[idx] = el;

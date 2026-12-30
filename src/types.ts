@@ -10,7 +10,8 @@ export type PageRoute =
   | 'scorecard'
   | 'contact'
   | 'profile'
-  | 'auth';
+  | 'auth'
+  | 'index';
 
 export interface AuthUser {
   id: string;

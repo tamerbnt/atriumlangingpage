@@ -10,6 +10,8 @@ import { ResilientImage } from './ResilientImage';
 export interface ScopePrefillPayload {
   packageId: string;
   challengeSummary: string;
+  topic?: string;
+  category?: string;
 }
 
 interface ScopeCheckProps {
@@ -453,19 +455,6 @@ export function ScopeCheck({ lang, onNavigate, variant = 'embedded' }: ScopeChec
                   ? 'احجز تشخيصاً'
                   : 'Book a diagnostic'}
             </button>
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={() => onNavigate('scorecard', 'simulator_full_scorecard')}
-                className="inline-flex items-center text-[13px] font-medium text-white/70 hover:text-white underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors cursor-pointer"
-              >
-                {lang === 'fr'
-                  ? 'Ou faire le scorecard complet (24 questions)'
-                  : lang === 'ar'
-                    ? 'أو ابدأ التقييم المفصل (24 سؤالاً)'
-                    : 'Or take the full 24-question scorecard'}
-              </button>
-            </div>
           </div>
         </div>
       </div>

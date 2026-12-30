@@ -345,25 +345,14 @@ export function ScorecardResultView({
               </AtriumButton>
             )}
 
-            {mode === 'partial' ? (
+            {mode !== 'partial' && onEditStage2 && (
               <button
                 type="button"
-                onClick={onBookDiagnostic}
+                onClick={onEditStage2}
                 className="inline-flex items-center gap-1.5 min-h-[44px] text-xs sm:text-sm font-medium text-white/78 hover:text-[#FFFFFF] underline underline-offset-4 decoration-white/30 hover:decoration-white cursor-pointer transition-colors whitespace-nowrap"
               >
-                <span>{tr('Ou réserver un diagnostic', 'أو احجز تشخيصاً مباشرة', 'Or book diagnostic directly')}</span>
-                <ArrowNext className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>{tr('Revoir mes réponses', 'مراجعة الإجابات', 'Review answers')}</span>
               </button>
-            ) : (
-              onEditStage2 && (
-                <button
-                  type="button"
-                  onClick={onEditStage2}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] text-xs sm:text-sm font-medium text-white/78 hover:text-[#FFFFFF] underline underline-offset-4 decoration-white/30 hover:decoration-white cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <span>{tr('Revoir mes réponses', 'مراجعة الإجابات', 'Review answers')}</span>
-                </button>
-              )
             )}
           </div>
 
@@ -644,26 +633,6 @@ export function ScorecardResultView({
                     'Contact us for a full diagnostic'
                   )}
                 </AtriumButton>
-
-                {directWhatsappHref && (
-                  <AtriumButton
-                    href={directWhatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    isRtl={isRtl}
-                    variant="outlined"
-                    onDark
-                    size="md"
-                    icon={<MessageSquare className="w-4 h-4 shrink-0" strokeWidth={1.75} />}
-                    onClick={onShareWhatsapp}
-                  >
-                    {tr(
-                      'Écrire sur WhatsApp',
-                      'تواصل عبر واتساب',
-                      'Chat on WhatsApp'
-                    )}
-                  </AtriumButton>
-                )}
               </div>
 
               <div className="pt-3 border-t border-white/12 flex flex-wrap items-center gap-x-5 gap-y-2 print:hidden">

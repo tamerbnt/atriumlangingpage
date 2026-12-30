@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
   LayoutGroup,
@@ -453,23 +453,6 @@ const COPY = {
     ar: 'صحة نشاطك، في قراءة مستمرة.',
     en: 'Business health, scored continuously.',
   },
-  principles: [
-    {
-      fr: 'Indicateurs avancés avant la perte de revenu',
-      ar: 'مؤشرات استباقية قبل خسارة الإيرادات',
-      en: 'Leading indicators before revenue leaks',
-    },
-    {
-      fr: 'Cinq contrôles mesurés en temps réel',
-      ar: 'خمسة ضوابط تُقاس لحظياً',
-      en: 'Five operational checks scored live',
-    },
-    {
-      fr: 'Chaque alerte mène à l’action directe',
-      ar: 'كل تنبيه يقود إلى إجراء مباشر',
-      en: 'Every signal opens its direct action',
-    },
-  ],
   controls: { fr: 'Contrôles', ar: 'الضوابط', en: 'Checks' },
   criteriaTitle: {
     fr: 'Critères de santé',
@@ -485,9 +468,10 @@ const COPY = {
 
 interface BusinessHealthSectionProps {
   lang: Language;
+  actions?: ReactNode;
 }
 
-export function BusinessHealthSection({ lang }: BusinessHealthSectionProps) {
+export function BusinessHealthSection({ lang, actions }: BusinessHealthSectionProps) {
   const prefersReduced = Boolean(useReducedMotion());
   const [stateId, setStateId] = useState<HealthStateId>('watch');
   const [controlsOpen, setControlsOpen] = useState(true);
@@ -864,24 +848,17 @@ export function BusinessHealthSection({ lang }: BusinessHealthSectionProps) {
         </div>
       </div>
 
-      {/* Right: Pure Home-page display headline + 3 quiet operational principles */}
-      <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col justify-center lg:pt-12">
-        <ScrollMaskHeading className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
+      {/* Right: Pure display headline + CTA actions */}
+      <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col justify-center">
+        <ScrollMaskHeading className="font-display font-medium text-[clamp(2.25rem,4.6vw,4.4rem)] leading-[1.06] rtl:leading-[1.18] tracking-[-0.044em] text-[#0D0D0D] text-balance">
           {COPY.title[lang]}
         </ScrollMaskHeading>
 
-        <ScrollFloat yFrom={18} yTo={0}>
-          <ul className="mt-10 border-t border-[#0D0D0D]/10 divide-y divide-[#0D0D0D]/10 max-w-[42ch]">
-            {COPY.principles.map((item) => (
-              <li
-                key={item.en}
-                className="py-3.5 text-[15px] font-medium text-[#0D0D0D]/72"
-              >
-                {item[lang]}
-              </li>
-            ))}
-          </ul>
-        </ScrollFloat>
+        {actions && (
+          <div className="mt-8 sm:mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {actions}
+          </div>
+        )}
       </div>
     </div>
   );

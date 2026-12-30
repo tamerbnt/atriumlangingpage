@@ -20,6 +20,7 @@ import {
   LazyProfilePage,
   LazyProofPage,
   LazyScorecardPage,
+  LazyStructureIndexPage,
   LazyWhatWeDoPage,
   LazyWhoWeArePage,
   preloadRoute,
@@ -89,12 +90,61 @@ function RouteFallback({ dark = false }: { dark?: boolean }) {
   );
 }
 
+const PREFILL_STORAGE_KEY = 'atrium_pending_prefill';
+
+function buildTopicSummary(topic: string, category: string | undefined, lang: Language): string {
+  const scope = category ? `${topic} (${category})` : topic;
+  if (lang === 'fr') return `${scope} — Je souhaite en discuter avec Atrium.`;
+  if (lang === 'ar') return `${scope} — أرغب في مناقشة هذا الموضوع مع أتريوم.`;
+  return `${scope} — I would like to discuss this with Atrium.`;
+}
+
+function getInitialContactPrefill(lang: Language): ScopePrefillPayload | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const topicParam = params.get('topic')?.trim();
+    if (topicParam) {
+      const categoryParam = params.get('category')?.trim() || undefined;
+      const pkgParam = params.get('package')?.trim() || 'diagnostic';
+      const cleaned: ScopePrefillPayload = {
+        packageId: pkgParam,
+        topic: topicParam.slice(0, 120),
+        category: categoryParam?.slice(0, 80),
+        challengeSummary: buildTopicSummary(
+          topicParam.slice(0, 120),
+          categoryParam?.slice(0, 80),
+          lang
+        ),
+      };
+      window.sessionStorage.setItem(PREFILL_STORAGE_KEY, JSON.stringify(cleaned));
+      return cleaned;
+    }
+    const raw = window.sessionStorage.getItem(PREFILL_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ScopePrefillPayload>;
+    if (parsed && typeof parsed.challengeSummary === 'string' && parsed.challengeSummary.trim()) {
+      return {
+        packageId: typeof parsed.packageId === 'string' && parsed.packageId ? parsed.packageId : 'diagnostic',
+        challengeSummary: parsed.challengeSummary.slice(0, 1200),
+        topic: typeof parsed.topic === 'string' ? parsed.topic.slice(0, 120) : undefined,
+        category: typeof parsed.category === 'string' ? parsed.category.slice(0, 80) : undefined,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>(getInitialLanguage);
   const [currentPage, setCurrentPage] = useState<PageRoute>(() =>
     typeof window !== 'undefined' ? routeFromPathname(window.location.pathname) : 'home'
   );
-  const [, setContactPrefill] = useState<ScopePrefillPayload | null>(null);
+  const [contactPrefill, setContactPrefill] = useState<ScopePrefillPayload | null>(() =>
+    getInitialContactPrefill(getInitialLanguage())
+  );
   const [prefilledAuthEmail, setPrefilledAuthEmail] = useState('');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -201,11 +251,24 @@ export default function App() {
 
       if (prefill) {
         setContactPrefill(prefill);
+        try {
+          window.sessionStorage.setItem(PREFILL_STORAGE_KEY, JSON.stringify(prefill));
+        } catch {
+          // ignore storage errors
+        }
       }
 
       const targetPath = SITE_CONFIG.routes[route] || '/';
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState({}, '', targetPath);
+      const params = new URLSearchParams();
+      if (prefill?.topic && (route === 'profile' || route === 'contact' || route === 'auth')) {
+        params.set('topic', prefill.topic);
+        if (prefill.category) params.set('category', prefill.category);
+        if (prefill.packageId) params.set('package', prefill.packageId);
+      }
+      const nextUrl = `${targetPath}${params.toString() ? `?${params.toString()}` : ''}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (currentUrl !== nextUrl) {
+        window.history.pushState({}, '', nextUrl);
       }
 
       const scrollToTargetSection = () => {
@@ -255,6 +318,7 @@ export default function App() {
         contact: { fr: 'Contact', ar: 'اتصل بنا', en: 'Contact' },
         profile: { fr: 'Profil', ar: 'حسابي', en: 'Profile' },
         auth: { fr: 'Connexion', ar: 'الدخول', en: 'Sign in' },
+        index: { fr: 'L’Index', ar: 'الفهرس', en: 'Index' },
       };
 
       if (curtainRef.current) {
@@ -265,6 +329,29 @@ export default function App() {
     },
     [currentPage, lang]
   );
+
+  const handleClearContactPrefill = useCallback(() => {
+    setContactPrefill(null);
+    try {
+      window.sessionStorage.removeItem(PREFILL_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    if (typeof window !== 'undefined' && window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('topic') || params.has('category') || params.has('package')) {
+        params.delete('topic');
+        params.delete('category');
+        params.delete('package');
+        const nextSearch = params.toString();
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`
+        );
+      }
+    }
+  }, []);
 
   const handleContinueAuthEmail = useCallback(
     (email: string) => {
@@ -449,6 +536,9 @@ export default function App() {
           <LazyProfilePage
             lang={lang}
             prefilledEmail={prefilledAuthEmail}
+            prefill={contactPrefill}
+            authToken={authToken}
+            onClearPrefill={handleClearContactPrefill}
             user={authUser}
             profileSnapshot={profileSnapshot}
             profileLoading={profileLoading}
@@ -461,6 +551,8 @@ export default function App() {
             onNavigate={handleNavigate}
           />
         );
+      case 'index':
+        return <LazyStructureIndexPage lang={lang} onNavigate={handleNavigate} />;
       case 'home':
       default:
         return <HomePage lang={lang} onNavigate={handleNavigate} />;

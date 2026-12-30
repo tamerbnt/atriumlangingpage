@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { Language, PageRoute } from '../types';
-import { AtriumButton, AtriumTextButton } from './InteractiveButton';
+import { AtriumButton } from './InteractiveButton';
 import { ResilientImage } from './ResilientImage';
 
 interface EditorialManifestoPortalProps {
@@ -329,13 +329,6 @@ export function EditorialManifestoPortal({
                 >
                   {PORTAL_COPY.cta[lang]}
                 </AtriumButton>
-                <AtriumTextButton
-                  isRtl={isRtl}
-                  underlined
-                  onClick={() => onNavigate('contact', 'home_manifesto_top_contact')}
-                >
-                  {PORTAL_COPY.bookCta[lang]}
-                </AtriumTextButton>
               </div>
             )}
           </div>
@@ -375,14 +368,6 @@ export function EditorialManifestoPortal({
                   >
                     {PORTAL_COPY.cta[lang]}
                   </AtriumButton>
-                  <AtriumTextButton
-                    isRtl={isRtl}
-                    tone="light"
-                    underlined
-                    onClick={() => onNavigate('contact', 'home_manifesto_contact')}
-                  >
-                    {PORTAL_COPY.bookCta[lang]}
-                  </AtriumTextButton>
                 </div>
               )}
             </div>
@@ -409,7 +394,7 @@ export function EditorialManifestoPortal({
             <div className="max-w-[780px] text-start">
               <h2 className="font-display font-medium text-[#0D0D0D] text-[clamp(2.25rem,5.4vw,5.4rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-balance">
                 {headlineLines.map((line, idx) => (
-                  <span key={`${lang}-h-${idx}`} className="block overflow-hidden pb-[0.06em]">
+                  <span key={`${lang}-h-${idx}`} className="block overflow-hidden pt-[0.06em] -mt-[0.06em] pb-[0.22em] -mb-[0.22em]">
                     <span
                       ref={(el) => {
                         headlineLineRefs.current[idx] = el;
@@ -445,13 +430,6 @@ export function EditorialManifestoPortal({
                     >
                       {PORTAL_COPY.cta[lang]}
                     </AtriumButton>
-                    <AtriumTextButton
-                      isRtl={isRtl}
-                      underlined
-                      onClick={() => onNavigate('contact', 'home_manifesto_top_contact')}
-                    >
-                      {PORTAL_COPY.bookCta[lang]}
-                    </AtriumTextButton>
                   </div>
                 )}
               </div>
@@ -514,7 +492,7 @@ export function EditorialManifestoPortal({
             <div className="max-w-[740px] text-start">
               <h3 className="font-display font-medium text-[#FFFFFF] text-[clamp(2.25rem,5.2vw,5rem)] leading-[0.94] rtl:leading-[1.18] tracking-[-0.044em] text-balance">
                 {captionLines.map((line, idx) => (
-                  <span key={`${lang}-c-${idx}`} className="block overflow-hidden pb-[0.06em]">
+                  <span key={`${lang}-c-${idx}`} className="block overflow-hidden pt-[0.06em] -mt-[0.06em] pb-[0.22em] -mb-[0.22em]">
                     <span
                       ref={(el) => {
                         captionLineRefs.current[idx] = el;
@@ -553,14 +531,6 @@ export function EditorialManifestoPortal({
                   >
                     {PORTAL_COPY.cta[lang]}
                   </AtriumButton>
-                  <AtriumTextButton
-                    isRtl={isRtl}
-                    tone="light"
-                    underlined
-                    onClick={() => onNavigate('contact', 'home_manifesto_contact')}
-                  >
-                    {PORTAL_COPY.bookCta[lang]}
-                  </AtriumTextButton>
                 </div>
               )}
             </div>

@@ -133,6 +133,7 @@ export const SITE_CONFIG: {
     contact: '/contact',
     profile: '/profil',
     auth: '/connexion',
+    index: '/index',
   },
   locationLabel: {
     fr: '',
