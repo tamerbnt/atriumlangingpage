@@ -1,10 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from 'motion/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import { AboutFilmReel } from '../components/AboutFilmReel';
 import { AtriumButton } from '../components/InteractiveButton';
@@ -16,7 +11,12 @@ import {
   CAPABILITY_COLUMNS,
 } from '../data/aboutContent';
 import { t } from '../data/content';
-import { scrollToElement } from '../lib/smoothScroll';
+import {
+  pauseSmoothScroll,
+  resumeSmoothScroll,
+  scrollToElement,
+  scrollToYInstant,
+} from '../lib/smoothScroll';
 import { Language, PageRoute } from '../types';
 
 interface WhoWeArePageProps {
@@ -30,185 +30,105 @@ interface WhoWeArePageProps {
 }
 
 const EDITORIAL_EASE = [0.16, 1, 0.3, 1] as const;
+const FILM_SEEN_KEY = 'atrium_about_film_seen';
 
-function tokenizeLine(text: string, isRtl: boolean): string[] {
-  if (isRtl) {
-    return text.split(/(\s+)/).filter((part) => part.length > 0);
+function getInitialUnlocked(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('skip') === '1') return true;
+    return window.sessionStorage.getItem(FILM_SEEN_KEY) === '1';
+  } catch {
+    return false;
   }
-  return Array.from(text);
 }
 
 /**
  * Who We Are (`/qui-sommes-nous`)
  *
- * Pure typography & full-bleed cinema matching the Method page's font, scale,
- * centering, and spacing — zero eyebrows, zero subtitles, zero separating lines:
- * - Pure-black centered live-typing opening title (`Nous sommes Atrium`) that
- *   auto-scrolls smoothly into the film reel once complete (cancels if user scrolls).
- * - Continuous 9-frame full-bleed documentary reel dissolving into pure white.
- * - Hairline-free Capabilities index on pure white with rack-focus column hover.
- * - Bold terracotta anchor cutting cleanly into the 4-frame full-bleed promises
- *   reel (pure darkroom photography, balanced 2–3 line scale, zero orange wash),
- *   dissolving seamlessly into the terracotta closing CTA.
+ * Zero-scroll atmospheric screening-room film followed by a clean daylight unlock:
+ * - While playing: viewport is locked to 100dvh with Lenis paused. Plays the 11-scene cut:
+ *   Cold Open -> Pressure & Turn -> Terracotta Pivot -> Inside the Room.
+ * - Reduced-motion visitors start on Scene 01 with static camera/grain, instant text,
+ *   cross-fade only, and Skip focused first.
+ * - On finish (or Skip): unlocks scrolling immediately, stores session state so
+ *   returning visitors aren't trapped, and reveals a calm `Scroll` cue into
+ *   Our Capabilities (#FFFFFF) -> Closing CTA (#B8471E) -> Footer.
  */
 export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
   const isRtl = lang === 'ar';
   const prefersReduced = Boolean(useReducedMotion());
   const [hoveredColIdx, setHoveredColIdx] = useState<number | null>(null);
-  const [heroTypedCount, setHeroTypedCount] = useState(prefersReduced ? 9999 : 0);
-  const hasAutoScrolledRef = useRef(false);
+  const [filmUnlocked, setFilmUnlocked] = useState<boolean>(() => getInitialUnlocked());
+  const initialUnlockedRef = useRef<boolean>(filmUnlocked);
 
-  const heroLine0 = ABOUT_COPY.heroLines[lang][0];
-  const heroLine1 = ABOUT_COPY.heroLines[lang][1];
-  const heroTokens = useMemo(() => {
-    const a = tokenizeLine(heroLine0, isRtl).map((tok) => ({ tok, line: 0 as const }));
-    const b = tokenizeLine(heroLine1, isRtl).map((tok) => ({ tok, line: 1 as const }));
-    return { a, b, total: a.length + b.length };
-  }, [heroLine0, heroLine1, isRtl]);
+  const lockScroll = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    pauseSmoothScroll(0);
+  }, []);
+
+  const unlockScroll = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    resumeSmoothScroll();
+  }, []);
 
   useEffect(() => {
-    hasAutoScrolledRef.current = false;
-    if (prefersReduced) {
-      setHeroTypedCount(heroTokens.total);
-      return;
+    if (filmUnlocked) {
+      unlockScroll();
+    } else {
+      lockScroll();
     }
-
-    const cancelAutoScroll = () => {
-      hasAutoScrolledRef.current = true;
-    };
-    window.addEventListener('wheel', cancelAutoScroll, { passive: true, once: true });
-    window.addEventListener('touchstart', cancelAutoScroll, { passive: true, once: true });
-
-    setHeroTypedCount(0);
-    let current = 0;
-    let scrollTimer: number | null = null;
-    let stepTimer: number | null = null;
-    const baseStepMs = isRtl ? 210 : 58;
-
-    const tick = () => {
-      current += 1;
-      setHeroTypedCount(current);
-      if (current >= heroTokens.total) {
-        scrollTimer = window.setTimeout(() => {
-          if (hasAutoScrolledRef.current || window.scrollY > 90) return;
-          const nextSection = document.getElementById('story-reel');
-          if (nextSection) {
-            hasAutoScrolledRef.current = true;
-            scrollToElement(nextSection, { offset: 0 });
-          }
-        }, 820);
-        return;
-      }
-      // Natural cinema breath between "Nous sommes" and "Atrium"
-      const delay = current === heroTokens.a.length ? 300 : baseStepMs;
-      stepTimer = window.setTimeout(tick, delay);
-    };
-
-    const startDelay = window.setTimeout(tick, 340);
-
     return () => {
-      window.removeEventListener('wheel', cancelAutoScroll);
-      window.removeEventListener('touchstart', cancelAutoScroll);
-      window.clearTimeout(startDelay);
-      if (stepTimer !== null) window.clearTimeout(stepTimer);
-      if (scrollTimer !== null) window.clearTimeout(scrollTimer);
+      unlockScroll();
     };
-  }, [heroTokens.total, isRtl, prefersReduced]);
+  }, [filmUnlocked, lockScroll, unlockScroll]);
 
-  const anchorRef = useRef<HTMLElement>(null);
-  const { scrollYProgress: anchorProgress } = useScroll({
-    target: anchorRef,
-    offset: ['start end', 'end start'],
-  });
-  const anchorLineOneX = useTransform(anchorProgress, [0, 1], isRtl ? [22, -16] : [-22, 16]);
-  const anchorLineTwoX = useTransform(anchorProgress, [0, 1], isRtl ? [-22, 16] : [22, -16]);
+  const handleFilmComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(FILM_SEEN_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    setFilmUnlocked(true);
+    unlockScroll();
+  }, [unlockScroll]);
 
-  const heroTypingDone = heroTypedCount >= heroTokens.total;
+  const handleReplayStart = useCallback(() => {
+    scrollToYInstant(0);
+    setFilmUnlocked(false);
+    lockScroll();
+  }, [lockScroll]);
+
+  const handleScrollToCapabilities = useCallback(() => {
+    if (!filmUnlocked) {
+      handleFilmComplete();
+    }
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById('capabilities');
+      if (target) {
+        scrollToElement(target, { offset: 0 });
+      }
+    });
+  }, [filmUnlocked, handleFilmComplete]);
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="bg-[#000000] text-[#FFFFFF]">
-      {/* ════════════════════════════════════════════════════════════════
-          OPENING TITLE — PURE BLACK (#000000), CENTERED, NO IMAGE
-          Types itself live, then smoothly scrolls straight into the film reel
-      ════════════════════════════════════════════════════════════════ */}
-      <section
-        data-zone-tone="dark"
-        className="relative z-0 min-h-[100svh] bg-[#000000] text-[#FFFFFF] flex items-center justify-center text-center px-6 sm:px-10 lg:px-14"
-      >
-        <h1 className="font-display font-normal text-center text-balance max-w-5xl">
-          <span className="sr-only">
-            {heroLine0} {heroLine1}
-          </span>
-          <span
-            aria-hidden="true"
-            className={`block text-[#FFFFFF] ${
-              isRtl
-                ? 'text-[clamp(2.8rem,7.2vw,6.2rem)] leading-[1.14]'
-                : 'text-[clamp(3.1rem,7.8vw,6.8rem)] leading-[0.98] tracking-[-0.03em]'
-            }`}
-          >
-            {heroTokens.a.map((item, idx) => {
-              const revealed = idx < heroTypedCount;
-              const isCaret =
-                !heroTypingDone &&
-                idx === heroTypedCount - 1 &&
-                heroTypedCount <= heroTokens.a.length;
-              return (
-                <span
-                  key={idx}
-                  data-caret={isCaret ? 'true' : undefined}
-                  style={{ opacity: revealed ? 1 : 0 }}
-                  className="inline data-[caret=true]:relative data-[caret=true]:after:content-[''] data-[caret=true]:after:absolute data-[caret=true]:after:top-[0.1em] data-[caret=true]:after:bottom-[0.06em] data-[caret=true]:after:end-[-5px] data-[caret=true]:after:w-[3px] data-[caret=true]:after:bg-[#B8471E]"
-                >
-                  {item.tok}
-                </span>
-              );
-            })}
-          </span>
-          <span
-            aria-hidden="true"
-            className={`block text-[#B8471E] ${
-              isRtl
-                ? 'text-[clamp(3rem,8vw,6.8rem)] leading-[1.12]'
-                : 'text-[clamp(3.4rem,8.4vw,7.4rem)] leading-[0.96] tracking-[-0.032em]'
-            }`}
-          >
-            {heroTokens.b.map((item, idx) => {
-              const globalIdx = heroTokens.a.length + idx;
-              const revealed = globalIdx < heroTypedCount;
-              const isCaret =
-                !heroTypingDone &&
-                globalIdx === heroTypedCount - 1 &&
-                heroTypedCount > heroTokens.a.length;
-              return (
-                <span
-                  key={idx}
-                  data-caret={isCaret ? 'true' : undefined}
-                  style={{ opacity: revealed ? 1 : 0 }}
-                  className="inline data-[caret=true]:relative data-[caret=true]:after:content-[''] data-[caret=true]:after:absolute data-[caret=true]:after:top-[0.1em] data-[caret=true]:after:bottom-[0.06em] data-[caret=true]:after:end-[-5px] data-[caret=true]:after:w-[3px] data-[caret=true]:after:bg-[#FFFFFF]"
-                >
-                  {item.tok}
-                </span>
-              );
-            })}
-          </span>
-        </h1>
-      </section>
-
-      {/* ════════════════════════════════════════════════════════════════
-          CONTINUOUS 9-FRAME FULL-BLEED LIVE-TYPING DOCUMENTARY REEL
-          Dissolves cleanly into pure white (#FFFFFF) Our Capabilities
-      ════════════════════════════════════════════════════════════════ */}
+      {/* Locked Zero-Scroll Cinema Screening Room */}
       <AboutFilmReel
-        frames={ABOUT_FILM_FRAMES}
+        manifestoFrames={ABOUT_FILM_FRAMES}
+        promiseFrames={ABOUT_PROMISE_FRAMES}
         lang={lang}
-        sectionId="story-reel"
-        dissolveTo="#FFFFFF"
+        initialUnlocked={initialUnlockedRef.current}
+        onFilmComplete={handleFilmComplete}
+        onScrollToCapabilities={handleScrollToCapabilities}
+        onReplayStart={handleReplayStart}
       />
 
-      {/* ════════════════════════════════════════════════════════════════
-          OUR CAPABILITIES — PURE WHITE (#FFFFFF), ZERO LINES, ZERO EYEBROWS
-      ════════════════════════════════════════════════════════════════ */}
+      {/* Daylight Capabilities Index — unlocked outside the film */}
       <section
         id="capabilities"
         data-zone-tone="light"
@@ -268,10 +188,7 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
                     {col.items.map((item, idx) => {
                       const itemLabel = t(item, lang);
                       const colLabel = t(col.title, lang);
-                      const packageId =
-                        col.id === 'strategy'
-                          ? 'restructure'
-                          : 'diagnostic';
+                      const packageId = col.id === 'strategy' ? 'restructure' : 'diagnostic';
                       const challengeSummary =
                         lang === 'fr'
                           ? `${itemLabel} (${colLabel}) — Je souhaite en discuter avec Atrium.`
@@ -310,50 +227,7 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
         </div>
       </section>
 
-      {/* ════════════════════════════════════════════════════════════════
-          TERRACOTTA ANCHOR (#B8471E) — BOLD, PURE, ZERO SUBTITLE
-      ════════════════════════════════════════════════════════════════ */}
-      <section
-        ref={anchorRef}
-        data-zone-tone="dark"
-        className="relative z-0 bg-[#B8471E] text-[#FFFFFF] py-28 sm:py-36 lg:py-44 px-6 sm:px-10 lg:px-14 overflow-hidden flex items-center justify-center text-center"
-      >
-        <h2 className="font-display font-normal text-center text-[#FFFFFF] text-balance max-w-5xl">
-          <motion.span
-            style={prefersReduced ? undefined : { x: anchorLineOneX }}
-            className={`block will-change-transform ${
-              isRtl
-                ? 'text-[clamp(2.4rem,6.4vw,5.4rem)] leading-[1.12]'
-                : 'text-[clamp(2.8rem,7vw,6.2rem)] leading-[0.98] tracking-[-0.028em]'
-            }`}
-          >
-            {ABOUT_COPY.anchorLines[lang][0]}
-          </motion.span>
-          <motion.span
-            style={prefersReduced ? undefined : { x: anchorLineTwoX }}
-            className={`block text-[#FFFFFF]/90 will-change-transform ${
-              isRtl
-                ? 'text-[clamp(2.4rem,6.4vw,5.4rem)] leading-[1.12]'
-                : 'text-[clamp(2.8rem,7vw,6.2rem)] leading-[0.98] tracking-[-0.028em]'
-            }`}
-          >
-            {ABOUT_COPY.anchorLines[lang][1]}
-          </motion.span>
-        </h2>
-      </section>
-
-      {/* ════════════════════════════════════════════════════════════════
-          4-FRAME FULL-BLEED PROMISES REEL (PURE BLACK, ZERO ORANGE WASH,
-          ZERO FLOATING TABS, DISSOLVES CLEANLY INTO TERRACOTTA CTA)
-      ════════════════════════════════════════════════════════════════ */}
-      <AboutFilmReel
-        frames={ABOUT_PROMISE_FRAMES}
-        lang={lang}
-        sectionId="promises-reel"
-        dissolveTo="#B8471E"
-      />
-
-      {/* Quiet Centered Closing CTA — Terracotta continuity, zero dividing lines */}
+      {/* Quiet Centered Closing CTA — Terracotta finale */}
       <section
         data-zone-tone="dark"
         className="relative z-0 bg-[#B8471E] text-[#FFFFFF] py-28 sm:py-36 px-6 sm:px-10 lg:px-14"
@@ -369,7 +243,7 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
             {t(ABOUT_COPY.closingLine, lang)}
           </h2>
 
-          <div className="flex items-center justify-center">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <AtriumButton
               variant="primary"
               onDark
@@ -379,6 +253,13 @@ export function WhoWeArePage({ lang, onNavigate }: WhoWeArePageProps) {
             >
               {t(ABOUT_COPY.closingPrimary, lang)}
             </AtriumButton>
+            <button
+              type="button"
+              onClick={() => onNavigate('scorecard', 'about_closing_scorecard')}
+              className="px-6 py-3.5 text-[14px] font-medium text-white/85 hover:text-white transition-colors duration-200 underline underline-offset-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            >
+              {t(ABOUT_COPY.closingSecondary, lang)}
+            </button>
           </div>
         </div>
       </section>

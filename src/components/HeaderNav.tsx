@@ -202,6 +202,7 @@ export const HeaderNav = memo(function HeaderNav({
   const [renderedDropdown, setRenderedDropdown] = useState<DropdownRouteKey>('method');
   const [hoveredItemIndex, setHoveredItemIndex] = useState(0);
   const [scrolledHeaderMode, setScrolledHeaderMode] = useState<'top' | 'hidden' | 'floating'>('top');
+  const [externalHidden, setExternalHidden] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
   const preloadTimerRef = useRef<number | null>(null);
   const isDropdownOpenRef = useRef(false);
@@ -334,7 +335,9 @@ export const HeaderNav = memo(function HeaderNav({
 
     const unsub = subscribeScrollVelocity((t) => sync(t.y));
     const onResize = () => scheduleToneSample();
+    const onSurfaceChange = () => scheduleToneSample();
     window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('atrium-surface-change', onSurfaceChange);
 
     const lateTimer = window.setTimeout(sampleHeaderTones, 220);
     const settleTimer = window.setTimeout(sampleHeaderTones, 700);
@@ -342,6 +345,7 @@ export const HeaderNav = memo(function HeaderNav({
     return () => {
       unsub();
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('atrium-surface-change', onSurfaceChange);
       window.clearTimeout(lateTimer);
       window.clearTimeout(settleTimer);
       if (toneRafRef.current !== null) {
@@ -365,7 +369,13 @@ export const HeaderNav = memo(function HeaderNav({
   }, [dropdownOpen]);
 
   useEffect(() => {
+    const onHeaderHidden = (e: Event) => {
+      const custom = e as CustomEvent<{ hidden?: boolean }>;
+      setExternalHidden(Boolean(custom.detail?.hidden));
+    };
+    window.addEventListener('atrium-header-hidden', onHeaderHidden);
     return () => {
+      window.removeEventListener('atrium-header-hidden', onHeaderHidden);
       document.documentElement.dataset.navDropdownOpen = 'false';
       window.dispatchEvent(
         new CustomEvent('atrium-nav-dropdown', { detail: { open: false } })
@@ -504,7 +514,7 @@ export const HeaderNav = memo(function HeaderNav({
           }
         }}
         className={`fixed top-0 left-0 right-0 z-40 pointer-events-none transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] bg-transparent ${
-          scrolledHeaderMode === 'hidden' && !dropdownOpen && !mobileMenuOpen
+          externalHidden || (scrolledHeaderMode === 'hidden' && !dropdownOpen && !mobileMenuOpen)
             ? '-translate-y-full opacity-0'
             : 'translate-y-0 opacity-100'
         }`}

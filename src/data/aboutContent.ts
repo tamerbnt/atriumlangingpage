@@ -17,22 +17,96 @@ export const ABOUT_MEDIA = {
   promiseBeyond: '/src/assets/images/about_promise_beyond_1798533975721.jpg',
 } as const;
 
-export type FilmRevealMode = 'slit' | 'iris' | 'curtain' | 'wide';
+export const ABOUT_FILM_MEDIA = {
+  exhaustion: {
+    src: '/src/assets/images/film/about_film_exhaustion_1798533955971.webp',
+    src1080: '/src/assets/images/film/about_film_exhaustion_1798533955971_1080.webp',
+    width: 1200,
+  },
+  copying: {
+    src: '/src/assets/images/film/about_film_m2_1798533953083.webp',
+    src1080: '/src/assets/images/film/about_film_m2_1798533953083_1080.webp',
+    width: 1200,
+  },
+  challenge: {
+    src: '/src/assets/images/film/about_film_challenge_1798533954562.webp',
+    src1080: '/src/assets/images/film/about_film_challenge_1798533954562_1080.webp',
+    width: 1200,
+  },
+  builders: {
+    src: '/src/assets/images/film/about_promise_builders_1798533974989.webp',
+    src1080: '/src/assets/images/film/about_promise_builders_1798533974989_1080.webp',
+    width: 1200,
+  },
+  goal: {
+    src: '/src/assets/images/film/about_film_goal_1798533955099.webp',
+    src1080: '/src/assets/images/film/about_film_goal_1798533955099_1080.webp',
+    width: 1200,
+  },
+  insideWalls: {
+    src: '/src/assets/images/film/about_promise_side_v3_1798534991428.webp',
+    src1080: '/src/assets/images/film/about_promise_side_v3_1798534991428_1080.webp',
+    width: 1376,
+  },
+  groundTruth: {
+    src: '/src/assets/images/film/about_film_ground_truth_1798533972809.webp',
+    src1080: '/src/assets/images/film/about_film_ground_truth_1798533972809_1080.webp',
+    width: 1200,
+  },
+  teams: {
+    src: '/src/assets/images/film/about_film_clarity_1798533973581.webp',
+    src1080: '/src/assets/images/film/about_film_clarity_1798533973581_1080.webp',
+    width: 1200,
+  },
+  beyondDeal: {
+    src: '/src/assets/images/film/about_promise_beyond_1798533975721.webp',
+    src1080: '/src/assets/images/film/about_promise_beyond_1798533975721_1080.webp',
+    width: 1200,
+  },
+} as const;
+
+export type FilmTransitionMode = 'cut' | 'slug-black' | 'dissolve';
+export type FilmCameraMode = 'locked' | 'push-subtle' | 'push-slow' | 'pull-slow';
+export type FilmTextRevealMode = 'mask' | 'focus';
+export type FilmScaleMode = 'hero' | 'intimate';
+export type FilmTextZone = 'upper' | 'lower';
 
 export interface AboutFilmFrame {
   id: string;
   statement: LocalizedText;
-  /**
-   * Optional Method-page Left · Center · Right midline micro-type triplet.
-   * When omitted (long emotional confessions), renders as a refined centered
-   * cinema whisper subtitle along the horizontal midline.
-   */
-  midlineParts?: Record<'en' | 'fr' | 'ar', [string, string, string]>;
+  /** Full-size WebP asset (<= 220KB). Original JPGs remain in src/assets/images for other pages. */
   image: string;
+  /** Mobile 1080w WebP asset for responsive srcset. */
+  image1080: string;
+  /** Natural width of the full-size image for accurate srcset descriptor. */
+  imageWidth: number;
   imageAlt: LocalizedText;
   objectPosition: string;
-  reveal: FilmRevealMode;
-  driftDir: 1 | -1;
+  /** Focal origin for motivated tripod camera movement (constant linear velocity, 120ms ease-to-rest). */
+  focalOrigin: string;
+  /** Disciplined cinema transition entering this shot. */
+  transitionIn: FilmTransitionMode;
+  /** Dead-black slug duration (88–123ms per side) or single dissolve duration (780ms). */
+  transitionMs: number;
+  /** Motivated camera motion — max 5 moving shots across the entire film; all others dead locked. */
+  camera: FilmCameraMode;
+  /** Typography reveal: 'mask' everywhere except Scene 11 finale ('focus'). */
+  textReveal: FilmTextRevealMode;
+  /** Visual scale contrast: hero statements vs intimate observations. */
+  scale: FilmScaleMode;
+  /** Lowest-detail negative space zone selected per orientation so text never sits on the subject. */
+  textZone: {
+    landscape: FilmTextZone;
+    portrait: FilmTextZone;
+  };
+  /** Optional fixed override duration (ms) for intentional film exceptions (06 goal, 11 finale floor). */
+  fixedDurationMs?: number;
+  /** Minimum duration floor (ms), applied on top of 1.1s + 0.28s * words. */
+  minDurationMs: number;
+  /** Optional early text exit (ms before cut) so the bare room stares back in silence. */
+  earlyTextOutMs?: number;
+  /** Baked per-scene CSS color grade (progressive saturation 0.70 -> 0.92, no soft-light wash layer). */
+  grade: string;
 }
 
 export interface CapabilityColumn {
@@ -42,274 +116,261 @@ export interface CapabilityColumn {
 }
 
 export const ABOUT_FILM_FRAMES: AboutFilmFrame[] = [
+  // 02 — Exhaustion (Act I: Pressure, narrowing push, mirrors Scene 11 exactly)
   {
-    id: 'manifesto-1',
+    id: 'exhaustion',
     statement: {
-      en: 'Business deserves better than guesswork and recycled templates.',
-      fr: 'Une entreprise mérite mieux que l’improvisation et les modèles recyclés.',
-      ar: 'الأعمال تستحق ما هو أصدق من التخمين والقوالب المكرّرة.',
+      en: 'Most businesses were never designed. They piled up.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'La plupart des entreprises n’ont jamais été conçues. Elles se sont accumulées.',
+      ar: 'معظم الشركات لم تُصمَّم يوماً. بل تراكمت.',
     },
-    midlineParts: {
-      en: ['Business deserves better', 'than guesswork', 'and recycled templates.'],
-      fr: ['Une entreprise mérite mieux', 'que l’improvisation', 'et les modèles recyclés.'],
-      ar: ['الأعمال تستحق', 'ما هو أصدق من التخمين', 'والقوالب المكرّرة.'],
-    },
-    image: ABOUT_MEDIA.filmM1,
+    image: ABOUT_FILM_MEDIA.exhaustion.src,
+    image1080: ABOUT_FILM_MEDIA.exhaustion.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.exhaustion.width,
     imageAlt: {
-      en: 'Overhead direct-flash view of generic photocopied paper stacks fanned beside a closed black notebook on a brushed steel table',
-      fr: 'Vue plongeante au flash de piles de feuilles photocopiées identiques à côté d’un carnet noir fermé sur une table en acier',
-      ar: 'لقطة علوية بالفلاش لأوراق منسوخة متشابهة بجانب دفتر أسود مغلق على طاولة فولاذية',
+      en: 'Brushed steel table crowded with dog-eared folders, crumpled slips, and half-empty coffee glass beside one untouched black notebook',
+      fr: 'Table en acier encombrée de dossiers cornés, reçus froissés et verre de café face à un carnet noir intact',
+      ar: 'طاولة فولاذية مزدحمة بملفات متعبة وإيصالات مجعّدة وكوب قهوة بجانب دفتر أسود لم يُلمس',
     },
-    objectPosition: '50% 50%',
-    reveal: 'slit',
-    driftDir: 1,
+    objectPosition: '50% 48%',
+    focalOrigin: '50% 48%',
+    transitionIn: 'slug-black',
+    transitionMs: 200,
+    camera: 'push-slow',
+    textReveal: 'mask',
+    scale: 'intimate',
+    textZone: { landscape: 'upper', portrait: 'lower' },
+    minDurationMs: 4000,
+    grade: 'contrast(1.13) saturate(0.70) brightness(0.92)',
   },
+  // 03 — Cost (human cost with local currency)
   {
-    id: 'manifesto-2',
+    id: 'copying',
     statement: {
-      en: 'Playing it safe and copying the playbook next door is how good companies quietly lose their edge.',
-      fr: 'Copier ce qui se fait à côté est la manière la plus silencieuse de perdre son avantage.',
-      ar: 'تقليد ما يفعله الآخرون هو أهدأ طريقة تفقد بها الشركة قوتها.',
+      en: 'Hours leak. Dinars leak. Sleep goes first.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Les heures fuient. Les dinars fuient. Le sommeil part en premier.',
+      ar: 'الساعات تتسرّب. والدنانير تتسرّب. والنوم أول ما يضيع.',
     },
-    image: ABOUT_MEDIA.filmM2,
+    image: ABOUT_FILM_MEDIA.copying.src,
+    image1080: ABOUT_FILM_MEDIA.copying.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.copying.width,
     imageAlt: {
       en: 'Two identical worn kraft folders overlapping crookedly beside a blunt pencil on a brushed steel cube in hard side flash',
       fr: 'Deux dossiers kraft identiques posés de travers à côté d’un crayon émoussé sur un cube en acier',
       ar: 'ملفان متطابقان متداخلان بغير نظام بجانب قلم غير مبري على طاولة فولاذية',
     },
     objectPosition: '50% 48%',
-    reveal: 'iris',
-    driftDir: -1,
+    focalOrigin: '48% 50%',
+    transitionIn: 'cut',
+    transitionMs: 0,
+    camera: 'locked',
+    textReveal: 'mask',
+    scale: 'intimate',
+    textZone: { landscape: 'upper', portrait: 'upper' },
+    minDurationMs: 3100,
+    grade: 'contrast(1.13) saturate(0.73) brightness(0.93)',
   },
+  // 04 — Clearing (starts the table motif)
   {
-    id: 'manifesto-3',
+    id: 'challenge',
     statement: {
-      en: 'When everyone runs the same way, building it properly is the greatest opportunity.',
-      fr: 'Quand tout le monde travaille de la même façon, bien construire devient le plus grand avantage.',
-      ar: 'حين يسير الجميع بنفس الطريقة، يصبح البناء الصحيح هو أعظم فرصة.',
+      en: 'So we begin by clearing the table.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Alors nous commençons par dégager la table.',
+      ar: 'لذلك نبدأ بإخلاء الطاولة.',
     },
-    midlineParts: {
-      en: ['When everyone runs the same way,', 'building it properly is', 'the greatest opportunity.'],
-      fr: ['Quand tout le monde travaille ainsi,', 'bien construire devient', 'le plus grand avantage.'],
-      ar: ['حين يسير الجميع بنفس الطريقة،', 'يصبح البناء الصحيح', 'هو أعظم فرصة.'],
-    },
-    image: ABOUT_MEDIA.filmM3,
-    imageAlt: {
-      en: 'Brushed steel ruler aligning a crisp blank sheet beside a black hardcover notebook and matte pen',
-      fr: 'Règle en acier brossé alignant une feuille blanche neuve à côté d’un carnet noir et d’un stylo mat',
-      ar: 'مسطرة فولاذية تضبط ورقة بيضاء نقية بجانب دفتر أسود وقلم داكن',
-    },
-    objectPosition: '50% 50%',
-    reveal: 'curtain',
-    driftDir: 1,
-  },
-  {
-    id: 'mission-challenge',
-    statement: {
-      en: 'Help ambitious founders escape the culture of “that’s just how it’s done here.”',
-      fr: 'Aider les dirigeants ambitieux à sortir du «\u00A0c’est comme ça qu’on fait ici\u00A0».',
-      ar: 'مساعدة المؤسسين الطموحين على تجاوز فكرة «هكذا يُدار الأمر هنا».',
-    },
-    midlineParts: {
-      en: ['Help ambitious founders', 'escape the culture of', '“that’s just how it’s done here.”'],
-      fr: ['Aider les dirigeants ambitieux', 'à sortir du', '«\u00A0c’est comme ça qu’on fait ici\u00A0».'],
-      ar: ['مساعدة المؤسسين الطموحين', 'على تجاوز فكرة', '«هكذا يُدار الأمر هنا».'],
-    },
-    image: ABOUT_MEDIA.filmChallenge,
+    image: ABOUT_FILM_MEDIA.challenge.src,
+    image1080: ABOUT_FILM_MEDIA.challenge.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.challenge.width,
     imageAlt: {
       en: 'Hand in a cream linen sleeve pushing aside a rubber-banded bundle of aged curled paper slips on the steel table',
       fr: 'Main en manche de lin crème écartant une liasse de vieux papiers ficelés sur la table en acier',
       ar: 'يد بكمّ كتاني فاتح تبعد حزمة أوراق قديمة مربوطة عن الطاولة الفولاذية',
     },
     objectPosition: '50% 48%',
-    reveal: 'slit',
-    driftDir: -1,
+    focalOrigin: '50% 44%',
+    transitionIn: 'cut',
+    transitionMs: 0,
+    camera: 'locked',
+    textReveal: 'mask',
+    scale: 'hero',
+    textZone: { landscape: 'upper', portrait: 'lower' },
+    minDurationMs: 3100,
+    grade: 'contrast(1.11) saturate(0.78) brightness(0.95)',
   },
+  // 05 — Structure (geometric match-cut partner into Scene 06 sun shaft)
   {
-    id: 'mission-goal',
+    id: 'no-handoffs',
     statement: {
-      en: 'Build a better way forward.',
-      fr: 'Construire une meilleure façon d’avancer.',
-      ar: 'بناء طريق أفضل للأمام.',
+      en: 'Then we draw the structure, one straight line at a time.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Puis nous dessinons la structure, un trait droit après l’autre.',
+      ar: 'ثم نرسم البنية، خطاً مستقيماً بعد خط.',
     },
-    midlineParts: {
-      en: ['Build', 'a better way', 'forward.'],
-      fr: ['Construire', 'une meilleure façon', 'd’avancer.'],
-      ar: ['بناء', 'طريق أفضل', 'للأمام.'],
+    image: ABOUT_FILM_MEDIA.builders.src,
+    image1080: ABOUT_FILM_MEDIA.builders.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.builders.width,
+    imageAlt: {
+      en: 'Hands in a mustard knit sleeve drawing a crisp straight line along a steel ruler onto thick white paper',
+      fr: 'Mains en pull moutarde traçant une ligne droite nette le long d’une règle en acier',
+      ar: 'يدان بكنزة خردلية ترسمان خطاً مستقيماً دقيقاً بمسطرة فولاذية على ورق أبيض سميك',
     },
-    image: ABOUT_MEDIA.filmGoal,
+    objectPosition: '50% 50%',
+    focalOrigin: '52% 52%',
+    transitionIn: 'cut',
+    transitionMs: 0,
+    camera: 'locked',
+    textReveal: 'mask',
+    scale: 'hero',
+    textZone: { landscape: 'lower', portrait: 'lower' },
+    minDurationMs: 4200,
+    grade: 'contrast(1.09) saturate(0.83) brightness(0.96)',
+  },
+  // 06 — Seeing (daylight breath exception: 3.8s, early word exit, pull-out release)
+  {
+    id: 'goal',
+    statement: {
+      en: 'And the owner finally sees the whole business.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Et le dirigeant voit enfin toute son entreprise.',
+      ar: 'وأخيراً يرى صاحب العمل مشروعه كاملاً.',
+    },
+    image: ABOUT_FILM_MEDIA.goal.src,
+    image1080: ABOUT_FILM_MEDIA.goal.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.goal.width,
     imageAlt: {
       en: 'Sharp diagonal shaft of morning light crossing herringbone parquet toward a clean steel table and single black notebook',
       fr: 'Rayon de lumière matinale traversant le parquet vers une table en acier dégagée et un carnet noir',
       ar: 'شعاع شمس صباحي يعبر الأرضية الخشبية نحو طاولة فولاذية هادئة ودفتر أسود',
     },
-    objectPosition: '50% 52%',
-    reveal: 'wide',
-    driftDir: 1,
-  },
-  {
-    id: 'conviction-exhaustion',
-    statement: {
-      en: 'We’ve spent years watching great businesses drown inside broken systems. Now we’re rewriting how they run.',
-      fr: 'Nous avons vu trop de belles entreprises s’épuiser dans de mauvais systèmes. Aujourd’hui, nous réécrivons leur façon de tourner.',
-      ar: 'قضينا سنوات نرى شركات قوية تُستنزف داخل أنظمة مكسورة. اليوم نُعيد كتابة طريقة عملها.',
-    },
-    image: ABOUT_MEDIA.filmExhaustion,
-    imageAlt: {
-      en: 'Brushed steel table crowded with dog-eared folders, crumpled slips, and half-empty coffee glass beside one untouched black notebook',
-      fr: 'Table en acier encombrée de dossiers cornés, reçus froissés et verre de café face à un carnet noir intact',
-      ar: 'طاولة فولاذية مزدحمة بملفات متعبة وإيصالات مجعّدة وكوب قهوة بجانب دفتر أسود لم يُلمس',
-    },
-    objectPosition: '50% 46%',
-    reveal: 'slit',
-    driftDir: -1,
-  },
-  {
-    id: 'uniting-vision',
-    statement: {
-      en: 'We’re united by a singular vision to create an unusual kind of company.',
-      fr: 'Nous sommes unis par une vision simple\u00A0: bâtir une entreprise d’un autre genre.',
-      ar: 'تجمعنا رؤية واحدة: أن نبني شركة مختلفة تماماً عمّا اعتدت عليه.',
-    },
-    midlineParts: {
-      en: ['We’re united', 'by a singular vision', 'to create an unusual kind of company.'],
-      fr: ['Nous sommes unis', 'par une vision simple\u00A0:', 'bâtir une entreprise d’un autre genre.'],
-      ar: ['تجمعنا رؤية واحدة:', 'أن نبني شركة مختلفة', 'تماماً عمّا اعتدت عليه.'],
-    },
-    image: ABOUT_MEDIA.filmUnity,
-    imageAlt: {
-      en: 'Cleared steel table with one open blank notebook squared between two collaborators’ hands in cream linen and mustard knit sleeves',
-      fr: 'Table en acier dégagée avec un carnet ouvert entre deux paires de mains en lin crème et pull moutarde',
-      ar: 'طاولة فولاذية صافية يتوسطها دفتر مفتوح بين يدي شريكين بقميص فاتح وكنزة خردلية',
-    },
-    objectPosition: '50% 54%',
-    reveal: 'iris',
-    driftDir: 1,
-  },
-  {
-    id: 'quote-founders',
-    statement: {
-      en: 'Nobody needs another speech. What actually lifts the weight is laying what’s broken on the table—and facing it together.',
-      fr: 'Personne n’a besoin d’un discours de plus. Ce qui soulage vraiment, c’est de poser ce qui bloque sur la table\u00A0— et de le regarder en face, ensemble.',
-      ar: 'لا أحد يحتاج إلى خطاب جديد. ما يزيل الثقل حقاً هو وضع ما يتعطّل على الطاولة، ومواجهته معاً بوضوح.',
-    },
-    image: ABOUT_MEDIA.filmGroundTruth,
-    imageAlt: {
-      en: 'Hand pointing plainly at a creased white sheet beside a thick maroon ledger and folded eyeglasses on brushed steel',
-      fr: 'Main désignant une feuille pliée à côté d’un registre bordeaux et de lunettes posées sur l’acier',
-      ar: 'يد تشير بوضوح إلى ورقة مطوية بجانب سجل عنّابي ونظارة موضوعة على الفولاذ',
-    },
-    objectPosition: '50% 42%',
-    reveal: 'curtain',
-    driftDir: -1,
-  },
-  {
-    id: 'quote-teams',
-    statement: {
-      en: 'When a team stops guessing and finally trusts the numbers in front of them, the whole room changes. That is the work we care about.',
-      fr: 'Quand une équipe arrête de deviner et fait enfin confiance aux chiffres devant elle, toute la dynamique change. C’est ce travail-là qui compte.',
-      ar: 'حين يتوقف الفريق عن التخمين ويثق أخيراً في الأرقام أمامه، يتغير إيقاع العمل كله. هذا ما نعمل من أجله.',
-    },
-    image: ABOUT_MEDIA.filmClarity,
-    imageAlt: {
-      en: 'Two collaborators seen quietly from behind agreeing over a crisp clean sheet and closed black notebook on steel',
-      fr: 'Deux collaborateurs vus de dos en accord calme devant une feuille nette et un carnet noir sur l’acier',
-      ar: 'شريكان من الخلف في هدوء ووضوح أمام ورقة منظمة ودفتر أسود مغلق على الفولاذ',
-    },
-    objectPosition: '50% 48%',
-    reveal: 'wide',
-    driftDir: 1,
+    objectPosition: '50% 50%',
+    focalOrigin: '52% 52%',
+    transitionIn: 'cut',
+    transitionMs: 0,
+    camera: 'pull-slow',
+    textReveal: 'mask',
+    scale: 'hero',
+    textZone: { landscape: 'upper', portrait: 'upper' },
+    fixedDurationMs: 3800,
+    minDurationMs: 3800,
+    earlyTextOutMs: 680,
+    grade: 'contrast(1.07) saturate(0.87) brightness(0.98)',
   },
 ];
 
 export const ABOUT_PROMISE_FRAMES: AboutFilmFrame[] = [
+  // 08 — Inside Walls (Act IV: Inside the Room — "we" and "you" voice shift)
   {
-    id: 'promise-side-by-side',
+    id: 'inside-walls',
     statement: {
-      en: 'We step inside your walls, and your people become our people.',
-      fr: 'Nous entrons dans vos murs, et vos équipes deviennent notre équipe.',
-      ar: 'ندخل داخل ميدانكم، ويصبح فريقكم فريقنا.',
+      en: 'We work inside your walls. Your people become our people.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Nous travaillons dans vos murs. Vos équipes deviennent notre équipe.',
+      ar: 'نعمل داخل ميدانكم، ويصبح فريقكم فريقنا.',
     },
-    midlineParts: {
-      en: ['We step inside your walls,', 'and your people become', 'our people.'],
-      fr: ['Nous entrons dans vos murs,', 'et vos équipes deviennent', 'notre équipe.'],
-      ar: ['ندخل داخل ميدانكم،', 'ويصبح فريقكم', 'فريقنا.'],
-    },
-    image: ABOUT_MEDIA.promiseSide,
+    image: ABOUT_FILM_MEDIA.insideWalls.src,
+    image1080: ABOUT_FILM_MEDIA.insideWalls.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.insideWalls.width,
     imageAlt: {
       en: 'Three colleagues working shoulder-to-shoulder over an open ledger inside a real Algiers workshop and warehouse floor',
       fr: 'Trois collègues réunis côte à côte autour d’un registre ouvert dans un véritable atelier et entrepôt à Alger',
       ar: 'ثلاثة زملاء يعملون جنباً إلى جنب حول سجل مفتوح داخل ورشة ومخزن حقيقي في الجزائر العاصمة',
     },
     objectPosition: '50% 42%',
-    reveal: 'slit',
-    driftDir: 1,
+    focalOrigin: '50% 44%',
+    transitionIn: 'slug-black',
+    transitionMs: 200,
+    camera: 'push-subtle',
+    textReveal: 'mask',
+    scale: 'hero',
+    textZone: { landscape: 'lower', portrait: 'lower' },
+    minDurationMs: 3900,
+    grade: 'contrast(1.08) saturate(0.86) brightness(0.96)',
   },
+  // 09 — Table payoff (pays off the table from Scene 04)
   {
-    id: 'promise-builders-first',
+    id: 'ground-truth',
     statement: {
-      en: 'No handoffs. No spectators. Everyone in the room is here to make it hold.',
-      fr: 'Aucun relais. Aucun spectateur. Chaque personne présente est là pour que ça tienne.',
-      ar: 'بلا وسطاء. بلا متفرجين. كل من في الغرفة هنا ليثبت الأثر.',
+      en: 'Now put what’s broken on the table. Face it together.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Posez maintenant ce qui bloque sur la table. Regardons-le ensemble.',
+      ar: 'ضعوا الآن ما يتعطّل على الطاولة، وواجهوه معاً.',
     },
-    midlineParts: {
-      en: ['No handoffs. No spectators.', 'Everyone in the room is here', 'to make it hold.'],
-      fr: ['Aucun relais. Aucun spectateur.', 'Chaque personne présente est là', 'pour que ça tienne.'],
-      ar: ['بلا وسطاء. بلا متفرجين.', 'كل من في الغرفة هنا', 'ليثبت الأثر.'],
-    },
-    image: ABOUT_MEDIA.promiseBuilders,
+    image: ABOUT_FILM_MEDIA.groundTruth.src,
+    image1080: ABOUT_FILM_MEDIA.groundTruth.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.groundTruth.width,
     imageAlt: {
-      en: 'Hands in a mustard knit sleeve drawing a crisp straight line along a steel ruler onto thick white paper',
-      fr: 'Mains en pull moutarde traçant une ligne droite nette le long d’une règle en acier',
-      ar: 'يدان بكنزة خردلية ترسمان خطاً مستقيماً دقيقاً بمسطرة فولاذية على ورق أبيض سميك',
-    },
-    objectPosition: '50% 48%',
-    reveal: 'curtain',
-    driftDir: -1,
-  },
-  {
-    id: 'promise-day-one',
-    statement: {
-      en: 'The work starts the moment we talk. Every detail already counts.',
-      fr: 'Le travail commence dès notre premier échange. Chaque détail compte déjà.',
-      ar: 'يبدأ العمل من أول حديث. كل تفصيلة تصنع الفارق.',
-    },
-    midlineParts: {
-      en: ['The work starts', 'the moment we talk.', 'Every detail already counts.'],
-      fr: ['Le travail commence', 'dès notre premier échange.', 'Chaque détail compte déjà.'],
-      ar: ['يبدأ العمل', 'من أول حديث.', 'كل تفصيلة تصنع الفارق.'],
-    },
-    image: ABOUT_MEDIA.promiseDayOne,
-    imageAlt: {
-      en: 'Hand cracking open a fresh black hardcover notebook beside a pen and black coffee glass on brushed steel',
-      fr: 'Main ouvrant un carnet noir neuf à côté d’un stylo et d’un café sur la table en acier',
-      ar: 'يد تفتح دفتراً أسود جديداً بجانب قلم وكوب قهوة على الفولاذ المصقول',
+      en: 'Hand pointing plainly at a creased white sheet beside a thick maroon ledger and folded eyeglasses on brushed steel',
+      fr: 'Main désignant une feuille pliée à côté d’un registre bordeaux et de lunettes posées sur l’acier',
+      ar: 'يد تشير بوضوح إلى ورقة مطوية بجانب سجل عنّابي ونظارة موضوعة على الفولاذ',
     },
     objectPosition: '50% 42%',
-    reveal: 'iris',
-    driftDir: 1,
+    focalOrigin: '48% 42%',
+    transitionIn: 'cut',
+    transitionMs: 0,
+    camera: 'locked',
+    textReveal: 'mask',
+    scale: 'intimate',
+    textZone: { landscape: 'lower', portrait: 'lower' },
+    minDurationMs: 3900,
+    grade: 'contrast(1.08) saturate(0.88) brightness(0.95)',
   },
+  // 10 — Outcome (two parallel outcomes delivering "Yours to Keep", pull-out release)
   {
-    id: 'promise-beyond-deal',
+    id: 'teams',
+    statement: {
+      en: 'A team that trusts its numbers. A business that runs without us.',
+      // needs_review: FR/AR draft provided for native review
+      fr: 'Une équipe qui fait confiance à ses chiffres. Une entreprise qui tourne sans nous.',
+      ar: 'فريق يثق بأرقامه. ومشروع يعمل من دوننا.',
+    },
+    image: ABOUT_FILM_MEDIA.teams.src,
+    image1080: ABOUT_FILM_MEDIA.teams.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.teams.width,
+    imageAlt: {
+      en: 'Two collaborators seen quietly from behind agreeing over a crisp clean sheet and closed black notebook on steel',
+      fr: 'Deux collaborateurs vus de dos en accord calme devant une feuille nette et un carnet noir sur l’acier',
+      ar: 'شريكان من الخلف في هدوء ووضوح أمام ورقة منظمة ودفتر أسود مغلق على الفولاذ',
+    },
+    objectPosition: '50% 48%',
+    focalOrigin: '50% 46%',
+    transitionIn: 'cut',
+    transitionMs: 0,
+    camera: 'pull-slow',
+    textReveal: 'mask',
+    scale: 'intimate',
+    textZone: { landscape: 'upper', portrait: 'lower' },
+    minDurationMs: 4500,
+    grade: 'contrast(1.06) saturate(0.91) brightness(0.97)',
+  },
+  // 11 — Beyond Deal (exact reverse mirror of Scene 02, ONLY dissolve, ONLY focus reveal, >= 5.4s)
+  {
+    id: 'beyond-deal',
     statement: {
       en: 'We don’t show up for a contract. We show up for what you’re building.',
       fr: 'Nous ne venons pas pour un contrat. Nous venons pour ce que vous bâtissez.',
       ar: 'لا نحضر من أجل عقد. نحن نحضر من أجل ما تبنونه.',
     },
-    midlineParts: {
-      en: ['We don’t show up for a contract.', 'We show up for', 'what you’re building.'],
-      fr: ['Nous ne venons pas pour un contrat.', 'Nous venons pour', 'ce que vous bâtissez.'],
-      ar: ['لا نحضر من أجل عقد.', 'نحن نحضر من أجل', 'ما تبنونه.'],
-    },
-    image: ABOUT_MEDIA.promiseBeyond,
+    image: ABOUT_FILM_MEDIA.beyondDeal.src,
+    image1080: ABOUT_FILM_MEDIA.beyondDeal.src1080,
+    imageWidth: ABOUT_FILM_MEDIA.beyondDeal.width,
     imageAlt: {
       en: 'Two closed hardcover notebooks stacked cleanly beside folded glasses on the steel cube in front of an empty oxblood chair',
       fr: 'Deux carnets fermés empilés proprement avec des lunettes sur le cube en acier devant le fauteuil bordeaux vide',
       ar: 'دفتران مغلقان مرتبان بهدوء بجانب نظارة على الطاولة الفولاذية أمام الكرسي الجلدي الفارغ',
     },
     objectPosition: '50% 48%',
-    reveal: 'wide',
-    driftDir: -1,
+    focalOrigin: '50% 48%',
+    transitionIn: 'dissolve',
+    transitionMs: 780,
+    camera: 'pull-slow',
+    textReveal: 'focus',
+    scale: 'hero',
+    textZone: { landscape: 'upper', portrait: 'lower' },
+    minDurationMs: 5400,
+    grade: 'contrast(1.07) saturate(0.92) brightness(0.96)',
   },
 ];
 
@@ -327,7 +388,8 @@ export const ABOUT_COPY = {
   anchorLines: {
     en: ['Ours to Build.', 'Yours to Keep.'],
     fr: ['À nous de bâtir.', 'À vous de garder.'],
-    ar: ['نبنيه بإتقان.', 'وتحتفظ به لك.'],
+    // needs_review: AR draft provided for native review
+    ar: ['علينا أن نبني.', 'ولكم أن تحتفظوا.'],
   } satisfies Record<'en' | 'fr' | 'ar', [string, string]>,
   closingLine: {
     en: 'Ambitious work deserves honest partners.',
@@ -344,6 +406,18 @@ export const ABOUT_COPY = {
     fr: 'Faire le Scorecard',
     ar: 'ابدأ التقييم',
   } satisfies LocalizedText,
+  filmControls: {
+    play: { en: 'Play', fr: 'Lecture', ar: 'تشغيل' },
+    pause: { en: 'Pause', fr: 'Pause', ar: 'إيقاف' },
+    skip: { en: 'Skip', fr: 'Passer', ar: 'تخطّي' },
+    replay: { en: 'Replay', fr: 'Revoir', ar: 'إعادة' },
+    scroll: { en: 'Scroll', fr: 'Défiler', ar: 'مرّر' },
+    playingHint: {
+      en: 'Film playing — tap Skip to scroll',
+      fr: 'Film en lecture — touchez Passer pour défiler',
+      ar: 'الفيلم قيد العرض — اضغط تخطّي للتمرير',
+    },
+  },
 } as const;
 
 /**
