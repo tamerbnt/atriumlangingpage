@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { ArrowDown, Captions, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import {
+  ArrowDown,
+  Captions,
+  ChevronDown,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import {
   ABOUT_COPY,
   AboutFilmFrame,
   ATRIUM_MONTAGE_BEATS,
+  FILM_PARTS,
   FilmMontageBeat,
+  FilmPartId,
   MontageClipRef,
   MontageFilterPreset,
   PROOF_COLLAGE_IMAGES,
@@ -45,15 +59,14 @@ const FILTER_CSS: Record<MontageFilterPreset, string> = {
   'warm-glow': 'contrast(1.08) saturate(1.14) brightness(1.04) sepia(0.16)',
 };
 
-// Centered cinematic reference stage (S22–S27, ~2.06:1) with full motion per layer (1.2s–1.45s)
+// Centered cinematic reference stage (S22–S27, ~2.06:1) with smooth motion per layer (1.55s across 4 layers)
 const REF_STAGE_RATIO = 2.06;
-const REF_STACK_TIMINGS_MS = [0, 1200, 2450, 3700, 4950] as const;
+const REF_STACK_TIMINGS_MS = [0, 1550, 3100, 4650] as const;
 const REF_STACK_BOXES = [
   { left: 23.0, top: 9.0, width: 54.0, height: 82.0, zIndex: 10 }, // L1 anchor frame (center 50/50)
-  { left: 17.0, top: 8.0, width: 66.0, height: 84.0, zIndex: 12 }, // L2 cool sage archival (center 50/50)
-  { left: 21.0, top: 16.0, width: 58.0, height: 68.0, zIndex: 14 }, // L3 doctor daylight inset (center 50/50)
-  { left: 20.0, top: 8.0, width: 60.0, height: 84.0, zIndex: 16 }, // L4 dark thermal slab (center 50/50)
-  { left: 16.0, top: 16.0, width: 68.0, height: 68.0, zIndex: 18 }, // L5 wide macro bar (center 50/50)
+  { left: 17.0, top: 8.0, width: 66.0, height: 84.0, zIndex: 12 }, // L2 cold coffee archival (center 50/50)
+  { left: 21.0, top: 16.0, width: 58.0, height: 68.0, zIndex: 14 }, // L3 sage receipt inset (center 50/50)
+  { left: 16.0, top: 16.0, width: 68.0, height: 68.0, zIndex: 16 }, // L4 wide silent car bar (center 50/50)
 ] as const;
 const REF_RESET_BOX = { left: 6.8, top: 13.2, width: 86.2, height: 75.8 } as const;
 const REF_BLEED_STILL = '/film/a06_bleed.jpg';
@@ -192,7 +205,23 @@ export function AboutFilmReel({
   const [soundMuted, setSoundMuted] = useState<boolean>(false);
   const [audioUnlocked, setAudioUnlocked] = useState<boolean>(false);
   const [showScript, setShowScript] = useState<boolean>(true);
+  const [rulesOpen, setRulesOpen] = useState<boolean>(false);
+  const [inspectedRulePart, setInspectedRulePart] = useState<FilmPartId>('p1');
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [centerFlash, setCenterFlash] = useState<{
+    kind: 'play' | 'pause';
+    seq: number;
+  } | null>(null);
+  const [scrubHover, setScrubHover] = useState<{
+    ratio: number;
+    timeMs: number;
+    partLabel: string;
+  } | null>(null);
 
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const rulesOpenRef = useRef<boolean>(false);
+  const rulesNavRef = useRef<HTMLElement | null>(null);
+  rulesOpenRef.current = rulesOpen;
   const audioRef = useRef<FilmAudioEngine | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const videoSlotRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -206,6 +235,8 @@ export function AboutFilmReel({
   const rafRef = useRef<number | null>(null);
   const hudTimerRef = useRef<number | null>(null);
   const swipeHintTimerRef = useRef<number | null>(null);
+  const centerFlashTimerRef = useRef<number | null>(null);
+  const isScrubbingRef = useRef<boolean>(false);
   const lastGrainTickRef = useRef<number>(0);
   const grainIntervalRef = useRef<number>(78);
   const lastTypeTickRef = useRef<number>(-1);
@@ -216,6 +247,7 @@ export function AboutFilmReel({
   const touchStartYRef = useRef<number | null>(null);
 
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const progressThumbRef = useRef<HTMLDivElement | null>(null);
   const grainRef = useRef<HTMLDivElement | null>(null);
   const flashRef = useRef<HTMLDivElement | null>(null);
   const gateLeakRef = useRef<HTMLDivElement | null>(null);
@@ -310,10 +342,14 @@ export function AboutFilmReel({
           return { left: '0%', top: '0%', width: '100%', height: '100%' };
         }
         switch (shape) {
+          case 'soft-box':
+            return { left: '26%', top: '16%', width: '48%', height: '68%' };
+          case 'tall-pillar':
+            return { left: '21%', top: '0%', width: '58%', height: '100%' };
           case 'wide-strip':
             return { left: '4%', top: '18%', width: '92%', height: '64%' };
           case 'archival-4-3':
-            return { left: '15%', top: '9%', width: '70%', height: '82%' };
+            return { left: '16%', top: '9%', width: '68%', height: '82%' };
           case 'tight-box':
             return { left: '20%', top: '14%', width: '60%', height: '72%' };
           case 'tiny-center':
@@ -323,7 +359,7 @@ export function AboutFilmReel({
           case 'echo-sandwich':
             return { left: '16%', top: '12%', width: '68%', height: '76%' };
           case 'wide-banner':
-            return { left: '9%', top: '19%', width: '82%', height: '62%' };
+            return { left: '0%', top: '13%', width: '100%', height: '74%' };
           default:
             return { left: '7%', top: '11%', width: '86%', height: '78%' };
         }
@@ -366,14 +402,20 @@ export function AboutFilmReel({
           const isNostalgic = beat.frameShape === 'nostalgic-8mm';
           const isNeg = beat.kind === 'negative-burn';
           const isIrWash = beat.kind === 'infrared-bleach';
-          const shouldFeather = !beat.fullBleed && !isNeg && !isIrWash;
+          const isHardFrame =
+            beat.frameShape === 'tall-pillar' ||
+            beat.frameShape === 'wide-banner' ||
+            beat.frameShape === 'archival-4-3' ||
+            isNeg ||
+            isIrWash;
+          const shouldFeather = !beat.fullBleed && !isHardFrame;
           slots.push({
             ref: beat.clip,
             zIndex: 10,
-            left: isIrWash ? '0%' : isNeg ? '7%' : padBase.left,
-            top: isIrWash ? '10%' : isNeg ? '16%' : padBase.top,
-            width: isIrWash ? '100%' : isNeg ? '86%' : padBase.width,
-            height: isIrWash ? '80%' : isNeg ? '68%' : padBase.height,
+            left: isIrWash ? '0%' : isNeg ? '0%' : padBase.left,
+            top: isIrWash ? '10%' : isNeg ? '13%' : padBase.top,
+            width: isIrWash ? '100%' : isNeg ? '100%' : padBase.width,
+            height: isIrWash ? '80%' : isNeg ? '74%' : padBase.height,
             borderRadius: isNostalgic ? '18px' : '0px',
             opacity: isIrWash ? 0.92 : 1,
             localOffsetSec: 0,
@@ -403,7 +445,7 @@ export function AboutFilmReel({
           localOffsetSec: 0,
           clipAudioScale: 1,
           extraFilter: pDefocus > 0.01 ? `brightness(${dim.toFixed(2)})` : undefined,
-          feathered: !beat.fullBleed,
+          feathered: !beat.fullBleed && beat.frameShape === 'soft-box',
         });
       } else if (beat.kind === 'pixel-bridge' && beat.clip) {
         // Soft emerging daylight behind the RGB sub-pixel phosphor canvas
@@ -578,7 +620,11 @@ export function AboutFilmReel({
         const slot = activeMap.get(src);
         if (slot) {
           const justActivated = !prevActive.has(src);
-          const targetSec = slot.ref.trimStart + Math.max(0, localSec - slot.localOffsetSec);
+          const rate = slot.ref.playbackRate ?? 1;
+          const targetSec = slot.ref.trimStart + Math.max(0, localSec - slot.localOffsetSec) * rate;
+          if (vid.playbackRate !== rate) {
+            vid.playbackRate = rate;
+          }
 
           slotEl.style.visibility = 'visible';
           slotEl.style.opacity = String(slot.opacity);
@@ -737,8 +783,13 @@ export function AboutFilmReel({
       const { ranges, totalMs } = timeline;
       const clamped = Math.max(0, Math.min(totalMs, elapsed));
 
+      const progressRatio = clamped / totalMs;
       if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${(clamped / totalMs).toFixed(4)})`;
+        progressBarRef.current.style.transform = `scaleX(${progressRatio.toFixed(4)})`;
+      }
+      if (progressThumbRef.current) {
+        const pct = (isRtl ? 1 - progressRatio : progressRatio) * 100;
+        progressThumbRef.current.style.left = `${pct.toFixed(3)}%`;
       }
 
       let idx = beats.length - 1;
@@ -832,7 +883,7 @@ export function AboutFilmReel({
           lastTypeTickRef.current = -1;
         }
 
-        // Exact 5-layer stack slap/click hits synced to S22–S26 entry times
+        // 4-layer stack slap/click hits synced to entry times
         if (beat.kind === 'ref-stack') {
           let topLayer = -1;
           for (let li = 0; li < REF_STACK_TIMINGS_MS.length; li++) {
@@ -1116,25 +1167,97 @@ export function AboutFilmReel({
     [applyTimelineFrame, beats.length, timeline.ranges, wakeHud]
   );
 
-  const handleTogglePlay = useCallback(() => {
-    void audioRef.current?.unlock().then((ok) => {
-      if (ok) setAudioUnlocked(true);
-    });
-    if (finishedRef.current) {
+  const triggerCenterFlash = useCallback((kind: 'play' | 'pause') => {
+    setCenterFlash((prev) => ({ kind, seq: (prev?.seq ?? 0) + 1 }));
+    if (centerFlashTimerRef.current !== null) window.clearTimeout(centerFlashTimerRef.current);
+    centerFlashTimerRef.current = window.setTimeout(() => setCenterFlash(null), 520);
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      if (centerFlashTimerRef.current !== null) window.clearTimeout(centerFlashTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    } else if (el.requestFullscreen) {
+      void el.requestFullscreen().catch(() => undefined);
+    }
+    wakeHud();
+  }, [wakeHud]);
+
+  const seekToMs = useCallback(
+    (targetMs: number) => {
+      const clampedMs = Math.max(0, Math.min(timeline.totalMs - 10, targetMs));
+      lastCountdownDigitRef.current = -1;
       countdownHoldMsRef.current = 0;
       audioRef.current?.resetTimeline();
-      elapsedRef.current = 0;
-      finishedRef.current = false;
-      playingRef.current = true;
-      setFinished(false);
-      setPlaying(true);
-      onReplayStart();
-      applyTimelineFrame(0, true);
-      return;
-    }
-    setPlaying((prev) => !prev);
-    wakeHud();
-  }, [applyTimelineFrame, onReplayStart, wakeHud]);
+      elapsedRef.current = clampedMs;
+      lastFrameTimeRef.current = null;
+      if (finishedRef.current && clampedMs < timeline.totalMs * 0.99) {
+        finishedRef.current = false;
+        setFinished(false);
+      }
+      applyTimelineFrame(clampedMs, true);
+      wakeHud();
+    },
+    [applyTimelineFrame, timeline.totalMs, wakeHud]
+  );
+
+  const handleTogglePlay = useCallback(
+    (showBadge = true) => {
+      void audioRef.current?.unlock().then((ok) => {
+        if (ok) setAudioUnlocked(true);
+      });
+      if (finishedRef.current) {
+        countdownHoldMsRef.current = 0;
+        audioRef.current?.resetTimeline();
+        elapsedRef.current = 0;
+        finishedRef.current = false;
+        playingRef.current = true;
+        setFinished(false);
+        setPlaying(true);
+        if (showBadge) triggerCenterFlash('play');
+        onReplayStart();
+        applyTimelineFrame(0, true);
+        return;
+      }
+      setPlaying((prev) => {
+        const next = !prev;
+        if (showBadge) triggerCenterFlash(next ? 'play' : 'pause');
+        return next;
+      });
+      wakeHud();
+    },
+    [applyTimelineFrame, onReplayStart, triggerCenterFlash, wakeHud]
+  );
+
+  const handleStageClick = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-player-ui], button, a, nav, [role="slider"]')) return;
+      handleTogglePlay(true);
+    },
+    [handleTogglePlay]
+  );
+
+  const handleStageDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-player-ui], button, a, nav, [role="slider"]')) return;
+      handleToggleFullscreen();
+    },
+    [handleToggleFullscreen]
+  );
 
   const handleSkip = useCallback(() => {
     elapsedRef.current = timeline.totalMs;
@@ -1163,31 +1286,80 @@ export function AboutFilmReel({
     setFinished(false);
     setPlaying(true);
     setHudVisible(true);
+    triggerCenterFlash('play');
     onReplayStart();
     applyTimelineFrame(0, true);
-  }, [applyTimelineFrame, onReplayStart]);
+  }, [applyTimelineFrame, onReplayStart, triggerCenterFlash]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (window.scrollY > window.innerHeight * 0.4) return;
-      if (e.code === 'Space') {
+      const key = e.key.toLowerCase();
+      if (e.code === 'Space' || key === 'k') {
         e.preventDefault();
-        handleTogglePlay();
+        handleTogglePlay(true);
+      } else if (key === 'j') {
+        e.preventDefault();
+        seekToMs(elapsedRef.current - 5000);
+      } else if (key === 'l') {
+        e.preventDefault();
+        seekToMs(elapsedRef.current + 5000);
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
-        seekToBeat(activeIdxRef.current + (isRtl ? -1 : 1));
+        if (e.shiftKey) {
+          seekToBeat(activeIdxRef.current + (isRtl ? -1 : 1));
+        } else {
+          seekToMs(elapsedRef.current + (isRtl ? -5000 : 5000));
+        }
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
-        seekToBeat(activeIdxRef.current + (isRtl ? 1 : -1));
-      } else if (e.code === 'Escape' && !finishedRef.current) {
+        if (e.shiftKey) {
+          seekToBeat(activeIdxRef.current + (isRtl ? 1 : -1));
+        } else {
+          seekToMs(elapsedRef.current + (isRtl ? 5000 : -5000));
+        }
+      } else if (key === 'm') {
+        e.preventDefault();
+        handleToggleSound();
+      } else if (key === 'c') {
+        e.preventDefault();
+        setShowScript((prev) => !prev);
+        wakeHud();
+      } else if (key === 'f') {
+        e.preventDefault();
+        handleToggleFullscreen();
+      } else if (e.code === 'Escape' && rulesOpenRef.current) {
+        e.preventDefault();
+        setRulesOpen(false);
+      } else if (e.code === 'Escape' && !document.fullscreenElement && !finishedRef.current) {
         e.preventDefault();
         handleSkip();
       }
     };
+    const onPointerDownOutside = (e: PointerEvent) => {
+      if (!rulesOpenRef.current) return;
+      const target = e.target as Node | null;
+      if (rulesNavRef.current && target && !rulesNavRef.current.contains(target)) {
+        setRulesOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSkip, handleTogglePlay, isRtl, seekToBeat]);
+    window.addEventListener('pointerdown', onPointerDownOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDownOutside);
+    };
+  }, [
+    handleSkip,
+    handleToggleFullscreen,
+    handleTogglePlay,
+    handleToggleSound,
+    isRtl,
+    seekToBeat,
+    seekToMs,
+    wakeHud,
+  ]);
 
   useEffect(() => {
     if (finished) return;
@@ -1215,23 +1387,79 @@ export function AboutFilmReel({
     };
   }, [finished, flashSwipeHint]);
 
-  const handleRailClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const rawRatio = (e.clientX - rect.left) / Math.max(1, rect.width);
-    const ratio = clamp01(isRtl ? 1 - rawRatio : rawRatio);
-    const targetMs = ratio * timeline.totalMs;
-    audioRef.current?.resetTimeline();
-    elapsedRef.current = targetMs;
-    lastFrameTimeRef.current = null;
-    if (finishedRef.current && ratio < 0.99) {
-      finishedRef.current = false;
-      setFinished(false);
+  const computeRailHover = useCallback(
+    (clientX: number, rect: DOMRect) => {
+      const rawRatio = (clientX - rect.left) / Math.max(1, rect.width);
+      const ratio = clamp01(isRtl ? 1 - rawRatio : rawRatio);
+      const timeMs = ratio * timeline.totalMs;
+      let partLabel = '';
+      for (let i = 0; i < timeline.ranges.length; i++) {
+        if (timeMs >= timeline.ranges[i].start && timeMs <= timeline.ranges[i].end) {
+          const p = FILM_PARTS.find((meta) => meta.id === beats[i]?.part);
+          partLabel = p ? `${p.shortLabel} · ${p.label}` : '';
+          break;
+        }
+      }
+      return { ratio, timeMs, partLabel };
+    },
+    [beats, isRtl, timeline.ranges, timeline.totalMs]
+  );
+
+  const handleRailPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    isScrubbingRef.current = true;
+    const hover = computeRailHover(e.clientX, e.currentTarget.getBoundingClientRect());
+    setScrubHover(hover);
+    seekToMs(hover.timeMs);
+  };
+
+  const handleRailPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const hover = computeRailHover(e.clientX, e.currentTarget.getBoundingClientRect());
+    setScrubHover(hover);
+    if (isScrubbingRef.current) {
+      seekToMs(hover.timeMs);
     }
-    applyTimelineFrame(targetMs, true);
-    wakeHud();
+  };
+
+  const handleRailPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isScrubbingRef.current) {
+      isScrubbingRef.current = false;
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    }
   };
 
   const beat = beats[activeIdx] ?? beats[0];
+  const partEntries = useMemo(
+    () =>
+      FILM_PARTS.map((meta) => {
+        const startIdx = beats.findIndex((b) => b.part === meta.id);
+        const partBeats = beats.filter((b) => b.part === meta.id);
+        const totalMs = partBeats.reduce((sum, b) => sum + b.durationMs, 0);
+        const blankCount = partBeats.filter((b) => {
+          if (b.kind !== 'black-out') return false;
+          const cue = SCRIPT_VO_CUES[b.id];
+          return Boolean(cue && !cue.silent && cue.lines.length > 0);
+        }).length;
+        return {
+          ...meta,
+          startIdx,
+          beatCount: partBeats.length,
+          totalMs,
+          blankCount,
+        };
+      }).filter((entry) => entry.startIdx >= 0),
+    [beats]
+  );
+  const activePartMeta = useMemo(
+    () => FILM_PARTS.find((p) => p.id === beat.part) ?? FILM_PARTS[0],
+    [beat.part]
+  );
+  const inspectedRuleEntry = useMemo(
+    () => partEntries.find((p) => p.id === inspectedRulePart) ?? partEntries[0],
+    [partEntries, inspectedRulePart]
+  );
   const isTerracottaBg =
     beat.kind === 'terracotta-eye' || beat.kind === 'end-card';
   const isWhiteBg = beat.kind === 'marker-strike';
@@ -1316,12 +1544,19 @@ export function AboutFilmReel({
     };
   }, [beat.durationMs, beatProgress, voCue]);
 
+  const totalDurationSec = timeline.totalMs / 1000;
+  const totalTimeLabel = `${Math.floor(totalDurationSec / 60)}:${String(Math.floor(totalDurationSec % 60)).padStart(2, '0')}`;
+  const currentTimeShortLabel = `${tcMin}:${String(tcSec).padStart(2, '0')}`;
+
   return (
     <section
+      ref={sectionRef}
       aria-label={isRtl ? 'فيلم من نحن' : lang === 'fr' ? 'Film Qui sommes-nous' : 'Who We Are film'}
       data-zone-tone={isWhiteBg ? 'light' : 'dark'}
       onPointerMove={wakeHud}
-      className={`relative w-full h-[100dvh] overflow-hidden select-none transition-colors duration-75 ${
+      onClick={handleStageClick}
+      onDoubleClick={handleStageDoubleClick}
+      className={`relative w-full h-[100dvh] overflow-hidden select-none cursor-pointer transition-colors duration-75 ${
         isTerracottaBg ? 'bg-[#B8471E] text-[#FFFFFF]' : isWhiteBg ? 'bg-[#F5F3EE] text-[#0B0B0B]' : 'bg-[#000000] text-[#FFFFFF]'
       }`}
     >
@@ -1862,7 +2097,7 @@ export function AboutFilmReel({
       {beat.kind === 'contained-clip' && (beat.textLeft || beat.textRight || beat.text) && (
         <div
           className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-between ${
-            beat.id === 'a01-manager' ? 'px-[12%] sm:px-[13.5%]' : 'px-[3.5%]'
+            beat.id === 'a01-manager' ? 'px-[22%] sm:px-[23%]' : 'px-[3.5%]'
           }`}
         >
           {beat.text ? (
@@ -2222,12 +2457,12 @@ export function AboutFilmReel({
         </div>
       )}
 
-      {/* Heart MRI Stack — single hook word -> 4 crisp instant Atrium terracotta slams */}
+      {/* Heart MRI Stack — single hook phrase -> 4 crisp instant Atrium terracotta slams (`THAT'S WHAT WE` / `FIGHT FOR.`) */}
       {beat.kind === 'heart-stack' && beat.text && (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center leading-[0.83]">
-          {beatLocalMs < 180 && beat.textLeft ? (
+          {beatLocalMs < 520 && beat.textLeft ? (
             <span
-              className={`${condensedClass} text-[#E25D2A] text-[clamp(3.6rem,9.2vw,7.8rem)]`}
+              className={`${condensedClass} text-[#E25D2A] text-[clamp(3.2rem,8.4vw,7.2rem)] text-center px-6`}
             >
               {t(beat.textLeft, lang)}
             </span>
@@ -2237,7 +2472,7 @@ export function AboutFilmReel({
                 key={row}
                 className={`${condensedClass} text-[#E25D2A] text-[clamp(3.1rem,8vw,6.9rem)]`}
                 style={{
-                  opacity: beatLocalMs >= 180 + row * 145 ? 1 : 0,
+                  opacity: beatLocalMs >= 520 + row * 165 ? 1 : 0,
                 }}
               >
                 {t(beat.text!, lang)}
@@ -2522,6 +2757,208 @@ export function AboutFilmReel({
         style={{ backgroundImage: FILM_GRAIN_BG, opacity: 0.12 }}
       />
 
+      {/* Always-visible Top-Right Part Tracker, Quick-Jump Navigator & Locked Rules Dropdown */}
+      <nav
+        ref={rulesNavRef}
+        dir="ltr"
+        data-player-ui
+        aria-label="Film parts"
+        className="absolute top-4 right-4 sm:top-5 sm:right-6 z-[42] flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)] cursor-default"
+      >
+        <div
+          className={`inline-flex flex-wrap items-center justify-end gap-0.5 rounded-[4px] border px-1.5 py-1 backdrop-blur-sm ${
+            isWhiteBg
+              ? 'bg-[#F5F3EE]/82 border-[#0B0B0B]/15 text-[#0B0B0B]/70'
+              : isTerracottaBg
+                ? 'bg-black/32 border-white/22 text-white/80'
+                : 'bg-black/70 border-white/14 text-white/70'
+          }`}
+        >
+          {partEntries.map((entry) => {
+            const isActive = entry.id === beat.part;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => {
+                  seekToBeat(entry.startIdx);
+                  setInspectedRulePart(entry.id);
+                }}
+                aria-current={isActive ? 'step' : undefined}
+                title={`${entry.shortLabel} — ${entry.label}`}
+                className={`px-2 py-1 rounded-[2px] font-mono-tabular text-[9px] sm:text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                  isActive
+                    ? isWhiteBg
+                      ? 'bg-[#B8471E] text-white font-semibold focus-visible:outline-[#0B0B0B]'
+                      : isTerracottaBg
+                        ? 'bg-white text-[#B8471E] font-semibold focus-visible:outline-white'
+                        : 'bg-[#B8471E] text-white font-semibold focus-visible:outline-white'
+                    : isWhiteBg
+                      ? 'hover:bg-[#0B0B0B]/10 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                      : 'hover:bg-white/12 hover:text-white focus-visible:outline-white'
+                }`}
+              >
+                <span>{entry.shortLabel}</span>
+                <span className="hidden md:inline opacity-80"> · {entry.label}</span>
+              </button>
+            );
+          })}
+
+          <span
+            aria-hidden="true"
+            className={`mx-1 h-3.5 w-[1px] ${
+              isWhiteBg ? 'bg-[#0B0B0B]/20' : 'bg-white/20'
+            }`}
+          />
+
+          <button
+            type="button"
+            onClick={() => {
+              setRulesOpen((prev) => {
+                const next = !prev;
+                if (next) setInspectedRulePart(beat.part);
+                return next;
+              });
+            }}
+            aria-expanded={rulesOpen}
+            aria-controls="film-part-rules-panel"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-[2px] font-mono-tabular text-[9px] sm:text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              rulesOpen
+                ? isWhiteBg
+                  ? 'bg-[#0B0B0B] text-white focus-visible:outline-[#0B0B0B]'
+                  : isTerracottaBg
+                    ? 'bg-white text-[#B8471E] focus-visible:outline-white'
+                    : 'bg-white/18 text-white focus-visible:outline-white'
+                : isWhiteBg
+                  ? 'hover:bg-[#0B0B0B]/10 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                  : 'hover:bg-white/12 hover:text-white focus-visible:outline-white'
+            }`}
+          >
+            <Lock className="w-2.5 h-2.5 opacity-85" aria-hidden="true" />
+            <span>Rules</span>
+            <ChevronDown
+              className={`w-3 h-3 transition-transform duration-150 ${
+                rulesOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        {rulesOpen && inspectedRuleEntry && (
+          <div
+            id="film-part-rules-panel"
+            role="region"
+            aria-label="Locked part rules"
+            className={`w-[min(420px,calc(100vw-2rem))] max-h-[calc(100dvh-7.5rem)] overflow-y-auto rounded-[4px] border p-3.5 sm:p-4 text-left shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-md ${
+              isWhiteBg
+                ? 'bg-[#F5F3EE]/95 border-[#0B0B0B]/18 text-[#0B0B0B]'
+                : 'bg-[#0B0B0B]/92 border-white/16 text-[#F5F3EE]'
+            }`}
+          >
+            {/* Part Selector Strip inside Dropdown */}
+            <div className="flex flex-wrap gap-1 pb-2.5 mb-3 border-b border-current/12">
+              {partEntries.map((entry) => {
+                const selected = entry.id === inspectedRuleEntry.id;
+                const isLive = entry.id === beat.part;
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => setInspectedRulePart(entry.id)}
+                    className={`px-2 py-0.5 rounded-[2px] font-mono-tabular text-[9px] uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-[#B8471E] text-white font-semibold'
+                        : isWhiteBg
+                          ? 'bg-[#0B0B0B]/6 text-[#0B0B0B]/70 hover:bg-[#0B0B0B]/12'
+                          : 'bg-white/6 text-white/70 hover:bg-white/14'
+                    }`}
+                  >
+                    {entry.shortLabel}
+                    {isLive ? ' •' : ''}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Header & Stats */}
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <p className="font-mono-tabular text-[10px] uppercase tracking-[0.14em] text-[#E26A3F] font-semibold">
+                  {inspectedRuleEntry.shortLabel} · {inspectedRuleEntry.label}
+                </p>
+                <p className="font-mono-tabular text-[10px] opacity-65 mt-0.5">
+                  {(inspectedRuleEntry.totalMs / 1000).toFixed(1)}s · {inspectedRuleEntry.beatCount} beats ·{' '}
+                  {inspectedRuleEntry.blankCount > 0
+                    ? `${inspectedRuleEntry.blankCount} blank missing`
+                    : '0 blank missing'}
+                </p>
+              </div>
+              {inspectedRuleEntry.id !== beat.part && (
+                <button
+                  type="button"
+                  onClick={() => seekToBeat(inspectedRuleEntry.startIdx)}
+                  className={`px-2 py-1 rounded-[2px] border font-mono-tabular text-[9px] uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap ${
+                    isWhiteBg
+                      ? 'border-[#0B0B0B]/20 hover:bg-[#0B0B0B] hover:text-white'
+                      : 'border-white/20 hover:bg-white hover:text-[#0B0B0B]'
+                  }`}
+                >
+                  Jump here
+                </button>
+              )}
+            </div>
+
+            {/* Core 4 Part Pillars */}
+            <dl className="space-y-2 text-[11.5px] leading-[1.45] mb-3">
+              <div>
+                <dt className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] opacity-55">
+                  Script / VO
+                </dt>
+                <dd className="mt-0.5">{inspectedRuleEntry.rules.script}</dd>
+              </div>
+              <div>
+                <dt className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] opacity-55">
+                  Framing
+                </dt>
+                <dd className="mt-0.5">{inspectedRuleEntry.rules.framing}</dd>
+              </div>
+              <div>
+                <dt className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] opacity-55">
+                  Cuts &amp; Pace
+                </dt>
+                <dd className="mt-0.5">{inspectedRuleEntry.rules.cuts}</dd>
+              </div>
+              <div>
+                <dt className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] opacity-55">
+                  Sound
+                </dt>
+                <dd className="mt-0.5">{inspectedRuleEntry.rules.sound}</dd>
+              </div>
+            </dl>
+
+            {/* Locked Rules Checklist */}
+            <div className="pt-2.5 border-t border-current/12">
+              <p className="font-mono-tabular text-[9px] uppercase tracking-[0.14em] opacity-55 mb-1.5 flex items-center gap-1.5">
+                <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                Locked Rules
+              </p>
+              <ul className="space-y-1 text-[11.5px] leading-[1.42]">
+                {inspectedRuleEntry.rules.locked.map((rule, i) => (
+                  <li key={i} className="flex items-start gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#E26A3F]"
+                    />
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </nav>
+
       {/* Toggleable Live Master Script VO Timing & Pace Guide */}
       {showScript && voCue && !voCue.hidden && (
         <div
@@ -2533,7 +2970,11 @@ export function AboutFilmReel({
           <div className="mx-auto max-w-4xl bg-black/78 border border-white/15 backdrop-blur-sm px-4 py-2.5 sm:px-5 sm:py-3 text-left shadow-[0_8px_32px_rgba(0,0,0,0.55)]">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pb-1.5 mb-1.5 border-b border-white/12 font-mono-tabular text-[10px] sm:text-[11px] uppercase tracking-[0.14em]">
               <div className="flex items-center gap-3 text-white/85">
-                <span className="text-[#FF8C66] font-semibold">{timecodeLabel}</span>
+                <span className="text-[#FF8C66] font-semibold">
+                  {activePartMeta.shortLabel} · {activePartMeta.label}
+                </span>
+                <span className="text-white/50">·</span>
+                <span className="text-white/90 font-semibold">{timecodeLabel}</span>
                 <span className="text-white/50">·</span>
                 <span>{(beat.durationMs / 1000).toFixed(2)}s</span>
                 <span className="text-white/50">·</span>
@@ -2626,18 +3067,109 @@ export function AboutFilmReel({
         </div>
       )}
 
-      {/* Screening Room Controls */}
+      {/* YouTube-style Brief Center Play / Pause Flash Indicator */}
+      {centerFlash && (
+        <div
+          key={centerFlash.seq}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[41] flex items-center justify-center"
+        >
+          <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-black/58 text-white backdrop-blur-xs shadow-[0_6px_28px_rgba(0,0,0,0.45)] animate-[ping_500ms_cubic-bezier(0.22,1,0.36,1)_1_forwards]">
+            {centerFlash.kind === 'play' ? (
+              <Play className="w-7 h-7 sm:w-8 sm:h-8 translate-x-0.5 fill-white" />
+            ) : (
+              <Pause className="w-7 h-7 sm:w-8 sm:h-8 fill-white" />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Screening Room Controls (YouTube-style scrub rail, timecode, fullscreen) */}
       <div
-        className={`absolute inset-x-0 bottom-0 z-40 transition-opacity duration-300 ${
-          hudVisible || finished || isTerracottaBg || showScript ? 'opacity-100' : 'opacity-0'
+        data-player-ui
+        className={`absolute inset-x-0 bottom-0 z-40 cursor-default transition-opacity duration-300 ${
+          hudVisible || !playing || finished || isTerracottaBg || showScript
+            ? 'opacity-100'
+            : 'opacity-0'
         }`}
       >
-        <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 pb-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-5">
+        {/* Scrubbable Progress Rail with Part Boundary Ticks & Hover Timestamp Tooltip */}
+        <div
+          role="slider"
+          aria-label={isRtl ? 'تقدم الفيلم' : lang === 'fr' ? 'Progression du film' : 'Film progress'}
+          aria-valuemin={0}
+          aria-valuemax={Math.round(timeline.totalMs / 1000)}
+          aria-valuenow={Math.round(currentTimeMs / 1000)}
+          tabIndex={0}
+          onPointerDown={handleRailPointerDown}
+          onPointerMove={handleRailPointerMove}
+          onPointerUp={handleRailPointerUp}
+          onPointerCancel={handleRailPointerUp}
+          onPointerLeave={() => {
+            if (!isScrubbingRef.current) setScrubHover(null);
+          }}
+          className="group relative w-full h-5 flex items-center cursor-pointer px-0 touch-none"
+        >
+          {scrubHover && (
+            <div
+              dir="ltr"
+              style={{
+                left: `${clamp01(isRtl ? 1 - scrubHover.ratio : scrubHover.ratio) * 100}%`,
+              }}
+              className="pointer-events-none absolute -top-7 -translate-x-1/2 whitespace-nowrap rounded-[3px] bg-black/88 border border-white/15 px-2 py-0.5 font-mono-tabular text-[10px] tracking-[0.06em] text-white shadow-md"
+            >
+              {scrubHover.partLabel ? `${scrubHover.partLabel} · ` : ''}
+              {Math.floor(scrubHover.timeMs / 60000)}:
+              {String(Math.floor((scrubHover.timeMs / 1000) % 60)).padStart(2, '0')}
+            </div>
+          )}
+
+          <div
+            className={`relative w-full h-[3px] group-hover:h-[5px] transition-[height] duration-150 ${
+              isWhiteBg ? 'bg-[#0B0B0B]/22' : 'bg-white/24'
+            }`}
+          >
+            {/* Elapsed Red/Terracotta YouTube Fill */}
+            <div
+              ref={progressBarRef}
+              style={{
+                transformOrigin: isRtl ? 'right center' : 'left center',
+                transform: `scaleX(${startUnlocked ? 1 : 0})`,
+              }}
+              className="absolute inset-0 bg-[#E6391C]"
+            />
+
+            {/* Part Boundary Tick Marks */}
+            {partEntries.slice(1).map((entry) => {
+              const startMs = timeline.ranges[entry.startIdx]?.start ?? 0;
+              const pct = (isRtl ? 1 - startMs / timeline.totalMs : startMs / timeline.totalMs) * 100;
+              return (
+                <span
+                  key={entry.id}
+                  aria-hidden="true"
+                  style={{ left: `${pct.toFixed(3)}%` }}
+                  className={`pointer-events-none absolute top-0 bottom-0 w-[2px] -translate-x-1/2 ${
+                    isWhiteBg ? 'bg-[#F5F3EE]' : 'bg-black/85'
+                  }`}
+                />
+              );
+            })}
+
+            {/* Scrubber Dot */}
+            <div
+              ref={progressThumbRef}
+              style={{ left: `${startUnlocked ? (isRtl ? 0 : 100) : isRtl ? 100 : 0}%` }}
+              className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-[#E6391C] shadow-[0_0_8px_rgba(0,0,0,0.45)] scale-0 group-hover:scale-100 transition-transform duration-150"
+            />
+          </div>
+        </div>
+
+        <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-10 pb-3.5 pt-0.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 sm:gap-5">
             {!finished ? (
               <button
                 type="button"
-                onClick={handleTogglePlay}
+                onClick={() => handleTogglePlay(true)}
                 aria-label={
                   playing
                     ? t(ABOUT_COPY.filmControls.pause, lang)
@@ -2645,14 +3177,14 @@ export function AboutFilmReel({
                 }
                 className={`inline-flex items-center gap-2 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 ${
                   isWhiteBg
-                    ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
-                    : 'text-white/82 hover:text-white focus-visible:outline-white'
+                    ? 'text-[#0B0B0B]/85 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                    : 'text-white/88 hover:text-white focus-visible:outline-white'
                 }`}
               >
                 {playing ? (
-                  <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Pause className="w-4 h-4 fill-current" aria-hidden="true" />
                 ) : (
-                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                 )}
                 <span>
                   {playing
@@ -2664,7 +3196,7 @@ export function AboutFilmReel({
               <button
                 type="button"
                 onClick={handleReplay}
-                className="inline-flex items-center gap-2 text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-white/82 hover:text-white transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                className="inline-flex items-center gap-2 text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-white/88 hover:text-white transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t(ABOUT_COPY.filmControls.replay, lang)}</span>
@@ -2691,26 +3223,31 @@ export function AboutFilmReel({
               }
               className={`inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 ${
                 isWhiteBg
-                  ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
-                  : 'text-white/82 hover:text-white focus-visible:outline-white'
+                  ? 'text-[#0B0B0B]/85 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                  : 'text-white/88 hover:text-white focus-visible:outline-white'
               }`}
             >
               {soundMuted || !audioUnlocked ? (
-                <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                <VolumeX className="w-4 h-4" aria-hidden="true" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
               )}
             </button>
 
             <span
               dir="ltr"
-              className={`text-[11px] font-mono-tabular tracking-[0.12em] ${
-                isWhiteBg ? 'text-[#0B0B0B]/60' : 'text-white/60'
+              className={`text-[11px] font-mono-tabular tracking-[0.06em] ${
+                isWhiteBg ? 'text-[#0B0B0B]/72' : 'text-white/78'
               }`}
             >
-              {formatCounter(activeIdx + 1)} / {formatCounter(beats.length)}
+              {currentTimeShortLabel} <span className="opacity-50">/</span> {totalTimeLabel}
+              <span className="hidden sm:inline opacity-45 ml-3">
+                {formatCounter(activeIdx + 1)}/{formatCounter(beats.length)}
+              </span>
             </span>
+          </div>
 
+          <div className="flex items-center gap-4 sm:gap-5">
             <button
               type="button"
               onClick={() => {
@@ -2718,6 +3255,7 @@ export function AboutFilmReel({
                 wakeHud();
               }}
               aria-pressed={showScript}
+              title="Toggle Script (C)"
               className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 ${
                 isWhiteBg
                   ? showScript
@@ -2725,55 +3263,46 @@ export function AboutFilmReel({
                     : 'text-[#0B0B0B]/68 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
                   : showScript
                     ? 'text-[#FF8C66] font-semibold focus-visible:outline-white'
-                    : 'text-white/70 hover:text-white focus-visible:outline-white'
+                    : 'text-white/72 hover:text-white focus-visible:outline-white'
               }`}
             >
-              <Captions className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{showScript ? 'SCRIPT ON' : 'SCRIPT'}</span>
+              <Captions className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{showScript ? 'SCRIPT ON' : 'SCRIPT'}</span>
             </button>
-          </div>
 
-          {!finished && (
+            {!finished && (
+              <button
+                ref={skipBtnRef}
+                type="button"
+                onClick={handleSkip}
+                className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 ${
+                  isWhiteBg
+                    ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                    : 'text-white/82 hover:text-white focus-visible:outline-white'
+                }`}
+              >
+                <span className="hidden sm:inline">{t(ABOUT_COPY.filmControls.skip, lang)}</span>
+                <ArrowDown className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
+              </button>
+            )}
+
             <button
-              ref={skipBtnRef}
               type="button"
-              onClick={handleSkip}
-              className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 ${
+              onClick={handleToggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              title="Fullscreen (F)"
+              className={`inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 ${
                 isWhiteBg
-                  ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
-                  : 'text-white/82 hover:text-white focus-visible:outline-white'
+                  ? 'text-[#0B0B0B]/85 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                  : 'text-white/88 hover:text-white focus-visible:outline-white'
               }`}
             >
-              <span>{t(ABOUT_COPY.filmControls.skip, lang)}</span>
-              <ArrowDown className="w-3 h-3 opacity-80" aria-hidden="true" />
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="w-4 h-4" aria-hidden="true" />
+              )}
             </button>
-          )}
-        </div>
-
-        {/* Hairline clickable progress rail */}
-        <div
-          role="slider"
-          aria-label={isRtl ? 'تقدم الفيلم' : lang === 'fr' ? 'Progression du film' : 'Film progress'}
-          aria-valuemin={1}
-          aria-valuemax={beats.length}
-          aria-valuenow={activeIdx + 1}
-          tabIndex={0}
-          onClick={handleRailClick}
-          className="group relative w-full h-3 flex items-end cursor-pointer"
-        >
-          <div
-            className={`relative w-full h-[1.5px] group-hover:h-[2.5px] transition-[height] duration-150 overflow-hidden ${
-              isWhiteBg ? 'bg-[#0B0B0B]/18' : 'bg-white/18'
-            }`}
-          >
-            <div
-              ref={progressBarRef}
-              style={{
-                transformOrigin: isRtl ? 'right center' : 'left center',
-                transform: `scaleX(${startUnlocked ? 1 : 0})`,
-              }}
-              className={`absolute inset-0 ${isWhiteBg ? 'bg-[#0B0B0B]/85' : 'bg-white/85'}`}
-            />
           </div>
         </div>
       </div>

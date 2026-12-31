@@ -577,6 +577,7 @@ export interface MontageClipRef {
   audioMode?: MontageAudioMode;
   audioVolume?: number;
   filter?: MontageFilterPreset;
+  playbackRate?: number;
   logoVignette?: boolean;
 }
 
@@ -609,8 +610,125 @@ export type MontageBeatKind =
   | 'end-card'
   | 'black-out';
 
+export type FilmPartId = 'p1' | 'p2' | 'p3' | 'p4' | 'space' | 'p5';
+
+export interface FilmPartRules {
+  script: string;
+  framing: string;
+  cuts: string;
+  sound: string;
+  locked: ReadonlyArray<string>;
+}
+
+export const FILM_PARTS: ReadonlyArray<{
+  id: FilmPartId;
+  shortLabel: string;
+  label: string;
+  rules: FilmPartRules;
+}> = [
+  {
+    id: 'p1',
+    shortLabel: 'P1',
+    label: 'Start',
+    rules: {
+      script: 'No talking, no script, no on-screen text.',
+      framing: '35mm countdown leader into pure Full-Bleed raw walking shot.',
+      cuts: 'Slow, unhurried opening hold into 0.65s black cut.',
+      sound: 'Countdown ticks only; walking shot is raw and dead silent.',
+      locked: [
+        'No filter on the walking man shot.',
+        'Keep full silence before "What\'s in a business?".',
+      ],
+    },
+  },
+  {
+    id: 'p2',
+    shortLabel: 'P2',
+    label: 'Memory',
+    rules: {
+      script: 'Starts on "What\'s in a business?" through "when nothing you\'ve written down holds it together."',
+      framing: 'Void question → 4-layer stack → Tall Pillar ↔ Wide Banner ↔ Soft Box → Wide Banner reset → Flat White card.',
+      cuts: 'Gentle memory pacing with 1s black pauses and full breathing holds.',
+      sound: 'Soft archival warmth; quiet pauses respected between memories.',
+      locked: [
+        'Keep the 4-layer stack right after the 1s black pause.',
+        'Axis-flip alternation: never repeat the same cadre back-to-back.',
+        'No duplicate clips — missing lines stay blank black.',
+        'Marker strike reads "written down" (exact script).',
+      ],
+    },
+  },
+  {
+    id: 'p3',
+    shortLabel: 'P3',
+    label: 'Truth',
+    rules: {
+      script: 'Starts on "It\'s truth. Isn\'t it?" through the full Part 2 stress build ending at "you can\'t lose this."',
+      framing: 'Flat Red slit card → Soft Box (HONEST.) → Infrared → Wide Banner → Tall Pillar → Wide Banner → Soft Box → Full-Bleed.',
+      cuts: 'Tight, grounded escalation — axis-flip contrast breaks monotony.',
+      sound: 'Natural foley and tension bed; clean spoken space on every line.',
+      locked: [
+        'Eye slit animates "IT\'S" + "TRUTH" outward -> "isn\'t it?" in pupil.',
+        'Manager card reads "HONEST." pinned on the soft-box right edge.',
+        '3 AM card reads "2 AM. · 3 AM." (exact script).',
+        'No rapid repetition here — save that strictly for P4.',
+      ],
+    },
+  },
+  {
+    id: 'p4',
+    shortLabel: 'P4',
+    label: 'Repeat',
+    rules: {
+      script: 'Zero script, zero voiceover, zero on-screen text.',
+      framing: 'Soft Box → Full-Bleed → Wide Banner → Tall Pillar → Nested Stack → Full-Bleed → Infrared → Soft Box → Wide Banner → Full-Bleed → Void.',
+      cuts: 'Fastest pacing in the film — every cut snaps cadre ratio into a 1.6s dead stop.',
+      sound: 'Existing foley/SFX storm + rising recorded heartbeat, cut dead silent at the end.',
+      locked: [
+        'ONLY part allowed to repeat earlier clips.',
+        'Literally zero words anywhere on screen or in VO.',
+        'Hard cut into 1.6s pure silent black before SPACE.',
+      ],
+    },
+  },
+  {
+    id: 'space',
+    shortLabel: 'SPACE',
+    label: 'Crossing',
+    rules: {
+      script: '"Step back. Breathe." → "Without letting it break you." → "A real system says: This matters."',
+      framing: 'Full-Bleed orbital Earth sunrise → Void → Full-Bleed clouds → Void → Tiny Center wolves shock.',
+      cuts: 'Long, expansive breathing holds — total contrast after P4.',
+      sound: 'Clean calm air, soft cloud ambiance, 1.3s dead silence, natural wolves audio.',
+      locked: [
+        'Orbital Earth sunrise plays across full 6s at 0.65× slow motion.',
+        'Do not spoil "This matters." before the clouds shot.',
+        'Keep tiny centered wolves hold silent of VO.',
+      ],
+    },
+  },
+  {
+    id: 'p5',
+    shortLabel: 'P5',
+    label: 'Momentum',
+    rules: {
+      script: 'Full Part 3 + "Businesses that last." + exhale + "Now… go home on time."',
+      framing: 'Tall Pillar ↔ Soft Box ↔ Wide Banner release into Full-Bleed daylight, Wide notebook, Eye (Full) → Brain (Wide) → Heart (4:3) → Embrace (Wide) → Full-Bleed finale.',
+      cuts: 'Forward, open momentum — clean pauses after key emotional beats.',
+      sound: 'Low warm sub-pulse lifting gently into natural quiet on the finale.',
+      locked: [
+        'Climax order: Eye ("peace?") → Brain ("never forget") → Heart ("fight for").',
+        'No image-grid collage inside Part 3.',
+        'Huddle card reads "BESIDE YOU." and masked word reads "YOURS.".',
+        'Teamwork table clip sits on "but building it beside you.".',
+      ],
+    },
+  },
+];
+
 export interface FilmMontageBeat {
   id: string;
+  part: FilmPartId;
   kind: MontageBeatKind;
   durationMs: number;
   /** Primary video clip for single/background beats. */
@@ -630,11 +748,11 @@ export interface FilmMontageBeat {
   pulse?: boolean;
   /** Optional pulse level scalar (0..1) so tender Part III shots breathe cleanly. */
   pulseVolume?: number;
-  /** Enables escalating Part A tension heartbeat/drone riser that cuts dead silent on the bridge. */
+  /** Enables escalating tension heartbeat/drone riser + real foley samples that cut dead silent on the dead-stop black cut. */
   stress?: boolean;
   /** Suppresses the procedural heartbeat on stress clips that already carry a real recorded heartbeat. */
   suppressSynthHeartbeat?: boolean;
-  /** Marks clean silent/contained Part A frames vs full-bleed Part B. */
+  /** Marks clean silent/contained frames vs full-bleed. */
   fullBleed?: boolean;
   /** Triggers subtle sub-impact thud on entry. */
   impact?: 'none' | 'soft' | 'hard';
@@ -646,8 +764,8 @@ export interface FilmMontageBeat {
   gateLeak?: 'in' | 'out' | 'both';
   /** Reveals left/right runner text progressively instead of popping statically. */
   progressiveText?: boolean;
-  /** Part A geometric frame preset so consecutive prints vary sharply in aspect ratio. */
-  frameShape?: 'wide-strip' | 'archival-4-3' | 'tight-box' | 'tiny-center' | 'nostalgic-8mm' | 'echo-sandwich' | 'wide-banner';
+  /** Geometric frame preset so consecutive prints vary sharply in aspect ratio. */
+  frameShape?: 'soft-box' | 'tall-pillar' | 'wide-strip' | 'archival-4-3' | 'tight-box' | 'tiny-center' | 'nostalgic-8mm' | 'echo-sandwich' | 'wide-banner';
   /** Optional dimmed background echo clip rendered behind sharp foreground print. */
   echoClip?: MontageClipRef;
 }
@@ -673,10 +791,12 @@ export interface ScriptVoCue {
 }
 
 /**
- * Timed Master Script VO guide layered strictly for screening-room measurement.
- * Opening, Part 2, and Crossing match the user's Master Script verbatim; Part 3 matches current cut lines.
+ * Timed Master Script VO guide aligned verbatim to film_script_77adf236.txt.
+ * Every beat maps 1:1 to a cue. Blank black placeholders carry full spoken durations until new footage is added.
+ * P1 opening walk and all of P4 (repetition) stay completely silent and script-hidden.
  */
 export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
+  // ── P1 · START ───────────────────────────────────────────────────────────
   'leader-countdown': {
     lines: ['[Silence — 35mm countdown leader]'],
     tone: 'SILENCE',
@@ -693,9 +813,16 @@ export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
     tone: 'PAUSE',
     silent: true,
   },
+
+  // ── P2 · MEMORY (Opening — 140 spoken words verbatim) ───────────────────
   'ref-question': {
     lines: ['What’s in a business?'],
     tone: 'WHISPER',
+  },
+  'ref-question-pause': {
+    lines: ['[Short breath — pause 1s]'],
+    tone: 'PAUSE',
+    silent: true,
   },
   'ref-stack': {
     lines: ['Late again.', 'Keys in the lock.', 'Everyone asleep.'],
@@ -705,9 +832,19 @@ export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
     lines: ['It’s not just the doors you open before the sun comes up.'],
     tone: 'WHISPER',
   },
+  'mem-doors-open-hold': {
+    lines: ['[Hold — blank black breathing room]'],
+    tone: 'PAUSE',
+    silent: true,
+  },
   'mem-doors-lock': {
     lines: ['Or the ones you lock when the street is dead.'],
     tone: 'WHISPER',
+  },
+  'mem-doors-lock-hold': {
+    lines: ['[Hold — blank black breathing room]'],
+    tone: 'PAUSE',
+    silent: true,
   },
   'mem-money-dark': {
     lines: ['It’s not just the money you count twice in the dark.'],
@@ -766,33 +903,48 @@ export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
     lines: ['when nothing you’ve written down holds it together.'],
     tone: 'SHARP',
   },
+
+  // ── P3 · TRUTH / STRESS (Part 2 — 176 spoken words verbatim) ────────────
   'a03-terracotta-eye': {
     lines: ['It’s truth. Isn’t it?'],
     tone: 'COMMAND',
   },
-  'a01-raw-texture': {
+  'p3-raw-black': {
     lines: ['Raw.'],
     tone: 'HARD',
   },
   'a01-manager': {
+    lines: ['Honest.'],
+    tone: 'HARD',
+  },
+  'p3-no-hiding': {
+    lines: ['No hiding behind the front door.'],
+    tone: 'HARD',
+  },
+  'p3-no-pretending': {
+    lines: ['No pretending you have it all figured out.'],
+    tone: 'HARD',
+  },
+  'p3-morning-chest': {
     lines: [
-      'Honest.',
-      'No hiding behind the front door.',
-      'No pretending you have it all figured out.',
+      'Every morning, the same weight hits your chest before your feet even touch the floor.',
     ],
     tone: 'HARD',
   },
-  'a04-memory-8mm': {
-    lines: [
-      'Every morning, the same weight hits your chest before your feet even touch the floor.',
-      'Every pair of eyes in that room is waiting on you.',
-      'One call breaks your whole week.',
-      'One mistake stays in your stomach for days.',
-    ],
+  'p3-eyes-waiting': {
+    lines: ['Every pair of eyes in that room is waiting on you.'],
+    tone: 'HARD',
+  },
+  'p3-one-call': {
+    lines: ['One call breaks your whole week.'],
+    tone: 'HARD',
+  },
+  'p3-one-mistake': {
+    lines: ['One mistake stays in your stomach for days.'],
     tone: 'HARD',
   },
   'a06-infrared-bleach': {
-    lines: ['[145ms flash splice]'],
+    lines: ['[145ms optical flash splice]'],
     tone: 'SPLICE',
     silent: true,
   },
@@ -800,58 +952,91 @@ export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
     lines: ['One missing piece and suddenly everything tilts — sideways.'],
     tone: 'HARD',
   },
-  'a08-runner-stress': {
-    lines: [
-      'Sometimes it doesn’t ask how tired you are.',
-      'Sometimes it just takes.',
-      'And runs. Without you.',
-    ],
+  'p3-doesnt-ask': {
+    lines: ['Sometimes it doesn’t ask how tired you are.'],
     tone: 'DRIVE',
   },
-  'a09-nested-buzz': {
+  'a08-runner-stress': {
+    lines: ['Sometimes it just takes.', 'And runs. Without you.'],
+    tone: 'DRIVE',
+  },
+  'p3-faster-louder': {
     lines: ['Faster. Louder. Closer.'],
     tone: 'FAST',
   },
   'a10-phone-buzz': {
-    lines: ['The phone lights up — you answer.', 'It rings again — you answer.'],
+    lines: ['The phone lights up — you answer.'],
+    tone: 'FAST',
+  },
+  'p3-rings-again': {
+    lines: ['It rings again — you answer.'],
     tone: 'FAST',
   },
   'a12-phone-down': {
-    lines: [
-      'You fix it today. It breaks tomorrow.',
-      'You lie down to sleep — and your mind won’t let you leave the room.',
-    ],
+    lines: ['You fix it today. It breaks tomorrow.'],
+    tone: 'TENSE',
+  },
+  'p3-lie-down': {
+    lines: ['You lie down to sleep — and your mind won’t let you leave the room.'],
     tone: 'TENSE',
   },
   'a13-ceiling-3am': {
-    lines: [
-      'It’s 2 AM. It’s 3 AM.',
-      'Every voice, every worry, every face, pressing on your ribs at once.',
-      'And nobody asks how long you can hold it.',
-      'Because you’re the one holding everyone else.',
-      'You can’t drop it. You can’t walk away.',
-      'Like something deep inside your chest knows… you can’t lose this.',
-    ],
+    lines: ['It’s 2 AM. It’s 3 AM.'],
     tone: 'WHISPER',
   },
+  'p3-every-voice': {
+    lines: ['Every voice, every worry, every face, pressing on your ribs at once.'],
+    tone: 'TENSE',
+  },
+  'p3-nobody-asks': {
+    lines: ['And nobody asks how long you can hold it.'],
+    tone: 'HARD',
+  },
+  'p3-holding-everyone': {
+    lines: ['Because you’re the one holding everyone else.'],
+    tone: 'HARD',
+  },
+  'p3-cant-drop': {
+    lines: ['You can’t drop it. You can’t walk away.'],
+    tone: 'WHISPER',
+  },
+  'p3-cant-lose': {
+    lines: ['Like something deep inside your chest knows… you can’t lose this.'],
+    tone: 'WHISPER',
+  },
+
+  // ── P4 · REPEAT (Zero script, zero text — pure callbacks + sounds) ──────
+  'p4-repeat-lock': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-eye': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-phone': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-runner': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'a09-nested-buzz': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-drop': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-flash': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-coffee': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-car': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
+  'p4-repeat-3am': { lines: [], tone: 'REPEAT', silent: true, hidden: true },
   'dead-stop-silence': {
-    lines: ['[DEAD STOP — total silence]'],
+    lines: ['[DEAD STOP — total silence for 1.6s]'],
     tone: 'SILENCE',
     silent: true,
   },
+
+  // ── SPACE · CROSSING (22 spoken words verbatim) ──────────────────────────
   'bridge-space': {
     lines: [
       'Step back. Breathe.',
       'There’s another way to hold what you love.',
-      'Without letting it break you.',
-      'A real system says: This matters.',
     ],
     tone: 'AWE',
   },
+  'space-without-breaking': {
+    lines: ['Without letting it break you.'],
+    tone: 'AWE',
+  },
   'bridge-clouds': {
-    lines: ['[Two-part clouds — golden sky to cool mist, wind only]'],
-    tone: 'BREATH',
-    silent: true,
+    lines: ['A real system says: This matters.'],
+    tone: 'AWE',
   },
   'bridge-silence-cut': {
     lines: ['[Silence & pure black cut]'],
@@ -863,69 +1048,117 @@ export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
     tone: 'HOLD',
     silent: true,
   },
+
+  // ── P5 · MOMENTUM & CLOSE (Part 3 — 148 words + Close 5 words verbatim) ─
   'b14-shutter': {
-    lines: ['A shop your father built.'],
+    lines: ['It could be a shop your father built.'],
     tone: 'WARM',
   },
   'b18-homecoming': {
-    lines: ['A promise to your family.'],
+    lines: ['A promise you made to your family.'],
     tone: 'WARM',
   },
   'b16b-expo': {
-    lines: ['People who count on you.'],
+    lines: ['A room full of people who count on you.'],
     tone: 'WARM',
   },
   'b13-woman-light': {
-    lines: ['A dream you kept alive.'],
+    lines: ['A dream you refused to let go quiet.'],
     tone: 'WARM',
+  },
+  'p5-dream-hold': {
+    lines: ['[Hold — warm breath before lift]'],
+    tone: 'PAUSE',
+    silent: true,
   },
   'n1-rain-calm': {
     lines: ['It’s calm.'],
     tone: 'SOFT',
   },
   'b16-pride': {
-    lines: ['Pride.'],
+    lines: ['It’s pride.'],
     tone: 'WARM',
   },
+  'p5-breathing-in': {
+    lines: ['It’s breathing all the way in.'],
+    tone: 'OPEN',
+  },
   'n2-breeze': {
-    lines: ['Your time back.'],
+    lines: ['It’s your time back.'],
     tone: 'OPEN',
   },
   'b19-thermal-fight': {
-    lines: ['A bit of fight.'],
+    lines: ['And yeah — still a little bit of fight.'],
     tone: 'DRIVE',
+  },
+  'p5-fight-hold': {
+    lines: ['[Breath — energy settles]'],
+    tone: 'PAUSE',
+    silent: true,
   },
   'b19b-pixel-bridge': {
     lines: ['[260ms optical snap]'],
     tone: 'SPLICE',
     silent: true,
   },
-  'b20-notebook-handoff': {
-    lines: ['Not louder. Not bigger.', 'Just lighter. Just clear. Just true.'],
+  'p5-not-louder': {
+    lines: ['Not louder.', 'Not bigger just to impress strangers.'],
     tone: 'CLEAR',
   },
-  'b21-pupil-marquee': {
-    lines: ['When it’s real, you feel it.'],
+  'b20-notebook-handoff': {
+    lines: ['Just lighter.', 'Just clear.', 'Just true.'],
+    tone: 'CLEAR',
+  },
+  'p5-weight-lifts': {
+    lines: ['Because when the weight finally lifts, you feel it.'],
     tone: 'RISE',
   },
-  'b22-heart-stack': {
-    lines: ['You feel it.'],
-    tone: 'PULSE',
+  'p5-shoulders-house': {
+    lines: ['In your shoulders.', 'In your house.'],
+    tone: 'WARM',
+  },
+  'p5-people-look': {
+    lines: ['In the way your people look at you —'],
+    tone: 'WARM',
+  },
+  'p5-not-saving': {
+    lines: ['not waiting for you to save the day…'],
+    tone: 'SOFT',
+  },
+  'p5-building-beside': {
+    lines: ['but building it beside you.'],
+    tone: 'WARM',
+  },
+  'b21-pupil-marquee': {
+    lines: ['And once you feel that peace?'],
+    tone: 'RISE',
   },
   'b23-brain-slash': {
-    lines: ['And you never forget.', 'That’s what we fight for.'],
+    lines: ['You never forget it.'],
+    tone: 'PULSE',
+  },
+  'b22-heart-stack': {
+    lines: ['That’s what we fight for.'],
     tone: 'HOLD',
   },
   'b24-thermal-embrace': {
-    lines: ['From exhaustion… to peace.'],
+    lines: ['From exhaustion, to peace.'],
     tone: 'RELEASE',
   },
+  'p5-holding-together': {
+    lines: ['From carrying it alone, to holding it together.'],
+    tone: 'RELEASE',
+  },
+  'p5-life-breathes': {
+    lines: ['A life that breathes.'],
+    tone: 'WARM',
+  },
   'b25-huddle-repeat': {
-    lines: ['Together.'],
+    lines: ['People who stand beside you.'],
     tone: 'WARM',
   },
   'b25b-masked-word': {
-    lines: ['Yours.'],
+    lines: ['Work that feels like yours again.'],
     tone: 'PEAK',
   },
   'end-terracotta-card': {
@@ -949,17 +1182,18 @@ export const SCRIPT_VO_CUES: Record<string, ScriptVoCue> = {
 };
 
 export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
-  // ── Leader: 35mm Cinema Countdown (3 -> 2 -> 1) ──────────────────────────
+  // ── P1 · START: Cinema Countdown + Raw Dead-Silent Walk (Zero Script) ───
   {
     id: 'leader-countdown',
+    part: 'p1',
     kind: 'countdown',
     durationMs: 2400,
     fullBleed: true,
     impact: 'none',
   },
-  // ── Act 0: Raw, Dead-Silent Opening — Old Man Walking Alone in Library ───
   {
     id: 'e1-library',
+    part: 'p1',
     kind: 'entrance',
     durationMs: 5200,
     clip: {
@@ -976,15 +1210,18 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'a00-fincher-cut',
+    part: 'p1',
     kind: 'black-out',
     durationMs: 650,
     fullBleed: true,
     impact: 'none',
   },
 
-  // ── Act I: Confession — "What's in a business?" + Unhurried Original Memory Scenes ───
+  // ── P2 · MEMORY: "What's in a business?" -> 5-Layer Stack -> Opening ────
+  // Zero duplicates: stack keeps its 5 unique clips; replaced memory slots run blank black until new shots are added.
   {
     id: 'ref-question',
+    part: 'p2',
     kind: 'ref-question',
     durationMs: 2400,
     text: {
@@ -995,17 +1232,24 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     fullBleed: true,
     impact: 'none',
   },
-  // ── Restored 5-Layer Stacked Scene immediately after the silent walking man & question ───
+  {
+    id: 'ref-question-pause',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 1000,
+    fullBleed: true,
+    impact: 'none',
+  },
   {
     id: 'ref-stack',
+    part: 'p2',
     kind: 'ref-stack',
     durationMs: 6200,
-    // Ordered L1 -> L5 (ZERO duplicates; every clip unique and cleanly cropped)
+    // Ordered L1 -> L4 (4 unique clips owned exclusively by this stack; birthday cake clip removed per edit)
     clips: [
       { src: FILM_CLIPS.a06Parent, trimStart: 0.0, cropScale: 1.08, filter: 'warm-glow', audioMode: 'soft', audioVolume: 0.25 },
       { src: FILM_CLIPS.nColdCoffee, trimStart: 0.0, cropScale: 1.02, filter: 'memory-8mm', audioMode: 'mute' },
       { src: FILM_CLIPS.a04Receipt, trimStart: 0.0, cropScale: 1.04, filter: 'sage-archive', audioMode: 'mute' },
-      { src: FILM_CLIPS.nMissedDinner, trimStart: 0.0, cropScale: 1.18, filter: 'warm-glow', audioMode: 'mute' },
       { src: FILM_CLIPS.nSilentCar, trimStart: 0.0, cropScale: 1.04, filter: 'archive', audioMode: 'soft', audioVolume: 0.45 },
     ],
     fullBleed: false,
@@ -1014,6 +1258,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'mem-doors-open',
+    part: 'p2',
     kind: 'contained-clip',
     durationMs: 3950,
     clip: {
@@ -1025,11 +1270,20 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioVolume: 0.72,
     },
     fullBleed: false,
-    frameShape: 'archival-4-3',
+    frameShape: 'tall-pillar',
+    impact: 'none',
+  },
+  {
+    id: 'mem-doors-open-hold',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 2050,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-doors-lock',
+    part: 'p2',
     kind: 'contained-clip',
     durationMs: 3900,
     clip: {
@@ -1045,183 +1299,114 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     impact: 'none',
   },
   {
+    id: 'mem-doors-lock-hold',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 1100,
+    fullBleed: true,
+    impact: 'none',
+  },
+  // Blank black placeholders running exact calm whisper timing until unique new footage is integrated
+  {
     id: 'mem-money-dark',
-    kind: 'contained-clip',
-    durationMs: 3950,
-    clip: {
-      src: FILM_CLIPS.a04Receipt,
-      trimStart: 0.0,
-      cropScale: 1.04,
-      filter: 'sage-archive',
-      audioMode: 'soft',
-      audioVolume: 0.45,
-    },
-    fullBleed: false,
-    frameShape: 'tight-box',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 5500,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-promises',
-    kind: 'contained-clip',
-    durationMs: 3900,
-    clip: {
-      src: FILM_CLIPS.a06Parent,
-      trimStart: 0.0,
-      cropScale: 1.06,
-      filter: 'memory-8mm',
-      audioMode: 'soft',
-      audioVolume: 0.42,
-    },
-    fullBleed: false,
-    frameShape: 'nostalgic-8mm',
-    gateLeak: 'in',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 5000,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-cold-coffee',
-    kind: 'contained-clip',
-    durationMs: 3950,
-    clip: {
-      src: FILM_CLIPS.nColdCoffee,
-      trimStart: 0.0,
-      cropScale: 1.03,
-      filter: 'memory-8mm',
-      audioMode: 'soft',
-      audioVolume: 0.48,
-    },
-    fullBleed: false,
-    frameShape: 'wide-strip',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 4200,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-afraid-calls',
-    kind: 'contained-clip',
+    part: 'p2',
+    kind: 'black-out',
     durationMs: 3600,
-    clip: {
-      src: FILM_CLIPS.nPhoneBuzz,
-      trimStart: 0.0,
-      cropScale: 1.04,
-      filter: 'archive',
-      audioMode: 'keep',
-      audioVolume: 0.65,
-    },
-    fullBleed: false,
-    frameShape: 'tight-box',
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-missed-dinner',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 4500,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'mem-birthdays-tired',
+    part: 'p2',
     kind: 'contained-clip',
-    durationMs: 3950,
+    durationMs: 3900,
     clip: {
       src: FILM_CLIPS.nMissedDinner,
       trimStart: 0.0,
       cropScale: 1.08,
       filter: 'warm-glow',
       audioMode: 'soft',
-      audioVolume: 0.35,
+      audioVolume: 0.42,
     },
     fullBleed: false,
-    frameShape: 'archival-4-3',
-    impact: 'none',
-  },
-  {
-    id: 'mem-birthdays-tired',
-    kind: 'contained-clip',
-    durationMs: 3900,
-    clip: {
-      src: FILM_CLIPS.a10Doctor,
-      trimStart: 0.0,
-      cropScale: 1.04,
-      filter: 'archive',
-      audioMode: 'soft',
-      audioVolume: 0.38,
-    },
-    fullBleed: false,
-    frameShape: 'wide-banner',
+    frameShape: 'soft-box',
     impact: 'none',
   },
   {
     id: 'mem-waiting',
-    kind: 'contained-clip',
+    part: 'p2',
+    kind: 'black-out',
     durationMs: 3600,
-    clip: {
-      src: FILM_CLIPS.n1Rain,
-      trimStart: 0.0,
-      cropScale: 1.04,
-      filter: 'memory-8mm',
-      audioMode: 'soft',
-      audioVolume: 0.42,
-    },
-    fullBleed: false,
-    frameShape: 'tight-box',
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-smile-hands',
-    kind: 'contained-clip',
-    durationMs: 3950,
-    clip: {
-      src: FILM_CLIPS.a01Manager,
-      trimStart: 0.0,
-      cropScale: 1.04,
-      filter: 'warm-glow',
-      audioMode: 'soft',
-      audioVolume: 0.45,
-    },
-    fullBleed: false,
-    frameShape: 'archival-4-3',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 5500,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-late-nights',
-    kind: 'contained-clip',
-    durationMs: 2400,
-    clip: {
-      src: FILM_CLIPS.nCeiling3am,
-      trimStart: 0.0,
-      cropScale: 1.03,
-      filter: 'archive',
-      audioMode: 'soft',
-      audioVolume: 0.55,
-    },
-    fullBleed: false,
-    frameShape: 'wide-strip',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 2600,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-silent-car',
-    kind: 'full-clip',
-    durationMs: 3950,
-    clip: {
-      src: FILM_CLIPS.nSilentCar,
-      trimStart: 0.0,
-      cropScale: 1.03,
-      filter: 'archive',
-      audioMode: 'keep',
-      audioVolume: 0.58,
-    },
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 6500,
     fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-weight-room',
-    kind: 'contained-clip',
-    durationMs: 3950,
-    clip: {
-      src: FILM_CLIPS.a12PhoneDown,
-      trimStart: 0.0,
-      cropScale: 1.04,
-      filter: 'archive',
-      audioMode: 'soft',
-      audioVolume: 0.48,
-    },
-    fullBleed: false,
-    frameShape: 'tight-box',
+    part: 'p2',
+    kind: 'black-out',
+    durationMs: 6000,
+    fullBleed: true,
     impact: 'none',
   },
   {
     id: 'mem-pause-before-drop',
+    part: 'p2',
     kind: 'black-out',
     durationMs: 1200,
     fullBleed: true,
@@ -1229,8 +1414,9 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'ref-reset',
+    part: 'p2',
     kind: 'ref-reset',
-    durationMs: 2400,
+    durationMs: 2900,
     clip: {
       src: FILM_CLIPS.a02Espresso,
       trimStart: 0.0,
@@ -1239,11 +1425,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'soft',
       audioVolume: 0.28,
     },
-    text: {
-      fr: "C'est",
-      en: "It's",
-      ar: 'إنّه',
-    },
+    text: { fr: "C'est", en: "It's", ar: 'إنّه' },
     textRight: {
       fr: 'ce qui vous tient éveillé…',
       en: 'what keeps you awake…',
@@ -1253,25 +1435,24 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     burnFlash: true,
     impact: 'none',
   },
-
-  // ── Act II: Confrontation & Accelerating Stress Spiral (Day -> Dusk -> 3 AM)
   {
     id: 'a02b-marker-strike',
+    part: 'p2',
     kind: 'marker-strike',
-    durationMs: 1350,
-    text: {
-      fr: 'plans',
-      en: 'plans',
-      ar: 'الخطط',
-    },
+    durationMs: 3600,
+    text: { fr: 'ce que vous écrivez', en: 'written down', ar: 'ما كتبته' },
     fullBleed: true,
     impact: 'soft',
     whiteFlash: true,
   },
+
+  // ── P3 · TRUTH / STRESS: Starts at "It's truth. Isn't it?" (176 words) ──
+  // Full spoken Part 2 pacing (~69s) with unique clips + blank black holds where new scenes are needed.
   {
     id: 'a03-terracotta-eye',
+    part: 'p3',
     kind: 'terracotta-eye',
-    durationMs: 2200,
+    durationMs: 2600,
     clip: {
       src: FILM_CLIPS.a03EyeBlink,
       trimStart: 0.2,
@@ -1284,32 +1465,21 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     textRight: { fr: 'VRAI', en: 'TRUTH', ar: 'حقيقة' },
     textSub: { fr: 'pas vrai ?', en: "isn't it?", ar: 'أليس كذلك؟' },
     fullBleed: true,
-    stress: true,
     impact: 'hard',
   },
-  // Two-texture whiplash: gritty visceral RAW -> calm daylight HONEST
   {
-    id: 'a01-raw-texture',
-    kind: 'contained-clip',
-    durationMs: 880,
-    clip: {
-      src: FILM_CLIPS.a05Switch,
-      trimStart: 0.0,
-      cropScale: 1.12,
-      filter: 'duotone-crema',
-      audioMode: 'soft',
-      audioVolume: 0.55,
-    },
-    textLeft: { fr: 'BRUT', en: 'RAW', ar: 'خام' },
-    fullBleed: false,
-    frameShape: 'tight-box',
-    stress: true,
-    impact: 'soft',
+    id: 'p3-raw-black',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 1600,
+    fullBleed: true,
+    impact: 'none',
   },
   {
     id: 'a01-manager',
+    part: 'p3',
     kind: 'contained-clip',
-    durationMs: 1450,
+    durationMs: 2400,
     clip: {
       src: FILM_CLIPS.a01Manager,
       trimStart: 0.0,
@@ -1318,39 +1488,61 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'keep',
       audioVolume: 0.68,
     },
-    textLeft: { fr: 'BRUT', en: 'RAW', ar: 'خام' },
-    textRight: { fr: 'HONNÊTE', en: 'HONEST', ar: 'صادق' },
+    textRight: { fr: 'HONNÊTE.', en: 'HONEST.', ar: 'صادق.' },
     fullBleed: false,
-    frameShape: 'archival-4-3',
-    stress: true,
+    frameShape: 'soft-box',
   },
-  // Screenshot_32-style nostalgic 8mm memory with liquid red/terracotta light-leak & white-out burn
   {
-    id: 'a04-memory-8mm',
-    kind: 'contained-clip',
-    durationMs: 1950,
-    clip: {
-      src: FILM_CLIPS.a06Parent,
-      trimStart: 1.0,
-      cropScale: 1.08,
-      filter: 'memory-8mm',
-      audioMode: 'soft',
-      audioVolume: 0.25,
-    },
-    text: {
-      fr: 'Personne ne demande combien de temps vous tenez.',
-      en: 'Nobody asks how long you can hold it.',
-      ar: 'لا أحد يسأل كم من الوقت تستطيع تحمّله.',
-    },
-    textStyle: 'micro-whisper',
-    fullBleed: false,
-    frameShape: 'nostalgic-8mm',
-    gateLeak: 'both',
-    stress: true,
+    id: 'p3-no-hiding',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 2800,
+    fullBleed: true,
+    impact: 'none',
   },
-  // Screenshot_33-style subliminal 145ms (~3.5 frames) rose-infrared flash splice right into SIDEWAYS
+  {
+    id: 'p3-no-pretending',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 3400,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-morning-chest',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 6000,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-eyes-waiting',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 4200,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-one-call',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 2800,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-one-mistake',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 3600,
+    fullBleed: true,
+    impact: 'none',
+  },
   {
     id: 'a06-infrared-bleach',
+    part: 'p3',
     kind: 'infrared-bleach',
     durationMs: 145,
     clip: {
@@ -1361,39 +1553,38 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'mute',
     },
     fullBleed: true,
-    stress: true,
   },
   {
     id: 'a07-negative-rooftop',
+    part: 'p3',
     kind: 'negative-burn',
-    durationMs: 1550,
+    durationMs: 3800,
     clip: {
       src: FILM_CLIPS.b17Rooftop,
-      trimStart: 0.4,
+      trimStart: 0.2,
       cropScale: 1.06,
       filter: 'negative-bw',
       audioMode: 'mute',
     },
-    textSub: {
-      fr: 'TOUT BASCULE',
-      en: 'EVERYTHING TILTS',
-      ar: 'يميل كل شيء',
-    },
-    text: {
-      fr: 'DE TRAVERS',
-      en: 'SIDEWAYS',
-      ar: 'على حين غفلة',
-    },
+    textSub: { fr: 'TOUT BASCULE', en: 'EVERYTHING TILTS', ar: 'يميل كل شيء' },
+    text: { fr: 'DE TRAVERS', en: 'SIDEWAYS', ar: 'على حين غفلة' },
     fullBleed: false,
     whiteFlash: true,
-    stress: true,
     impact: 'hard',
   },
-  // Progressive left -> right text build synced to stride
+  {
+    id: 'p3-doesnt-ask',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 3400,
+    fullBleed: true,
+    impact: 'none',
+  },
   {
     id: 'a08-runner-stress',
+    part: 'p3',
     kind: 'contained-clip',
-    durationMs: 1650,
+    durationMs: 3800,
     clip: {
       src: FILM_CLIPS.a08Runner,
       trimStart: 0.1,
@@ -1403,19 +1594,211 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioVolume: 0.68,
       logoVignette: true,
     },
-    textLeft: { fr: 'PARFOIS ÇA COURT', en: 'SOMETIMES IT RUNS', ar: 'أحياناً يركض' },
-    textRight: { fr: 'SANS VOUS', en: 'WITHOUT YOU', ar: 'من دونك' },
+    textLeft: { fr: 'ET COURT.', en: 'AND RUNS.', ar: 'ويركض.' },
+    textRight: { fr: 'SANS VOUS.', en: 'WITHOUT YOU.', ar: 'من دونك.' },
     progressiveText: true,
     fullBleed: false,
-    frameShape: 'wide-strip',
+    frameShape: 'tall-pillar',
+    impact: 'soft',
+  },
+  {
+    id: 'p3-faster-louder',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 1900,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'a10-phone-buzz',
+    part: 'p3',
+    kind: 'contained-clip',
+    durationMs: 3200,
+    clip: {
+      src: FILM_CLIPS.nPhoneBuzz,
+      trimStart: 0.0,
+      cropScale: 1.06,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.92,
+    },
+    text: {
+      fr: 'Le téléphone s’allume — vous répondez.',
+      en: 'The phone lights up — you answer.',
+      ar: 'يُضيء الهاتف — فتُجيب.',
+    },
+    textStyle: 'micro-whisper',
+    fullBleed: false,
+    frameShape: 'wide-banner',
+    impact: 'soft',
+  },
+  {
+    id: 'p3-rings-again',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 2800,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'a12-phone-down',
+    part: 'p3',
+    kind: 'full-clip',
+    durationMs: 3900,
+    clip: {
+      src: FILM_CLIPS.a12PhoneDown,
+      trimStart: 0.0,
+      cropScale: 1.05,
+      filter: 'daylight',
+      audioMode: 'keep',
+      audioVolume: 0.95,
+    },
+    fullBleed: false,
+    frameShape: 'soft-box',
+    impact: 'soft',
+  },
+  {
+    id: 'p3-lie-down',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 5800,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'a13-ceiling-3am',
+    part: 'p3',
+    kind: 'full-clip',
+    durationMs: 3800,
+    clip: {
+      src: FILM_CLIPS.nCeiling3am,
+      trimStart: 0.0,
+      cropScale: 1.02,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.95,
+    },
+    textLeft: { fr: '2 H · 3 H DU MATIN.', en: '2 AM. · 3 AM.', ar: 'الثانية · الثالثة فجراً.' },
+    fullBleed: true,
+    suppressSynthHeartbeat: true,
+  },
+  {
+    id: 'p3-every-voice',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 5200,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-nobody-asks',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 3800,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-holding-everyone',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 3200,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-cant-drop',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 3800,
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'p3-cant-lose',
+    part: 'p3',
+    kind: 'black-out',
+    durationMs: 5000,
+    fullBleed: true,
+    impact: 'none',
+  },
+
+  // ── P4 · REPEAT: Zero-Script Rapid Visual Callbacks + Stress Sound Storm ─
+  // Intentional repetition section driven strictly by existing foley/SFX + recorded heartbeat, ending in dead stop.
+  {
+    id: 'p4-repeat-lock',
+    part: 'p4',
+    kind: 'contained-clip',
+    durationMs: 700,
+    clip: {
+      src: FILM_CLIPS.a05Switch,
+      trimStart: 0.5,
+      cropScale: 1.14,
+      filter: 'duotone-crema',
+      audioMode: 'soft',
+      audioVolume: 0.65,
+    },
+    fullBleed: false,
+    frameShape: 'soft-box',
+    stress: true,
+    impact: 'hard',
+  },
+  {
+    id: 'p4-repeat-eye',
+    part: 'p4',
+    kind: 'full-clip',
+    durationMs: 550,
+    clip: {
+      src: FILM_CLIPS.a03EyeBlink,
+      trimStart: 1.0,
+      cropScale: 1.24,
+      filter: 'negative-bw',
+      audioMode: 'mute',
+    },
+    fullBleed: true,
+    whiteFlash: true,
+    stress: true,
+  },
+  {
+    id: 'p4-repeat-phone',
+    part: 'p4',
+    kind: 'contained-clip',
+    durationMs: 750,
+    clip: {
+      src: FILM_CLIPS.nPhoneBuzz,
+      trimStart: 0.8,
+      cropScale: 1.1,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.95,
+    },
+    fullBleed: false,
+    frameShape: 'wide-banner',
     stress: true,
     impact: 'soft',
   },
-  // Restored claustrophobic nested-stack climax (runner underneath -> phone buzz/sweat slab -> PRESS / faster|closer)
+  {
+    id: 'p4-repeat-runner',
+    part: 'p4',
+    kind: 'contained-clip',
+    durationMs: 750,
+    clip: {
+      src: FILM_CLIPS.a08Runner,
+      trimStart: 1.5,
+      cropScale: 1.12,
+      filter: 'daylight',
+      audioMode: 'keep',
+      audioVolume: 0.72,
+    },
+    fullBleed: false,
+    frameShape: 'tall-pillar',
+    stress: true,
+  },
   {
     id: 'a09-nested-buzz',
+    part: 'p4',
     kind: 'nested-stack',
-    durationMs: 3250,
+    durationMs: 2800,
     clip: {
       src: FILM_CLIPS.a11Squint,
       trimStart: 0.0,
@@ -1433,112 +1816,140 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
         audioMode: 'mute',
       },
     ],
-    textLeft: { fr: 'PLUS VITE', en: 'FASTER', ar: 'أسرع' },
-    textRight: { fr: 'PLUS PRÈS', en: 'CLOSER', ar: 'أقرب' },
-    text: { fr: 'BUZZ', en: 'BUZZ', ar: 'رنّة' },
-    textSub: {
-      fr: 'sans pause|sans répit',
-      en: 'no pause|no breath',
-      ar: 'بلا توقف|بلا راحة',
-    },
     fullBleed: false,
     stress: true,
     impact: 'hard',
   },
   {
-    id: 'a10-phone-buzz',
-    kind: 'contained-clip',
-    durationMs: 1200,
+    id: 'p4-repeat-drop',
+    part: 'p4',
+    kind: 'full-clip',
+    durationMs: 700,
     clip: {
-      src: FILM_CLIPS.nPhoneBuzz,
-      trimStart: 0.0,
-      cropScale: 1.06,
-      filter: 'archive',
+      src: FILM_CLIPS.a12PhoneDown,
+      trimStart: 0.6,
+      cropScale: 1.08,
+      filter: 'negative-bw',
       audioMode: 'keep',
-      audioVolume: 0.92,
+      audioVolume: 0.95,
     },
-    text: {
-      fr: 'Il sonne — vous répondez.',
-      en: 'It rings — you answer.',
-      ar: 'يرنّ الهاتف — فتُجيب.',
+    fullBleed: true,
+    stress: true,
+    impact: 'soft',
+  },
+  {
+    id: 'p4-repeat-flash',
+    part: 'p4',
+    kind: 'infrared-bleach',
+    durationMs: 150,
+    clip: {
+      src: FILM_CLIPS.b17Rooftop,
+      trimStart: 0.9,
+      cropScale: 1.12,
+      filter: 'infrared-wash',
+      audioMode: 'mute',
     },
-    textStyle: 'micro-whisper',
+    fullBleed: true,
+    stress: true,
+  },
+  {
+    id: 'p4-repeat-coffee',
+    part: 'p4',
+    kind: 'contained-clip',
+    durationMs: 550,
+    clip: {
+      src: FILM_CLIPS.nColdCoffee,
+      trimStart: 0.4,
+      cropScale: 1.12,
+      filter: 'memory-8mm',
+      audioMode: 'mute',
+    },
+    fullBleed: false,
+    frameShape: 'soft-box',
+    stress: true,
+  },
+  {
+    id: 'p4-repeat-car',
+    part: 'p4',
+    kind: 'contained-clip',
+    durationMs: 550,
+    clip: {
+      src: FILM_CLIPS.nSilentCar,
+      trimStart: 1.0,
+      cropScale: 1.08,
+      filter: 'archive',
+      audioMode: 'soft',
+      audioVolume: 0.6,
+    },
     fullBleed: false,
     frameShape: 'wide-banner',
     stress: true,
-    impact: 'soft',
   },
   {
-    id: 'a12-phone-down',
+    id: 'p4-repeat-3am',
+    part: 'p4',
     kind: 'full-clip',
-    durationMs: 1350,
-    clip: {
-      src: FILM_CLIPS.a12PhoneDown,
-      trimStart: 0.0,
-      cropScale: 1.05,
-      filter: 'daylight',
-      audioMode: 'keep',
-      audioVolume: 0.95,
-    },
-    fullBleed: true,
-    stress: true,
-    impact: 'soft',
-  },
-  {
-    id: 'a13-ceiling-3am',
-    kind: 'full-clip',
-    durationMs: 2500,
+    durationMs: 2100,
     clip: {
       src: FILM_CLIPS.nCeiling3am,
-      trimStart: 0.0,
-      cropScale: 1.02,
+      trimStart: 1.2,
+      cropScale: 1.05,
       filter: 'archive',
       audioMode: 'keep',
-      audioVolume: 0.95,
+      audioVolume: 0.98,
     },
-    textLeft: { fr: '3 HEURES DU MATIN.', en: '3 AM.', ar: 'الثالثة فجراً.' },
-    text: {
-      fr: 'Vous ne pouvez pas perdre ça.',
-      en: "You can't lose this.",
-      ar: 'لا يمكنك أن تخسر هذا.',
-    },
-    textStyle: 'micro-whisper',
     fullBleed: true,
     stress: true,
-    // n_ceiling_3am.mp4 already carries a real recorded heartbeat
     suppressSynthHeartbeat: true,
   },
-
-  // ── DEAD STOP: 1.6s Total Silence & Pitch Black before Space ─────────────
   {
     id: 'dead-stop-silence',
+    part: 'p4',
     kind: 'black-out',
     durationMs: 1600,
     fullBleed: true,
     impact: 'none',
   },
 
-  // ── Space Crossing: Dirty 35mm Leader Dust -> "This matters." -> Release ─
+  // ── SPACE · CROSSING: Vast Release & Wolves Hold ─────────────────────────
   {
     id: 'bridge-space',
+    part: 'space',
     kind: 'leader-bridge',
-    durationMs: 3600,
+    durationMs: 6000,
+    clip: {
+      src: FILM_CLIPS.bridgeEarth,
+      trimStart: 0.0,
+      cropScale: 1.04,
+      playbackRate: 0.65,
+      filter: 'none',
+      audioMode: 'mute',
+    },
     textSub: {
-      fr: 'UN VRAI SYSTÈME DIT',
-      en: 'A REAL SYSTEM SAYS',
-      ar: 'النظام الحقيقي يقول',
+      fr: 'PRENEZ DU RECUL. RESPIREZ.',
+      en: 'STEP BACK. BREATHE.',
+      ar: 'تراجع خطوة. تنفّس.',
     },
     text: {
-      fr: 'Ça compte.',
-      en: 'This matters.',
-      ar: 'هذا مهم.',
+      fr: 'Ce que vous aimez.',
+      en: 'Hold what you love.',
+      ar: 'احمل ما تحب.',
     },
     fullBleed: true,
     impact: 'none',
   },
-  // Restored two-part cloud crossing: warm golden exhale (0-2s) -> cool blue drifting mist (2-4s)
+  {
+    id: 'space-without-breaking',
+    part: 'space',
+    kind: 'black-out',
+    durationMs: 3400,
+    fullBleed: true,
+    pulse: false,
+    impact: 'none',
+  },
   {
     id: 'bridge-clouds',
+    part: 'space',
     kind: 'full-clip',
     durationMs: 3950,
     clip: {
@@ -1553,20 +1964,20 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     pulse: false,
     impact: 'none',
   },
-  // Hard cut to total silence & pure black resetting the nervous system before the wolves
   {
     id: 'bridge-silence-cut',
+    part: 'space',
     kind: 'black-out',
-    durationMs: 1100,
+    durationMs: 1300,
     fullBleed: true,
     pulse: false,
     impact: 'none',
   },
-  // Much smaller centered wolves floating inside deep black negative space
   {
     id: 'bridge-wolves',
+    part: 'space',
     kind: 'full-clip',
-    durationMs: 2200,
+    durationMs: 3200,
     clip: {
       src: FILM_CLIPS.nWolvesIce,
       trimStart: 0.0,
@@ -1581,12 +1992,12 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     impact: 'none',
   },
 
-  // ── Act III: Slowed, Reframed Daylight Momentum & Body-Scan Climax ──────
-  // 4 human anchors alternating clean prints & strips so cuts breathe instead of blurring together
+  // ── P5 · MOMENTUM & CLOSE: Full Part 3 (148 words) + Close (5 words) ────
   {
     id: 'b14-shutter',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 1850,
+    durationMs: 3600,
     clip: {
       src: FILM_CLIPS.b14Shutter,
       trimStart: 0.0,
@@ -1596,21 +2007,22 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioVolume: 0.85,
     },
     text: {
-      fr: 'La boutique de votre père.',
-      en: 'A shop your father built.',
-      ar: 'متجرٌ بناه والدك.',
+      fr: 'Ce pourrait être la boutique que votre père a bâtie.',
+      en: 'It could be a shop your father built.',
+      ar: 'قد يكون متجراً بناه والدك.',
     },
     textStyle: 'micro-whisper',
     fullBleed: false,
-    frameShape: 'archival-4-3',
+    frameShape: 'tall-pillar',
     pulse: true,
     pulseVolume: 0.45,
     impact: 'soft',
   },
   {
     id: 'b18-homecoming',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 2200,
+    durationMs: 3300,
     clip: {
       src: FILM_CLIPS.nHomecoming,
       trimStart: 0.0,
@@ -1620,20 +2032,21 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioVolume: 0.62,
     },
     text: {
-      fr: 'Une promesse faite à votre famille.',
-      en: 'A promise to your family.',
+      fr: 'Une promesse que vous avez faite à votre famille.',
+      en: 'A promise you made to your family.',
       ar: 'وعدٌ قطعته لعائلتك.',
     },
     textStyle: 'micro-whisper',
     fullBleed: false,
-    frameShape: 'tight-box',
+    frameShape: 'soft-box',
     pulse: true,
     pulseVolume: 0.28,
   },
   {
     id: 'b16b-expo',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 1750,
+    durationMs: 4100,
     clip: {
       src: FILM_CLIPS.b16bExpo,
       trimStart: 0.2,
@@ -1644,20 +2057,21 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioVolume: 0.28,
     },
     text: {
-      fr: 'Des gens qui comptent sur vous.',
-      en: 'People who count on you.',
-      ar: 'أناسٌ يعتمدون عليك.',
+      fr: 'Une pièce pleine de gens qui comptent sur vous.',
+      en: 'A room full of people who count on you.',
+      ar: 'غرفةٌ مليئة بأناس يعتمدون عليك.',
     },
     textStyle: 'micro-whisper',
     fullBleed: false,
-    frameShape: 'wide-strip',
+    frameShape: 'wide-banner',
     pulse: true,
     pulseVolume: 0.52,
   },
   {
     id: 'b13-woman-light',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 1900,
+    durationMs: 2950,
     clip: {
       src: FILM_CLIPS.b13WomanLight,
       trimStart: 0.0,
@@ -1667,21 +2081,30 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'mute',
     },
     text: {
-      fr: 'Un rêve resté debout.',
-      en: 'A dream you kept alive.',
+      fr: 'Un rêve que vous avez refusé de laisser s’éteindre.',
+      en: 'A dream you refused to let go quiet.',
       ar: 'حلمٌ رفضتَ أن يخبو.',
     },
     textStyle: 'micro-whisper',
     fullBleed: false,
-    frameShape: 'archival-4-3',
+    frameShape: 'soft-box',
     pulse: true,
     pulseVolume: 0.55,
   },
-  // Editorial stair-step serif triad opening outward: wide strip -> tight box -> full-bleed exhale
+  {
+    id: 'p5-dream-hold',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 1000,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.32,
+  },
   {
     id: 'n1-rain-calm',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 1850,
+    durationMs: 2100,
     clip: {
       src: FILM_CLIPS.n1Rain,
       trimStart: 0.0,
@@ -1690,18 +2113,19 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'soft',
       audioVolume: 0.55,
     },
-    text: { fr: 'Du calme.', en: "It's calm.", ar: 'هدوء.' },
+    text: { fr: "C'est calme.", en: "It's calm.", ar: 'إنّه هدوء.' },
     textAlign: 'left',
     textStyle: 'serif-italic',
     fullBleed: false,
-    frameShape: 'wide-strip',
+    frameShape: 'wide-banner',
     pulse: true,
     pulseVolume: 0.52,
   },
   {
     id: 'b16-pride',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 1800,
+    durationMs: 2100,
     clip: {
       src: FILM_CLIPS.b16RunnerTape,
       trimStart: 0.0,
@@ -1710,18 +2134,28 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'soft',
       audioVolume: 0.35,
     },
-    text: { fr: 'de la fierté.', en: 'pride.', ar: 'فخر.' },
+    text: { fr: "C'est de la fierté.", en: "It's pride.", ar: 'إنّه فخر.' },
     textAlign: 'center',
     textStyle: 'serif-italic',
     fullBleed: false,
-    frameShape: 'tight-box',
+    frameShape: 'tall-pillar',
     pulse: true,
     pulseVolume: 0.62,
   },
   {
+    id: 'p5-breathing-in',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 2800,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.42,
+  },
+  {
     id: 'n2-breeze',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 2050,
+    durationMs: 2500,
     clip: {
       src: FILM_CLIPS.n2Breeze,
       trimStart: 0.0,
@@ -1730,36 +2164,45 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'soft',
       audioVolume: 0.5,
     },
-    text: { fr: 'votre temps.', en: 'your time back.', ar: 'وقتك لك.' },
+    text: { fr: "C'est votre temps retrouvé.", en: "It's your time back.", ar: 'إنّه وقتك يعود إليك.' },
     textAlign: 'right',
     textStyle: 'serif-italic',
     fullBleed: true,
     pulse: true,
     pulseVolume: 0.62,
   },
-  // Violent ultraviolet/terracotta thermal pattern interrupt slamming full screen ("A BIT / OF FIGHT.")
   {
     id: 'b19-thermal-fight',
+    part: 'p5',
     kind: 'thermal-fight',
-    durationMs: 1350,
+    durationMs: 2950,
     clip: {
       src: FILM_CLIPS.b19Forge,
-      trimStart: 0.2,
+      trimStart: 0.0,
       cropScale: 1.12,
       filter: 'thermal-rage',
       audioMode: 'keep',
       audioVolume: 0.72,
     },
-    textLeft: { fr: 'UN PEU', en: 'A BIT', ar: 'قليلٌ من' },
-    textRight: { fr: 'DE RAGE.', en: 'OF FIGHT.', ar: 'الإصرار.' },
+    textLeft: { fr: 'ENCORE UN PEU', en: 'STILL A LITTLE BIT', ar: 'ما زال هناك قليلٌ' },
+    textRight: { fr: 'DE RAGE.', en: 'OF FIGHT.', ar: 'من الإصرار.' },
     fullBleed: true,
     pulse: true,
     pulseVolume: 0.85,
     impact: 'hard',
   },
-  // Crisp 260ms (~6 frames) RGB sub-pixel CRT phosphor snap back to daylight
+  {
+    id: 'p5-fight-hold',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 950,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.35,
+  },
   {
     id: 'b19b-pixel-bridge',
+    part: 'p5',
     kind: 'pixel-bridge',
     durationMs: 260,
     clip: {
@@ -1773,14 +2216,23 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     pulse: true,
     pulseVolume: 0.58,
   },
-  // Resolve onto calm sunlit human hands in letterboxed wide-banner ("JUST true.")
+  {
+    id: 'p5-not-louder',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 3900,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.3,
+  },
   {
     id: 'b20-notebook-handoff',
+    part: 'p5',
     kind: 'full-clip',
-    durationMs: 2300,
+    durationMs: 3600,
     clip: {
       src: FILM_CLIPS.b20Notebook,
-      trimStart: 0.8,
+      trimStart: 0.3,
       cropScale: 1.05,
       filter: 'warm-glow',
       audioMode: 'keep',
@@ -1795,11 +2247,65 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     pulse: true,
     pulseVolume: 0.34,
   },
-  // Body-Scan Triad 1/3: Wide Macro Eye Iris ("WHEN IT'S REAL YOU FEEL IT.")
+  {
+    id: 'p5-weight-lifts',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 4300,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.32,
+  },
+  {
+    id: 'p5-shoulders-house',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 3400,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.35,
+  },
+  {
+    id: 'p5-people-look',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 4100,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.38,
+  },
+  {
+    id: 'p5-not-saving',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 3900,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.4,
+  },
+  {
+    id: 'p5-building-beside',
+    part: 'p5',
+    kind: 'full-clip',
+    durationMs: 2800,
+    clip: {
+      src: FILM_CLIPS.b18TableTail,
+      trimStart: 0.6,
+      cropScale: 1.04,
+      filter: 'daylight',
+      audioMode: 'soft',
+      audioVolume: 0.32,
+    },
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.45,
+    impact: 'none',
+  },
   {
     id: 'b21-pupil-marquee',
+    part: 'p5',
     kind: 'pupil-marquee',
-    durationMs: 1900,
+    durationMs: 2950,
     clip: {
       src: FILM_CLIPS.b21EyeSun,
       trimStart: 0.0,
@@ -1808,38 +2314,18 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       filter: 'daylight',
       audioMode: 'mute',
     },
-    textLeft: { fr: "QUAND C'EST", en: "WHEN IT'S", ar: 'حين يكون' },
-    text: { fr: 'VRAI', en: 'REAL', ar: 'حقيقياً' },
-    textRight: { fr: 'ÇA SE SENT.', en: 'YOU FEEL IT.', ar: 'تشعر به.' },
+    textLeft: { fr: 'ET UNE FOIS QUE VOUS', en: 'AND ONCE YOU', ar: 'وما إن' },
+    text: { fr: 'SENTEZ', en: 'FEEL', ar: 'تشعر' },
+    textRight: { fr: 'CETTE PAIX ?', en: 'THAT PEACE?', ar: 'بتلك السكينة؟' },
     fullBleed: true,
     pulse: true,
     pulseVolume: 0.72,
   },
-  // Body-Scan Triad 2/3: Slightly tighter Rose X-Ray MRI Beating Heart ("YOU FEEL IT" x 4)
-  {
-    id: 'b22-heart-stack',
-    kind: 'heart-stack',
-    durationMs: 1750,
-    clip: {
-      src: FILM_CLIPS.b22Heart,
-      trimStart: 0.0,
-      cropScale: 1.08,
-      filter: 'duotone-rose',
-      audioMode: 'mute',
-    },
-    textLeft: { fr: 'VOUS', en: 'YOU', ar: 'أنت' },
-    text: { fr: 'LE SENTEZ', en: 'FEEL IT', ar: 'تشعر به' },
-    fullBleed: false,
-    frameShape: 'archival-4-3',
-    pulse: true,
-    pulseVolume: 0.85,
-    impact: 'hard',
-  },
-  // Body-Scan Triad 3/3: Wide Thermal PET Brain Scan + razor-thin electric cyan slash ("FORGET")
   {
     id: 'b23-brain-slash',
+    part: 'p5',
     kind: 'brain-slash',
-    durationMs: 2350,
+    durationMs: 2500,
     clip: {
       src: FILM_CLIPS.b23Brain,
       trimStart: 0.0,
@@ -1847,18 +2333,39 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       filter: 'thermal-ember',
       audioMode: 'mute',
     },
-    textSub: { fr: 'ET VOUS NE L’OUBLIEZ', en: 'AND YOU NEVER', ar: 'ولا تنساه' },
-    text: { fr: 'JAMAIS', en: 'FORGET', ar: 'أبداً' },
-    fullBleed: true,
+    textSub: { fr: 'JAMAIS VOUS NE', en: 'YOU NEVER', ar: 'لن تنساها' },
+    text: { fr: "L'OUBLIEZ.", en: 'FORGET IT.', ar: 'أبداً.' },
+    fullBleed: false,
+    frameShape: 'wide-banner',
     pulse: true,
     pulseVolume: 0.78,
     impact: 'soft',
   },
-  // Letterboxed Molten Ember -> Ice Cyan Temperature Flip breathing slowly ("FROM EXHAUSTION" -> "TO PEACE.")
+  {
+    id: 'b22-heart-stack',
+    part: 'p5',
+    kind: 'heart-stack',
+    durationMs: 2900,
+    clip: {
+      src: FILM_CLIPS.b22Heart,
+      trimStart: 0.0,
+      cropScale: 1.08,
+      filter: 'duotone-rose',
+      audioMode: 'mute',
+    },
+    textLeft: { fr: "C'EST CE POUR QUOI NOUS", en: "THAT'S WHAT WE", ar: 'هذا ما' },
+    text: { fr: 'BATTONS.', en: 'FIGHT FOR.', ar: 'نقاتل لأجله.' },
+    fullBleed: false,
+    frameShape: 'archival-4-3',
+    pulse: true,
+    pulseVolume: 0.85,
+    impact: 'hard',
+  },
   {
     id: 'b24-thermal-embrace',
+    part: 'p5',
     kind: 'thermal-embrace',
-    durationMs: 2550,
+    durationMs: 3200,
     clip: {
       src: FILM_CLIPS.b24Embrace,
       trimStart: 0.2,
@@ -1867,9 +2374,9 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'mute',
     },
     textSub: {
-      fr: "DE L'ÉPUISEMENT",
-      en: 'FROM EXHAUSTION',
-      ar: 'من الإرهاق',
+      fr: "DE L'ÉPUISEMENT,",
+      en: 'FROM EXHAUSTION,',
+      ar: 'من الإرهاق،',
     },
     text: {
       fr: 'À LA PAIX.',
@@ -1882,11 +2389,29 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     pulseVolume: 0.62,
     impact: 'soft',
   },
-  // Raw, unfiltered Football Team Huddle bursting full screen ("TOGETHER" x 3)
+  {
+    id: 'p5-holding-together',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 3800,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.45,
+  },
+  {
+    id: 'p5-life-breathes',
+    part: 'p5',
+    kind: 'black-out',
+    durationMs: 2400,
+    fullBleed: true,
+    pulse: true,
+    pulseVolume: 0.48,
+  },
   {
     id: 'b25-huddle-repeat',
+    part: 'p5',
     kind: 'huddle-repeat',
-    durationMs: 2350,
+    durationMs: 3000,
     clip: {
       src: FILM_CLIPS.b25Huddle,
       trimStart: 0.0,
@@ -1895,17 +2420,17 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       audioMode: 'keep',
       audioVolume: 0.88,
     },
-    text: { fr: 'ENSEMBLE', en: 'TOGETHER', ar: 'معاً' },
+    text: { fr: 'À VOS CÔTÉS.', en: 'BESIDE YOU.', ar: 'إلى جانبك.' },
     fullBleed: true,
     pulse: true,
     pulseVolume: 0.8,
     impact: 'soft',
   },
-  // Progressive 1 -> 3 rows distressed knockout typography cycling 3 clips evenly every ~780ms
   {
     id: 'b25b-masked-word',
+    part: 'p5',
     kind: 'masked-word',
-    durationMs: 2350,
+    durationMs: 3500,
     clips: [
       { src: FILM_CLIPS.nTeamExit, trimStart: 0.0, cropScale: 1.04, audioMode: 'mute' },
       { src: FILM_CLIPS.b15Athlete, trimStart: 0.1, cropScale: 1.06, audioMode: 'mute' },
@@ -1919,6 +2444,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'end-terracotta-card',
+    part: 'p5',
     kind: 'end-card',
     durationMs: 3200,
     textSub: { fr: 'Des entreprises qui', en: 'Businesses that', ar: 'مشاريع' },
@@ -1926,19 +2452,19 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     fullBleed: true,
     pulse: false,
   },
-  // Clean black exhale separating the brand punch from the intimate lamp epilogue
   {
     id: 'epilogue-exhale',
+    part: 'p5',
     kind: 'black-out',
-    durationMs: 650,
+    durationMs: 900,
     fullBleed: true,
     pulse: false,
   },
-  // ── Closing Bookend: Soft 8mm Return to Green Banker's Lamp ──────────────
   {
     id: 'e2-ledger-finale',
+    part: 'p5',
     kind: 'entrance',
-    durationMs: 3600,
+    durationMs: 3800,
     clip: {
       src: FILM_CLIPS.e2Ledger,
       trimStart: 0.0,
@@ -1958,10 +2484,12 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'end-black',
+    part: 'p5',
     kind: 'black-out',
-    durationMs: 1400,
+    durationMs: 1600,
     fullBleed: true,
     pulse: false,
   },
 ];
+
 
