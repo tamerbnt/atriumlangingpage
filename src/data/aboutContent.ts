@@ -496,3 +496,738 @@ export const CAPABILITY_COLUMNS: CapabilityColumn[] = [
     ],
   },
 ];
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * Who We Are — 56s Reference-Aligned Video Montage Manifest
+ *
+ * Uses the 26 curated local MP4 clips in /public/assets/aistudio/ plus the
+ * sunlit `about_film_goal` still for the final circle-close push.
+ * All trims, crops, filters, nested PiP stacks, and audio modes match the
+ * reviewed cut plan derived from the two reference films.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export const FILM_CLIPS = {
+  e1Library: '/film/e1_library.mp4',
+  e2Ledger: '/film/e2_ledger.mp4',
+  a01Manager: '/film/a01_manager.mp4',
+  a02Espresso: '/film/a02_espresso.mp4',
+  a03EyeBlink: '/film/a03_eye_blink.mp4',
+  a04Receipt: '/film/a04_receipt.mp4',
+  a05Switch: '/film/a05_switch.mp4',
+  a06Parent: '/film/a06_parent.mp4',
+  a08Runner: '/film/a08_runner.mp4',
+  a09Sweat: '/film/a09_sweat.mp4',
+  a10Doctor: '/film/a10_doctor.mp4',
+  a11Squint: '/film/a11_squint.mp4',
+  a12PhoneDown: '/film/a12_phone_down.mp4',
+  b13WomanLight: '/film/b13_woman_light.mp4',
+  b14Shutter: '/film/b14_shutter.mp4',
+  b15Athlete: '/film/b15_athlete.mp4',
+  b16RunnerTape: '/film/b16_runner_tape.mp4',
+  b16Cyclist: '/film/b16_cyclist.mp4',
+  b16bExpo: '/film/b16b_expo.mp4',
+  b17Rooftop: '/film/b17_rooftop.mp4',
+  b18TableTail: '/film/b18_table_tail.mp4',
+  b19Forge: '/film/b19_forge.mp4',
+  b20Notebook: '/film/b20_notebook.mp4',
+  b21EyeSun: '/film/b21_eye_sun.mp4',
+  b22Heart: '/film/b22_heart.mp4',
+  b23Brain: '/film/b23_brain.mp4',
+  b24Embrace: '/film/b24_embrace.mp4',
+  b25Huddle: '/film/b25_huddle.mp4',
+  n1Rain: '/film/n1_rain.mp4',
+  n2Breeze: '/film/n2_breeze.mp4',
+} as const;
+
+export type MontageAudioMode = 'keep' | 'soft' | 'mute';
+export type MontageFilterPreset =
+  | 'none'
+  | 'archive'
+  | 'duotone-crema'
+  | 'duotone-rose'
+  | 'duotone-huddle'
+  | 'negative-bw'
+  | 'thermal-rage'
+  | 'thermal-ember'
+  | 'mono-high'
+  | 'oxblood-push'
+  | 'warm-glow';
+
+export interface MontageClipRef {
+  src: string;
+  trimStart: number;
+  cropScale?: number;
+  objectPosition?: string;
+  audioMode?: MontageAudioMode;
+  audioVolume?: number;
+  filter?: MontageFilterPreset;
+  logoVignette?: boolean;
+}
+
+export type MontageBeatKind =
+  | 'countdown'
+  | 'entrance'
+  | 'tv-collapse'
+  | 'sprocket-intro'
+  | 'duotone-crema'
+  | 'marker-strike'
+  | 'terracotta-eye'
+  | 'contained-clip'
+  | 'negative-burn'
+  | 'nested-stack'
+  | 'leader-bridge'
+  | 'full-clip'
+  | 'thermal-fight'
+  | 'pupil-marquee'
+  | 'heart-stack'
+  | 'brain-slash'
+  | 'proof-collage'
+  | 'thermal-embrace'
+  | 'huddle-repeat'
+  | 'masked-word'
+  | 'sunlit-still'
+  | 'end-card'
+  | 'black-out';
+
+export interface FilmMontageBeat {
+  id: string;
+  kind: MontageBeatKind;
+  durationMs: number;
+  /** Primary video clip for single/background beats. */
+  clip?: MontageClipRef;
+  /** Secondary clip list for rapid bursts, nested stacks, or masked cuts. */
+  clips?: MontageClipRef[];
+  /** Optional still image source for sunlit finale. */
+  image?: string;
+  /** Optional localized text slots depending on beat kind. */
+  text?: LocalizedText;
+  textLeft?: LocalizedText;
+  textRight?: LocalizedText;
+  textSub?: LocalizedText;
+  textAlign?: 'left' | 'center' | 'right';
+  textStyle?: 'serif-italic' | 'condensed' | 'micro' | 'script' | 'split-dual';
+  /** Enables Part B restrained low-passed sub-pulse under fast daylight montage. */
+  pulse?: boolean;
+  /** Marks clean silent/contained Part A frames vs full-bleed Part B. */
+  fullBleed?: boolean;
+  /** Triggers subtle sub-impact thud on entry. */
+  impact?: 'none' | 'soft' | 'hard';
+  /** Triggers film burn flash entering this beat. */
+  burnFlash?: boolean;
+}
+
+export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
+  // ── Leader: 35mm Cinema Countdown (3 -> 2 -> 1) ──────────────────────────
+  {
+    id: 'leader-countdown',
+    kind: 'countdown',
+    durationMs: 2700,
+    fullBleed: true,
+    impact: 'none',
+  },
+  // ── Act 0: Se7en Archive Entrance ────────────────────────────────────────
+  {
+    id: 'e1-library',
+    kind: 'entrance',
+    durationMs: 4400,
+    clip: {
+      src: FILM_CLIPS.e1Library,
+      trimStart: 0.0,
+      cropScale: 1.02,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.65,
+    },
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'e2-ledger',
+    kind: 'entrance',
+    durationMs: 3000,
+    clip: {
+      src: FILM_CLIPS.e2Ledger,
+      trimStart: 0.0,
+      cropScale: 1.02,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.85,
+    },
+    fullBleed: true,
+    impact: 'none',
+  },
+  {
+    id: 'tv-collapse',
+    kind: 'tv-collapse',
+    durationMs: 460,
+    fullBleed: true,
+    impact: 'none',
+  },
+
+  // ── Part A: Contained Frame, Flash Bursts & Stacked Layers ───────────────
+  {
+    id: 'a00-sprocket-intro',
+    kind: 'sprocket-intro',
+    durationMs: 2800,
+    text: {
+      fr: "C'est quoi, rentrer tôt ?",
+      en: 'What is leaving on time?',
+      ar: 'ما معنى أن تعود باكراً؟',
+    },
+    clips: [
+      { src: FILM_CLIPS.a01Manager, trimStart: 0.4, filter: 'archive', audioMode: 'mute' },
+      { src: FILM_CLIPS.a04Receipt, trimStart: 1.0, filter: 'none', audioMode: 'mute' },
+      { src: FILM_CLIPS.b19Forge, trimStart: 0.5, filter: 'thermal-rage', audioMode: 'mute' },
+      { src: FILM_CLIPS.b24Embrace, trimStart: 2.2, filter: 'thermal-ember', audioMode: 'mute' },
+      { src: FILM_CLIPS.a02Espresso, trimStart: 0.2, filter: 'duotone-crema', audioMode: 'mute' },
+    ],
+    fullBleed: false,
+    impact: 'none',
+  },
+  {
+    id: 'a02-crema',
+    kind: 'duotone-crema',
+    durationMs: 2000,
+    clip: {
+      src: FILM_CLIPS.a02Espresso,
+      trimStart: 0.0,
+      cropScale: 1.04,
+      filter: 'duotone-crema',
+      audioMode: 'soft',
+      audioVolume: 0.2,
+    },
+    textLeft: { fr: "Ce n'est pas juste", en: "It's not just", ar: 'ليس مجرّد' },
+    textRight: { fr: 'finir.', en: 'closing.', ar: 'إنهاء اليوم.' },
+    fullBleed: false,
+  },
+  {
+    id: 'a02b-marker-strike',
+    kind: 'marker-strike',
+    durationMs: 1800,
+    text: {
+      fr: "l'urgence",
+      en: 'urgency',
+      ar: 'العجلة',
+    },
+    fullBleed: true,
+    impact: 'soft',
+  },
+  {
+    id: 'a03-terracotta-eye',
+    kind: 'terracotta-eye',
+    durationMs: 2100,
+    clip: {
+      src: FILM_CLIPS.a03EyeBlink,
+      trimStart: 0.5,
+      cropScale: 1.18,
+      objectPosition: '50% 48%',
+      filter: 'none',
+      audioMode: 'mute',
+    },
+    textLeft: { fr: "C'EST", en: "IT'S", ar: 'إنّه' },
+    textRight: { fr: 'RÉEL', en: 'REAL', ar: 'حقيقي' },
+    textSub: { fr: 'pas vrai ?', en: "isn't it?", ar: 'أليس كذلك؟' },
+    fullBleed: true,
+    impact: 'hard',
+  },
+  {
+    id: 'a04-receipt',
+    kind: 'contained-clip',
+    durationMs: 1900,
+    clip: {
+      src: FILM_CLIPS.a04Receipt,
+      trimStart: 0.8,
+      cropScale: 1.02,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.65,
+    },
+    textLeft: { fr: 'BRUT', en: 'RAW', ar: 'خام' },
+    textRight: { fr: 'PROPRE', en: 'HONEST', ar: 'صادق' },
+    fullBleed: false,
+  },
+  {
+    id: 'a05-switch',
+    kind: 'contained-clip',
+    durationMs: 1800,
+    clip: {
+      src: FILM_CLIPS.a05Switch,
+      trimStart: 0.0,
+      cropScale: 1.02,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.9,
+    },
+    fullBleed: false,
+  },
+  {
+    id: 'a06-parent',
+    kind: 'contained-clip',
+    durationMs: 2400,
+    clip: {
+      src: FILM_CLIPS.a06Parent,
+      trimStart: 0.0,
+      cropScale: 1.04,
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.28,
+    },
+    fullBleed: false,
+  },
+  {
+    id: 'a07-negative-rooftop',
+    kind: 'negative-burn',
+    durationMs: 2100,
+    clip: {
+      src: FILM_CLIPS.b17Rooftop,
+      trimStart: 0.2,
+      cropScale: 1.06,
+      filter: 'negative-bw',
+      audioMode: 'mute',
+    },
+    textSub: {
+      fr: 'PARFOIS ÇA VOUS PREND',
+      en: 'SOMETIMES IT KNOCKS YOU',
+      ar: 'أحياناً يفاجئك',
+    },
+    text: {
+      fr: 'DE TRAVERS',
+      en: 'SIDEWAYS',
+      ar: 'على حين غفلة',
+    },
+    fullBleed: false,
+    burnFlash: true,
+    impact: 'hard',
+  },
+  {
+    id: 'a08-nested-stack',
+    kind: 'nested-stack',
+    durationMs: 3600,
+    clip: {
+      src: FILM_CLIPS.a08Runner,
+      trimStart: 0.5,
+      cropScale: 1.06,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.55,
+      logoVignette: true,
+    },
+    clips: [
+      {
+        src: FILM_CLIPS.b22Heart,
+        trimStart: 0.3,
+        cropScale: 1.24,
+        filter: 'duotone-rose',
+        audioMode: 'mute',
+      },
+      {
+        src: FILM_CLIPS.a09Sweat,
+        trimStart: 0.0,
+        cropScale: 1.04,
+        filter: 'none',
+        audioMode: 'mute',
+      },
+      {
+        src: FILM_CLIPS.b15Athlete,
+        trimStart: 2.0,
+        cropScale: 1.12,
+        objectPosition: '50% 28%',
+        filter: 'warm-glow',
+        audioMode: 'soft',
+        audioVolume: 0.35,
+      },
+    ],
+    textLeft: { fr: 'PARFOIS ÇA TOURNE', en: 'SOMETIMES IT RUNS', ar: 'أحياناً يدور' },
+    textRight: { fr: 'SANS VOUS', en: 'WITHOUT YOU', ar: 'من دونك' },
+    text: { fr: 'SOUFFLE', en: 'BREATH', ar: 'نَفَس' },
+    textSub: { fr: 'vraie|délivrance', en: 'real|release', ar: 'راحة|حقيقية' },
+    fullBleed: false,
+    impact: 'soft',
+  },
+  {
+    id: 'a10-doctor',
+    kind: 'contained-clip',
+    durationMs: 1450,
+    clip: {
+      src: FILM_CLIPS.a10Doctor,
+      trimStart: 0.5,
+      cropScale: 1.04,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.55,
+    },
+    fullBleed: false,
+  },
+  {
+    id: 'a11-squint',
+    kind: 'contained-clip',
+    durationMs: 1200,
+    clip: {
+      src: FILM_CLIPS.a11Squint,
+      trimStart: 0.0,
+      cropScale: 1.04,
+      objectPosition: '50% 35%',
+      filter: 'none',
+      audioMode: 'mute',
+    },
+    fullBleed: true,
+  },
+  {
+    id: 'a12-phone-down',
+    kind: 'contained-clip',
+    durationMs: 2200,
+    clip: {
+      src: FILM_CLIPS.a12PhoneDown,
+      trimStart: 0.2,
+      cropScale: 1.04,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.72,
+    },
+    fullBleed: false,
+  },
+  {
+    id: 'a12b-crema-lead',
+    kind: 'duotone-crema',
+    durationMs: 1300,
+    clip: {
+      src: FILM_CLIPS.a02Espresso,
+      trimStart: 0.4,
+      cropScale: 1.1,
+      filter: 'duotone-crema',
+      audioMode: 'mute',
+    },
+    textLeft: {
+      fr: 'Comme si votre corps savait',
+      en: 'Like your body already knew',
+      ar: 'كأن جسدك كان يعرف',
+    },
+    fullBleed: true,
+  },
+
+  // ── Bridge: Scratch Film Leader & Calligraphic Silence ───────────────────
+  {
+    id: 'bridge-leader',
+    kind: 'leader-bridge',
+    durationMs: 3900,
+    textSub: {
+      fr: 'UN SOIR CALME DIT',
+      en: 'A QUIET EVENING SAYS',
+      ar: 'المساء الهادئ يقول',
+    },
+    text: {
+      fr: 'Ça compte.',
+      en: 'This matters.',
+      ar: 'هذا مهم.',
+    },
+    fullBleed: true,
+    impact: 'none',
+  },
+
+  // ── Part B: Full-Bleed Drop (0.75s–1.05s Daylight Momentum) ──────────────
+  {
+    id: 'b13-woman-light',
+    kind: 'full-clip',
+    durationMs: 1150,
+    clip: {
+      src: FILM_CLIPS.b13WomanLight,
+      trimStart: 0.0,
+      cropScale: 1.08,
+      objectPosition: '50% 44%',
+      filter: 'warm-glow',
+      audioMode: 'mute',
+    },
+    fullBleed: true,
+    pulse: true,
+    impact: 'soft',
+  },
+  {
+    id: 'n1-rain',
+    kind: 'full-clip',
+    durationMs: 920,
+    clip: {
+      src: FILM_CLIPS.n1Rain,
+      trimStart: 0.2,
+      cropScale: 1.08,
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.45,
+    },
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b14-shutter',
+    kind: 'full-clip',
+    durationMs: 880,
+    clip: {
+      src: FILM_CLIPS.b14Shutter,
+      trimStart: 0.0,
+      cropScale: 1.08,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.85,
+    },
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b16-cyclist',
+    kind: 'full-clip',
+    durationMs: 960,
+    clip: {
+      src: FILM_CLIPS.b16Cyclist,
+      trimStart: 0.0,
+      cropScale: 1.05,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.55,
+    },
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b16-runner-tape',
+    kind: 'full-clip',
+    durationMs: 1020,
+    clip: {
+      src: FILM_CLIPS.b16RunnerTape,
+      trimStart: 3.2,
+      cropScale: 1.06,
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.48,
+    },
+    text: { fr: 'De la joie.', en: "It's joy.", ar: 'فرح.' },
+    textAlign: 'left',
+    textStyle: 'serif-italic',
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b16b-expo',
+    kind: 'full-clip',
+    durationMs: 980,
+    clip: {
+      src: FILM_CLIPS.b16bExpo,
+      trimStart: 0.4,
+      cropScale: 1.04,
+      objectPosition: '50% 34%',
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.2,
+    },
+    text: { fr: 'de la fierté.', en: 'pride.', ar: 'فخر.' },
+    textAlign: 'center',
+    textStyle: 'serif-italic',
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'n2-breeze',
+    kind: 'full-clip',
+    durationMs: 980,
+    clip: {
+      src: FILM_CLIPS.n2Breeze,
+      trimStart: 0.2,
+      cropScale: 1.04,
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.45,
+    },
+    text: { fr: 'du temps.', en: 'time.', ar: 'وقت.' },
+    textAlign: 'right',
+    textStyle: 'serif-italic',
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b18-empty-table',
+    kind: 'full-clip',
+    durationMs: 920,
+    clip: {
+      src: FILM_CLIPS.b18TableTail,
+      trimStart: 4.2,
+      cropScale: 1.06,
+      filter: 'none',
+      audioMode: 'mute',
+    },
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b19-thermal-fight',
+    kind: 'thermal-fight',
+    durationMs: 1900,
+    clip: {
+      src: FILM_CLIPS.b19Forge,
+      trimStart: 0.2,
+      cropScale: 1.06,
+      filter: 'thermal-rage',
+      audioMode: 'keep',
+      audioVolume: 0.9,
+    },
+    textLeft: { fr: 'OU UN PEU', en: 'OR A BIT', ar: 'أو قليلاً' },
+    textRight: { fr: 'DE RAGE.', en: 'OF FIGHT.', ar: 'من العزم.' },
+    fullBleed: true,
+    pulse: true,
+    impact: 'hard',
+  },
+  {
+    id: 'b20-notebook-handoff',
+    kind: 'full-clip',
+    durationMs: 2200,
+    clip: {
+      src: FILM_CLIPS.b20Notebook,
+      trimStart: 0.0,
+      cropScale: 1.04,
+      filter: 'none',
+      audioMode: 'keep',
+      audioVolume: 0.5,
+    },
+    textSub: { fr: 'Pas pour frimer.', en: 'Not for show.', ar: 'ليس للاستعراض.' },
+    text: { fr: 'JUSTE vrai.', en: 'JUST true.', ar: 'صادق فقط.' },
+    textStyle: 'split-dual',
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b21-pupil-marquee',
+    kind: 'pupil-marquee',
+    durationMs: 1550,
+    clip: {
+      src: FILM_CLIPS.b21EyeSun,
+      trimStart: 0.0,
+      cropScale: 1.06,
+      objectPosition: '50% 50%',
+      filter: 'none',
+      audioMode: 'mute',
+    },
+    text: { fr: 'TIENT', en: 'REAL', ar: 'ثابت' },
+    textLeft: { fr: 'PARCE QUE', en: 'BECAUSE', ar: 'لأنّ' },
+    textRight: { fr: 'QUAND ÇA', en: 'WHEN IT', ar: 'حين' },
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b22-heart-stack',
+    kind: 'heart-stack',
+    durationMs: 1650,
+    clip: {
+      src: FILM_CLIPS.b22Heart,
+      trimStart: 0.2,
+      cropScale: 1.18,
+      objectPosition: '46% 50%',
+      filter: 'mono-high',
+      audioMode: 'keep',
+      audioVolume: 0.85,
+    },
+    text: { fr: 'VOUS LE SENTEZ', en: 'YOU FEEL IT', ar: 'تشعر به' },
+    fullBleed: true,
+    pulse: true,
+    impact: 'soft',
+  },
+  {
+    id: 'b23-brain-slash',
+    kind: 'brain-slash',
+    durationMs: 1700,
+    clip: {
+      src: FILM_CLIPS.b23Brain,
+      trimStart: 0.0,
+      cropScale: 1.04,
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.25,
+    },
+    text: { fr: '23H40', en: '11:40 PM', ar: '23:40' },
+    fullBleed: true,
+    pulse: true,
+    impact: 'soft',
+  },
+  {
+    id: 'b23b-proof-collage',
+    kind: 'proof-collage',
+    durationMs: 1650,
+    text: {
+      fr: 'CE QUE NOUS BÂTISSONS',
+      en: "THAT'S WHAT WE BUILD",
+      ar: 'هذا ما نبنيه',
+    },
+    fullBleed: true,
+    pulse: true,
+  },
+  {
+    id: 'b24-thermal-embrace',
+    kind: 'thermal-embrace',
+    durationMs: 2150,
+    clip: {
+      src: FILM_CLIPS.b24Embrace,
+      trimStart: 1.6,
+      cropScale: 1.05,
+      filter: 'thermal-ember',
+      audioMode: 'keep',
+      audioVolume: 0.72,
+    },
+    textSub: { fr: 'DU BRUIT', en: 'FROM NOISE', ar: 'من الضجيج' },
+    text: { fr: 'À LA VIE', en: 'TO LIFE', ar: 'إلى الحياة' },
+    fullBleed: true,
+    pulse: true,
+    impact: 'hard',
+  },
+  {
+    id: 'b25-huddle-repeat',
+    kind: 'huddle-repeat',
+    durationMs: 1850,
+    clip: {
+      src: FILM_CLIPS.b25Huddle,
+      trimStart: 0.0,
+      cropScale: 1.08,
+      filter: 'duotone-huddle',
+      audioMode: 'keep',
+      audioVolume: 0.78,
+    },
+    text: { fr: 'ENSEMBLE', en: 'TOGETHER', ar: 'معاً' },
+    fullBleed: true,
+    pulse: true,
+    impact: 'soft',
+  },
+  {
+    id: 'b25b-masked-word',
+    kind: 'masked-word',
+    durationMs: 1950,
+    clips: [
+      { src: FILM_CLIPS.b16RunnerTape, trimStart: 3.4, cropScale: 1.06, audioMode: 'mute' },
+      { src: FILM_CLIPS.b19Forge, trimStart: 0.4, cropScale: 1.06, audioMode: 'mute' },
+      { src: FILM_CLIPS.n2Breeze, trimStart: 0.4, cropScale: 1.04, audioMode: 'mute' },
+    ],
+    text: { fr: 'VIVANT.', en: 'ALIVE.', ar: 'حيّ.' },
+    fullBleed: true,
+    pulse: false,
+    impact: 'hard',
+  },
+  {
+    id: 'b26-sunlit-goal',
+    kind: 'sunlit-still',
+    durationMs: 1200,
+    image: ABOUT_FILM_MEDIA.goal.src,
+    fullBleed: true,
+    pulse: false,
+  },
+  {
+    id: 'end-terracotta-card',
+    kind: 'end-card',
+    durationMs: 3200,
+    textSub: { fr: 'À nous de bâtir.', en: 'Ours to build.', ar: 'علينا أن نبني.' },
+    text: { fr: 'À vous de garder.', en: 'Yours to keep.', ar: 'ولكم أن تحتفظوا.' },
+    fullBleed: true,
+    pulse: false,
+  },
+  {
+    id: 'end-black',
+    kind: 'black-out',
+    durationMs: 1400,
+    fullBleed: true,
+    pulse: false,
+  },
+];
+

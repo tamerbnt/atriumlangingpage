@@ -54,6 +54,9 @@
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --font-arabic: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
     --font-arabic-display: 'Alexandria', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    --font-film-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-film-condensed: 'Anton', 'Archivo', system-ui, sans-serif;
+    --font-film-script: 'Allura', 'Cormorant Garamond', cursive;
   }
 
   html {

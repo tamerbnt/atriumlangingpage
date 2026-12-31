@@ -3,10 +3,12 @@ import { useReducedMotion } from 'motion/react';
 import { ArrowDown, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import {
   ABOUT_COPY,
+  ABOUT_FILM_MEDIA,
   AboutFilmFrame,
-  FilmCameraMode,
-  FilmTextZone,
-  FilmTransitionMode,
+  ATRIUM_MONTAGE_BEATS,
+  FilmMontageBeat,
+  MontageClipRef,
+  MontageFilterPreset,
 } from '../data/aboutContent';
 import { t } from '../data/content';
 import { FilmAudioEngine } from '../lib/filmAudio';
@@ -22,152 +24,46 @@ export interface AboutFilmReelProps {
   onReplayStart: () => void;
 }
 
-type SceneEntry =
-  | {
-      kind: 'countdown';
-      id: string;
-      durationMs: number;
-      transitionIn: FilmTransitionMode;
-      transitionMs: number;
-      surface: 'dark';
-    }
-  | {
-      kind: 'tv-static';
-      id: string;
-      durationMs: number;
-      transitionIn: FilmTransitionMode;
-      transitionMs: number;
-      surface: 'dark';
-    }
-  | {
-      kind: 'title';
-      id: string;
-      lines: [string, string];
-      durationMs: number;
-      transitionIn: FilmTransitionMode;
-      transitionMs: number;
-      surface: 'dark';
-    }
-  | {
-      kind: 'pivot';
-      id: string;
-      lines: [string, string];
-      durationMs: number;
-      transitionIn: FilmTransitionMode;
-      transitionMs: number;
-      surface: 'dark';
-    }
-  | {
-      kind: 'frame';
-      id: string;
-      frame: AboutFilmFrame;
-      text: string;
-      words: string[];
-      wordWeights: number[];
-      totalWeight: number;
-      durationMs: number;
-      transitionIn: FilmTransitionMode;
-      transitionMs: number;
-      surface: 'dark';
-    };
+const FILM_GRAIN_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.58'/%3E%3C/svg%3E")`;
 
-const FILM_GRAIN_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E")`;
-const TV_STATIC_DURATION_MS = 580;
+const FILTER_CSS: Record<MontageFilterPreset, string> = {
+  none: 'none',
+  archive: 'contrast(1.16) saturate(0.76) brightness(0.95)',
+  'duotone-crema': 'url(#atrium-duotone-crema) contrast(1.22)',
+  'duotone-rose': 'url(#atrium-duotone-rose) contrast(1.28)',
+  'duotone-huddle': 'url(#atrium-duotone-huddle) contrast(1.18)',
+  'negative-bw': 'grayscale(1) invert(1) contrast(1.42) brightness(0.96)',
+  'thermal-rage': 'url(#atrium-thermal-rage) contrast(1.26)',
+  'thermal-ember': 'url(#atrium-thermal-ember) contrast(1.28)',
+  'mono-high': 'grayscale(1) contrast(1.48) brightness(0.92)',
+  'oxblood-push': 'contrast(1.18) saturate(1.12) brightness(0.92)',
+  'warm-glow': 'contrast(1.12) saturate(1.18) brightness(1.03) sepia(0.14)',
+};
 
-const FLASH_LEADER_BG =
-  'radial-gradient(ellipse 92% 84% at 50% 50%, rgba(255,235,212,0.92) 0%, rgba(224,72,24,0.42) 52%, rgba(0,0,0,0) 100%)';
-const FLASH_COLD_STEEL_BG =
-  'radial-gradient(ellipse 85% 75% at 50% 48%, rgba(232,236,232,0.86) 0%, rgba(180,190,186,0.22) 58%, rgba(0,0,0,0) 100%)';
-const FLASH_WARM_LEAKS = [
-  'radial-gradient(ellipse 68% 92% at 96% 44%, rgba(255,228,194,0.78) 0%, rgba(184,71,30,0.22) 48%, rgba(0,0,0,0) 100%)',
-  'radial-gradient(ellipse 68% 92% at 4% 52%, rgba(255,228,194,0.78) 0%, rgba(184,71,30,0.22) 48%, rgba(0,0,0,0) 100%)',
-  'radial-gradient(ellipse 82% 62% at 22% 8%, rgba(255,230,200,0.74) 0%, rgba(184,71,30,0.18) 50%, rgba(0,0,0,0) 100%)',
+const PROOF_TILES = [
+  { src: ABOUT_FILM_MEDIA.exhaustion.src1080, x: '4%', y: '6%', w: '17%', h: '28%', at: 0.0 },
+  { src: ABOUT_FILM_MEDIA.copying.src1080, x: '25%', y: '4%', w: '12%', h: '22%', at: 0.08 },
+  { src: ABOUT_FILM_MEDIA.challenge.src1080, x: '44%', y: '8%', w: '16%', h: '26%', at: 0.16 },
+  { src: ABOUT_FILM_MEDIA.builders.src1080, x: '70%', y: '5%', w: '24%', h: '30%', at: 0.24 },
+  { src: ABOUT_FILM_MEDIA.goal.src1080, x: '6%', y: '42%', w: '14%', h: '34%', at: 0.34 },
+  { src: ABOUT_FILM_MEDIA.insideWalls.src1080, x: '23%', y: '58%', w: '21%', h: '32%', at: 0.42 },
+  { src: ABOUT_FILM_MEDIA.groundTruth.src1080, x: '52%', y: '60%', w: '19%', h: '30%', at: 0.5 },
+  { src: ABOUT_FILM_MEDIA.teams.src1080, x: '76%', y: '44%', w: '18%', h: '34%', at: 0.58 },
+  { src: ABOUT_FILM_MEDIA.beyondDeal.src1080, x: '40%', y: '34%', w: '18%', h: '24%', at: 0.68 },
 ] as const;
-const FLASH_FINALE_HALATION_BG =
-  'radial-gradient(ellipse 82% 72% at 50% 48%, rgba(255,232,204,0.72) 0%, rgba(184,71,30,0.20) 55%, rgba(0,0,0,0) 100%)';
-
-const COUNTDOWN_ROUND_MS = 900;
-const COUNTDOWN_ROUNDS = 3;
-const COUNTDOWN_TOTAL_MS = COUNTDOWN_ROUND_MS * COUNTDOWN_ROUNDS;
-const COLD_OPEN_PRE_BLACK_MS = 1000;
-const COLD_OPEN_HOLD_MS = 1344;
-const COLD_OPEN_BREATH_MS = 260;
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
-function easeOutEditorial(t: number): number {
-  const x = clamp01(t);
-  return 1 - Math.pow(1 - x, 3.2);
+function formatCounter(num: number): string {
+  return String(num).padStart(2, '0');
 }
 
-function easeInOutSmooth(t: number): number {
-  const x = clamp01(t);
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-}
-
-function getWordPauseWeight(word: string, isRtl: boolean): number {
-  const clean = word.trim();
-  const last = clean[clean.length - 1] ?? '';
-  if (last === '.' || last === '!' || last === '?' || last === '؟' || last === '—') {
-    return isRtl ? 2.0 : 2.1;
-  }
-  if (last === ':' || last === ';' || last === '؛') {
-    return 1.65;
-  }
-  if (last === ',' || last === '،') {
-    return 1.4;
-  }
-  return 1.0;
-}
-
-/**
- * Constant linear velocity over the first 80% of the shot, followed by a 120ms
- * C¹ continuous ease-to-rest, dead still for the final 20%.
- */
-function computeMechanicalProgress(elapsedMs: number, durationMs: number): number {
-  const moveEndMs = Math.max(1, durationMs * 0.8);
-  const clamped = Math.max(0, Math.min(moveEndMs, elapsedMs));
-  const easeMs = Math.min(120, moveEndMs);
-  const linearEndMs = moveEndMs - easeMs;
-  const velocity = 1 / (linearEndMs + 0.5 * easeMs);
-
-  if (clamped <= linearEndMs) {
-    return clamped * velocity;
-  }
-  const u = clamp01((clamped - linearEndMs) / easeMs);
-  return linearEndMs * velocity + velocity * easeMs * (u - 0.5 * u * u);
-}
-
-function computeCameraScale(
-  mode: FilmCameraMode,
-  elapsedMs: number,
-  durationMs: number,
-  reducedMotion: boolean
-): number {
-  if (reducedMotion || mode === 'locked') {
-    return 1.006;
-  }
-  const p = computeMechanicalProgress(elapsedMs, durationMs);
-  switch (mode) {
-    case 'push-subtle':
-      return 1.006 + p * 0.018;
-    case 'push-slow':
-      return 1.006 + p * 0.036;
-    case 'pull-slow':
-      return 1.042 - p * 0.036;
-  }
-}
-
-function computeFrameDuration(frame: AboutFilmFrame, text: string): number {
-  if (typeof frame.fixedDurationMs === 'number') {
-    return frame.fixedDurationMs;
-  }
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const readingMs = 1100 + words * 280;
-  return Math.round(Math.max(frame.minDurationMs, readingMs));
-}
+const COUNTDOWN_ROUND_MS = 900;
+const COUNTDOWN_ROUNDS = 3;
+const FLASH_LEADER_BG =
+  'radial-gradient(ellipse 92% 84% at 50% 50%, rgba(255,235,212,0.92) 0%, rgba(224,72,24,0.42) 52%, rgba(0,0,0,0) 100%)';
 
 function notifyHeaderSurface(): void {
   if (typeof window === 'undefined') return;
@@ -179,71 +75,21 @@ function notifyHeaderHidden(hidden: boolean): void {
   window.dispatchEvent(new CustomEvent('atrium-header-hidden', { detail: { hidden } }));
 }
 
-function formatCounter(num: number): string {
-  return String(num).padStart(2, '0');
-}
-
-interface PreloadCandidate {
-  src: string;
-  srcSet: string;
-}
-
-function decodeImageSrc(candidate: PreloadCandidate): Promise<void> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.sizes = '100vw';
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        img.decode().catch(() => undefined).finally(resolve);
-      } else {
-        resolve();
-      }
-    };
-    img.onerror = () => resolve();
-    img.srcset = candidate.srcSet;
-    img.src = candidate.src;
-  });
-}
-
-function useIsPortrait(): boolean {
-  const [isPortrait, setIsPortrait] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return false;
-    }
-    return window.matchMedia('(orientation: portrait)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(orientation: portrait)');
-    const onChange = (e: MediaQueryListEvent) => setIsPortrait(e.matches);
-    setIsPortrait(mq.matches);
-    if (typeof mq.addEventListener === 'function') {
-      mq.addEventListener('change', onChange);
-      return () => mq.removeEventListener('change', onChange);
-    }
-    mq.addListener(onChange);
-    return () => mq.removeListener(onChange);
-  }, []);
-
-  return isPortrait;
+function collectBeatClips(beat: FilmMontageBeat): MontageClipRef[] {
+  const out: MontageClipRef[] = [];
+  if (beat.clip) out.push(beat.clip);
+  if (beat.clips) out.push(...beat.clips);
+  return out;
 }
 
 /**
- * Zero-scroll screening-room film player for Who We Are (11 scenes, Web Audio sound engine).
- *
- * - Locked 100dvh viewport while playing; unlocks scroll on finish or Skip.
- * - Single rAF master clock driving hard cuts, dead-black shutter slugs, and one earned dissolve.
- * - Max 5 motivated camera moves (constant velocity + 120ms ease-to-rest); all others dead locked.
- * - Negative-space text placement with local gradient only — no tonal wash, no middle scrim band.
- * - Staged decoding (scenes 01–03 first, remaining frames on idle) with WebP + 1080w srcset.
- * - Full prefers-reduced-motion support: static camera, static grain, instant text, cross-fade only,
- *   and Skip focused first.
+ * Zero-scroll 56-second video montage film reel aligned to the reference grammar:
+ * - Preloaded shared `<video>` pool (zero stutter on 0.28s–0.9s cuts)
+ * - Real diegetic clip audio routed directly from each active shot (zero flat noise drone)
+ * - SVG duotone/thermal filters matching Atrium Terracotta (#B8471E), Cream (#F5F3EE), Ink (#0B0B0B)
+ * - Nested frame stacking, marker strike-through, pupil marquee, proof collage, masked VIVANT. word
  */
 export function AboutFilmReel({
-  manifestoFrames,
-  promiseFrames,
   lang,
   initialUnlocked = false,
   onFilmComplete,
@@ -252,150 +98,72 @@ export function AboutFilmReel({
 }: AboutFilmReelProps) {
   const isRtl = lang === 'ar';
   const prefersReduced = Boolean(useReducedMotion());
-  const isPortrait = useIsPortrait();
   const startUnlocked = initialUnlocked;
 
-  const scenes = useMemo<SceneEntry[]>(() => {
-    const buildFrame = (frame: AboutFilmFrame): SceneEntry => {
-      const text = t(frame.statement, lang);
-      const words = text.trim().split(/\s+/).filter(Boolean);
-      const wordWeights = words.map((w) => getWordPauseWeight(w, isRtl));
-      const totalWeight = Math.max(1, wordWeights.reduce((acc, w) => acc + w, 0));
-      return {
-        kind: 'frame',
-        id: frame.id,
-        frame,
-        text,
-        words,
-        wordWeights,
-        totalWeight,
-        durationMs: computeFrameDuration(frame, text),
-        transitionIn: frame.transitionIn,
-        transitionMs: frame.transitionMs,
-        surface: 'dark',
-      };
-    };
+  const beats = useMemo(() => ATRIUM_MONTAGE_BEATS, []);
 
-    const tokenizeTitle = (line: string): string[] =>
-      isRtl ? line.split(/(\s+)/).filter((part) => part.length > 0) : Array.from(line);
-
-    const [heroLine0, heroLine1] = ABOUT_COPY.heroLines[lang];
-    const t0 = tokenizeTitle(heroLine0);
-    const t1 = tokenizeTitle(heroLine1);
-    const stepMs = isRtl ? 200 : 58;
-    const typingTotalMs = (t0.length + t1.length) * stepMs + COLD_OPEN_BREATH_MS;
-
-    const titleScene: SceneEntry = {
-      kind: 'title',
-      id: 'cold-open',
-      lines: [heroLine0, heroLine1],
-      durationMs: prefersReduced
-        ? 2400
-        : COLD_OPEN_PRE_BLACK_MS + typingTotalMs + COLD_OPEN_HOLD_MS,
-      transitionIn: 'cut',
-      transitionMs: 0,
-      surface: 'dark',
-    };
-
-    const tvStaticScene: SceneEntry = {
-      kind: 'tv-static',
-      id: 'tv-static',
-      durationMs: TV_STATIC_DURATION_MS,
-      transitionIn: 'cut',
-      transitionMs: 0,
-      surface: 'dark',
-    };
-
-    const pivotScene: SceneEntry = {
-      kind: 'pivot',
-      id: 'pivot',
-      lines: ABOUT_COPY.anchorLines[lang],
-      durationMs: 1850,
-      transitionIn: 'cut',
-      transitionMs: 0,
-      surface: 'dark',
-    };
-
-    const countdownScene: SceneEntry = {
-      kind: 'countdown',
-      id: 'leader-countdown',
-      durationMs: COUNTDOWN_TOTAL_MS,
-      transitionIn: 'cut',
-      transitionMs: 0,
-      surface: 'dark',
-    };
-
-    const list: SceneEntry[] = [
-      titleScene,
-      ...manifestoFrames.map(buildFrame),
-      ...(prefersReduced ? [] : [tvStaticScene]),
-      pivotScene,
-      ...promiseFrames.map(buildFrame),
-    ];
-
-    return prefersReduced ? list : [countdownScene, ...list];
-  }, [isRtl, lang, manifestoFrames, prefersReduced, promiseFrames]);
+  const uniqueVideoSrcs = useMemo(() => {
+    const set = new Set<string>();
+    beats.forEach((b) => {
+      collectBeatClips(b).forEach((c) => set.add(c.src));
+    });
+    return Array.from(set);
+  }, [beats]);
 
   const timeline = useMemo(() => {
     let acc = 0;
-    const ranges = scenes.map((s) => {
+    const ranges = beats.map((b) => {
       const start = acc;
-      acc += s.durationMs;
-      return { start, end: acc, duration: s.durationMs };
+      acc += b.durationMs;
+      return { start, end: acc, duration: b.durationMs };
     });
     return { ranges, totalMs: Math.max(1, acc) };
-  }, [scenes]);
+  }, [beats]);
 
   const [activeIdx, setActiveIdx] = useState<number>(() =>
-    startUnlocked ? scenes.length - 1 : 0
+    startUnlocked ? beats.length - 1 : 0
   );
-  const [playing, setPlaying] = useState<boolean>(() => !startUnlocked);
-  const [finished, setFinished] = useState<boolean>(() => startUnlocked);
+  const [beatLocalMs, setBeatLocalMs] = useState<number>(() =>
+    startUnlocked ? beats[beats.length - 1].durationMs : 0
+  );
+  const [playing, setPlaying] = useState<boolean>(() => !startUnlocked && !prefersReduced);
+  const [finished, setFinished] = useState<boolean>(() => startUnlocked || prefersReduced);
   const [hudVisible, setHudVisible] = useState<boolean>(true);
   const [swipeHint, setSwipeHint] = useState<boolean>(false);
-  const [initialReady, setInitialReady] = useState<boolean>(() => startUnlocked);
   const [soundMuted, setSoundMuted] = useState<boolean>(false);
   const [audioUnlocked, setAudioUnlocked] = useState<boolean>(false);
 
   const audioRef = useRef<FilmAudioEngine | null>(null);
-  const lastTitleTickRef = useRef<number>(-1);
-  const lastTitleReturnRef = useRef<boolean>(false);
-  const lastCountdownDigitRef = useRef<number>(-1);
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const activeSrcKeysRef = useRef<Set<string>>(new Set());
   const elapsedRef = useRef<number>(startUnlocked ? timeline.totalMs : 0);
-  const playingRef = useRef<boolean>(!startUnlocked);
-  const finishedRef = useRef<boolean>(startUnlocked);
-  const activeIdxRef = useRef<number>(startUnlocked ? scenes.length - 1 : 0);
+  const playingRef = useRef<boolean>(!startUnlocked && !prefersReduced);
+  const finishedRef = useRef<boolean>(startUnlocked || prefersReduced);
+  const activeIdxRef = useRef<number>(startUnlocked ? beats.length - 1 : 0);
   const lastFrameTimeRef = useRef<number | null>(null);
+  const lastStatePushRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const hudTimerRef = useRef<number | null>(null);
   const swipeHintTimerRef = useRef<number | null>(null);
   const lastGrainTickRef = useRef<number>(0);
+  const lastTypeTickRef = useRef<number>(-1);
+  const lastBurstIdxRef = useRef<number>(-1);
+  const lastCountdownDigitRef = useRef<number>(-1);
+  const lastTvTickRef = useRef<number>(0);
   const touchStartYRef = useRef<number | null>(null);
 
-  const sceneRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const imgWrapRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const titleCharRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const maskTextRefs = useRef<Array<HTMLParagraphElement | null>>([]);
-  const wordRefs = useRef<Array<Array<HTMLSpanElement | null>>>([]);
-  const slugOverlayRef = useRef<HTMLDivElement | null>(null);
-  const tvStaticCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const tvStaticImageRef = useRef<ImageData | null>(null);
-  const tvStaticTickRef = useRef<number>(0);
-  const flashOverlayRef = useRef<HTMLDivElement | null>(null);
-  const countdownSweepRef = useRef<HTMLDivElement | null>(null);
-  const countdownDigitRef = useRef<HTMLSpanElement | null>(null);
-  const countdownDigitTextRef = useRef<number>(3);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const grainRef = useRef<HTMLDivElement | null>(null);
-  const endScrimRef = useRef<HTMLDivElement | null>(null);
+  const flashRef = useRef<HTMLDivElement | null>(null);
+  const tvCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const skipBtnRef = useRef<HTMLButtonElement | null>(null);
 
   playingRef.current = playing;
   finishedRef.current = finished;
 
-  const isInCountdown = scenes[activeIdx]?.kind === 'countdown' && !finished;
+  const isInCountdown = beats[activeIdx]?.kind === 'countdown' && !finished;
 
-  // Hide the top bar completely while the film countdown leader is playing
+  // Hide the top bar completely while the 35mm countdown leader is playing
   useEffect(() => {
     notifyHeaderHidden(isInCountdown);
     return () => {
@@ -403,15 +171,14 @@ export function AboutFilmReel({
     };
   }, [isInCountdown]);
 
-  // Initialize Web Audio engine and unlock cleanly (immediately if allowed, else on first gesture)
   useEffect(() => {
-    let active = true;
+    let alive = true;
     const engine = new FilmAudioEngine();
     audioRef.current = engine;
 
     const tryUnlock = () => {
       void engine.unlock().then((ok) => {
-        if (active && ok) setAudioUnlocked(true);
+        if (alive && ok) setAudioUnlocked(true);
       });
     };
 
@@ -425,7 +192,7 @@ export function AboutFilmReel({
     window.addEventListener('keydown', unlockOnGesture, { passive: true });
 
     return () => {
-      active = false;
+      alive = false;
       window.removeEventListener('pointerdown', unlockOnGesture);
       window.removeEventListener('keydown', unlockOnGesture);
       engine.dispose();
@@ -433,518 +200,474 @@ export function AboutFilmReel({
     };
   }, []);
 
-  // Focus Skip first for keyboard/reduced-motion accessibility while playing
   useEffect(() => {
     if (prefersReduced && !finished && skipBtnRef.current) {
       skipBtnRef.current.focus();
     }
   }, [finished, prefersReduced]);
 
-  // Staged decode: scenes 01–03 first, start as soon as ready, rest decoded on idle
-  useEffect(() => {
-    let cancelled = false;
-    const toCandidate = (s: SceneEntry): PreloadCandidate | null =>
-      s.kind === 'frame'
-        ? {
-            src: s.frame.image,
-            srcSet: `${s.frame.image1080} 1080w, ${s.frame.image} ${s.frame.imageWidth}w`,
-          }
-        : null;
+  // Helper: position & sync the pooled <video> elements purely via DOM refs for crisp 60fps cuts
+  const syncVideoPool = useCallback(
+    (idx: number, localMs: number, isPlaying: boolean, allowAudio: boolean) => {
+      const beat = beats[idx];
+      if (!beat) return;
+      const localSec = localMs / 1000;
 
-    const frameCandidates = scenes
-      .map(toCandidate)
-      .filter((c): c is PreloadCandidate => c !== null);
+      // Determine which videos are visible right now + their box/layer styles
+      type ActiveSlot = {
+        ref: MontageClipRef;
+        zIndex: number;
+        left: string;
+        top: string;
+        width: string;
+        height: string;
+        borderRadius: string;
+        opacity: number;
+        localOffsetSec: number;
+        clipAudioScale: number;
+        blendMode?: string;
+        boxShadow?: string;
+      };
 
-    const firstBatch = frameCandidates.slice(0, 2);
-    const restBatch = frameCandidates.slice(2);
+      const slots: ActiveSlot[] = [];
+      const padBase = beat.fullBleed
+        ? { left: '0%', top: '0%', width: '100%', height: '100%', radius: '0px' }
+        : { left: '6%', top: '7%', width: '88%', height: '86%', radius: '12px' };
 
-    const scheduleIdleDecode = () => {
-      if (cancelled || restBatch.length === 0) return;
-      const run = () => {
-        if (cancelled) return;
-        restBatch.forEach((candidate) => {
-          void decodeImageSrc(candidate);
+      if (beat.kind === 'entrance' || beat.kind === 'full-clip' || beat.kind === 'contained-clip' || beat.kind === 'duotone-crema' || beat.kind === 'negative-burn' || beat.kind === 'thermal-fight' || beat.kind === 'pupil-marquee' || beat.kind === 'heart-stack' || beat.kind === 'brain-slash' || beat.kind === 'thermal-embrace' || beat.kind === 'huddle-repeat') {
+        if (beat.clip) {
+          slots.push({
+            ref: beat.clip,
+            zIndex: 10,
+            left: padBase.left,
+            top: padBase.top,
+            width: padBase.width,
+            height: padBase.height,
+            borderRadius: padBase.radius,
+            opacity: 1,
+            localOffsetSec: 0,
+            clipAudioScale: 1,
+          });
+        }
+      } else if (beat.kind === 'terracotta-eye' && beat.clip) {
+        // 1:1 eye slams centered between C'EST and RÉEL after 180ms on solid terracotta
+        const show = localMs >= 160;
+        if (show) {
+          slots.push({
+            ref: beat.clip,
+            zIndex: 12,
+            left: '28%',
+            top: '8%',
+            width: '44%',
+            height: '84%',
+            borderRadius: '0px',
+            opacity: 1,
+            localOffsetSec: 0.16,
+            clipAudioScale: 0,
+          });
+        }
+      } else if (beat.kind === 'sprocket-intro' && beat.clips?.length) {
+        // Typing on black until 1250ms, then 5 rapid 300ms flash cuts inside 16mm gate
+        if (localMs >= 1250) {
+          const burstIdx = Math.min(
+            beat.clips.length - 1,
+            Math.floor((localMs - 1250) / 310)
+          );
+          slots.push({
+            ref: beat.clips[burstIdx],
+            zIndex: 12,
+            left: '14%',
+            top: '12%',
+            width: '72%',
+            height: '76%',
+            borderRadius: '8px',
+            opacity: 1,
+            localOffsetSec: (burstIdx * 310) / 1000,
+            clipAudioScale: 0,
+          });
+        }
+      } else if (beat.kind === 'nested-stack' && beat.clip && beat.clips?.length === 3) {
+        // Layer 1: Full runner plate always alive behind
+        slots.push({
+          ref: beat.clip,
+          zIndex: 10,
+          left: '4%',
+          top: '6%',
+          width: '92%',
+          height: '88%',
+          borderRadius: '10px',
+          opacity: 1,
+          localOffsetSec: 0,
+          clipAudioScale: localMs < 1300 ? 0.65 : 0.25,
         });
-      };
-      const win = window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-        cancelIdleCallback?: (id: number) => void;
-      };
-      if (typeof win.requestIdleCallback === 'function') {
-        const idleId = win.requestIdleCallback(run, { timeout: 1500 });
-        return () => win.cancelIdleCallback?.(idleId);
+        // Layer 2: Rose-duotone heart square (1150–1600ms)
+        if (localMs >= 1150 && localMs < 1600) {
+          slots.push({
+            ref: beat.clips[0],
+            zIndex: 14,
+            left: '29%',
+            top: '16%',
+            width: '42%',
+            height: '68%',
+            borderRadius: '4px',
+            opacity: 1,
+            localOffsetSec: 1.15,
+            clipAudioScale: 0,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.65)',
+          });
+        }
+        // Layer 3: Forearm sweat macro horizontal strip (1600–2550ms)
+        if (localMs >= 1600 && localMs < 2550) {
+          slots.push({
+            ref: beat.clips[1],
+            zIndex: 15,
+            left: '14%',
+            top: '26%',
+            width: '72%',
+            height: '48%',
+            borderRadius: '2px',
+            opacity: 1,
+            localOffsetSec: 1.6,
+            clipAudioScale: 0,
+            boxShadow: '0 24px 64px rgba(0,0,0,0.72)',
+          });
+        }
+        // Layer 4: Smiling athlete slams over the track (2550–3600ms)
+        if (localMs >= 2550) {
+          slots.push({
+            ref: beat.clips[2],
+            zIndex: 16,
+            left: '20%',
+            top: '14%',
+            width: '60%',
+            height: '72%',
+            borderRadius: '4px',
+            opacity: 1,
+            localOffsetSec: 2.55,
+            clipAudioScale: 0.4,
+            boxShadow: '0 24px 72px rgba(0,0,0,0.78)',
+          });
+        }
+      } else if (beat.kind === 'masked-word' && beat.clips?.length) {
+        const subIdx = Math.min(beat.clips.length - 1, Math.floor(localMs / 650));
+        slots.push({
+          ref: beat.clips[subIdx],
+          zIndex: 10,
+          left: '0%',
+          top: '0%',
+          width: '100%',
+          height: '100%',
+          borderRadius: '0px',
+          opacity: 1,
+          localOffsetSec: (subIdx * 650) / 1000,
+          clipAudioScale: 0,
+        });
       }
-      const timerId = window.setTimeout(run, 350);
-      return () => window.clearTimeout(timerId);
-    };
 
-    let cancelIdle: (() => void) | undefined;
-    let fallbackTimer: number | undefined;
-    let started = false;
+      // Upcoming preload window (next 5 beats preloaded to 'auto', others 'metadata')
+      const preloadSrcs = new Set<string>();
+      for (let ahead = idx; ahead <= Math.min(beats.length - 1, idx + 5); ahead++) {
+        collectBeatClips(beats[ahead]).forEach((c) => preloadSrcs.add(c.src));
+      }
 
-    const markReady = () => {
-      if (cancelled || started) return;
-      started = true;
-      setInitialReady(true);
-      cancelIdle = scheduleIdleDecode();
-    };
+      const activeMap = new Map<string, ActiveSlot>();
+      slots.forEach((s) => activeMap.set(s.ref.src, s));
+      const prevActive = activeSrcKeysRef.current;
 
-    if (firstBatch.length === 0 || initialReady) {
-      markReady();
-    } else {
-      fallbackTimer = window.setTimeout(markReady, 450);
-      void Promise.all(firstBatch.map(decodeImageSrc)).finally(markReady);
+      uniqueVideoSrcs.forEach((src) => {
+        const vid = videoRefs.current[src];
+        if (!vid) return;
+
+        const desiredPreload = preloadSrcs.has(src) ? 'auto' : 'metadata';
+        if (vid.preload !== desiredPreload) {
+          vid.preload = desiredPreload;
+        }
+
+        const slot = activeMap.get(src);
+        if (slot) {
+          const justActivated = !prevActive.has(src);
+          const targetSec = slot.ref.trimStart + Math.max(0, localSec - slot.localOffsetSec);
+
+          vid.style.visibility = 'visible';
+          vid.style.opacity = String(slot.opacity);
+          vid.style.zIndex = String(slot.zIndex);
+          vid.style.left = slot.left;
+          vid.style.top = slot.top;
+          vid.style.width = slot.width;
+          vid.style.height = slot.height;
+          vid.style.borderRadius = slot.borderRadius;
+          vid.style.boxShadow = slot.boxShadow ?? 'none';
+          vid.style.objectPosition = slot.ref.objectPosition ?? '50% 50%';
+          vid.style.transform = `scale(${(slot.ref.cropScale ?? 1.02).toFixed(3)})`;
+          vid.style.filter = FILTER_CSS[slot.ref.filter ?? 'none'];
+
+          const wantsSound =
+            allowAudio &&
+            slot.ref.audioMode !== 'mute' &&
+            slot.clipAudioScale > 0 &&
+            (slot.ref.audioVolume ?? 0.6) > 0;
+          vid.muted = !wantsSound;
+          vid.volume = wantsSound
+            ? Math.max(0, Math.min(1, (slot.ref.audioVolume ?? 0.6) * slot.clipAudioScale))
+            : 0;
+
+          if (justActivated || Math.abs(vid.currentTime - targetSec) > 0.36) {
+            try {
+              if (Number.isFinite(targetSec)) {
+                vid.currentTime = Math.max(0, targetSec);
+              }
+            } catch {
+              // Ignore seek before metadata ready
+            }
+          }
+
+          if (isPlaying) {
+            if (vid.paused) {
+              const p = vid.play();
+              if (p && typeof p.catch === 'function') p.catch(() => undefined);
+            }
+          } else if (!vid.paused) {
+            vid.pause();
+          }
+        } else {
+          if (vid.style.visibility !== 'hidden') {
+            vid.style.visibility = 'hidden';
+            vid.style.opacity = '0';
+          }
+          vid.muted = true;
+          if (!vid.paused) vid.pause();
+
+          // Pre-seek upcoming clips to trimStart so cuts land on frame 1 with zero black jump
+          if (preloadSrcs.has(src)) {
+            const nextBeatRef = beats
+              .slice(idx + 1, idx + 4)
+              .flatMap(collectBeatClips)
+              .find((c) => c.src === src);
+            if (nextBeatRef && Math.abs(vid.currentTime - nextBeatRef.trimStart) > 0.5) {
+              try {
+                vid.currentTime = nextBeatRef.trimStart;
+              } catch {
+                // Ignore before metadata
+              }
+            }
+          }
+        }
+      });
+
+      activeSrcKeysRef.current = new Set(activeMap.keys());
+    },
+    [beats, uniqueVideoSrcs]
+  );
+
+  // Sync TV static canvas cleanly during `tv-collapse`
+  const drawTvCollapse = useCallback((localMs: number, durationMs: number) => {
+    const canvas = tvCanvasRef.current;
+    if (!canvas) return;
+    const nowMs = performance.now();
+    if (nowMs - lastTvTickRef.current < 26) return;
+    lastTvTickRef.current = nowMs;
+
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const p = clamp01(localMs / durationMs);
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+
+    if (p > 0.72) {
+      // Dead silence after CRT collapse line
+      return;
     }
 
-    return () => {
-      cancelled = true;
-      if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);
-      cancelIdle?.();
-    };
-  }, [initialReady, scenes]);
+    const collapseY = p > 0.52 ? Math.max(0.02, 1 - (p - 0.52) / 0.2) : 1;
+    const bandH = Math.max(2, Math.floor(h * collapseY));
+    const yOff = Math.floor((h - bandH) / 2);
 
-  // Reset dynamic element refs when scenes change (language switch)
-  useEffect(() => {
-    wordRefs.current = scenes.map(() => []);
-    titleCharRefs.current = [];
-  }, [scenes]);
+    const img = ctx.createImageData(w, bandH);
+    const buf = new Uint32Array(img.data.buffer);
+    for (let i = 0; i < buf.length; i++) {
+      const r = Math.random();
+      const v = r < 0.35 ? 20 : r > 0.65 ? 230 : Math.floor(r * 255);
+      buf[i] = (255 << 24) | (v << 16) | (v << 8) | v;
+    }
+    ctx.putImageData(img, 0, yOff);
+  }, []);
 
-  const applyTimelineVisuals = useCallback(
-    (elapsed: number) => {
+  const applyTimelineFrame = useCallback(
+    (elapsed: number, forceReact = false) => {
       const { ranges, totalMs } = timeline;
-      const clampedElapsed = Math.max(0, Math.min(totalMs, elapsed));
+      const clamped = Math.max(0, Math.min(totalMs, elapsed));
 
       if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${(clampedElapsed / totalMs).toFixed(4)})`;
+        progressBarRef.current.style.transform = `scaleX(${(clamped / totalMs).toFixed(4)})`;
       }
 
-      let idx = scenes.length - 1;
+      let idx = beats.length - 1;
       for (let i = 0; i < ranges.length; i++) {
-        if (clampedElapsed < ranges[i].end) {
+        if (clamped < ranges[i].end) {
           idx = i;
           break;
         }
       }
 
-      if (idx !== activeIdxRef.current) {
+      const beat = beats[idx];
+      const range = ranges[idx];
+      const localMs = Math.max(0, clamped - range.start);
+      const isNewBeat = idx !== activeIdxRef.current;
+
+      if (isNewBeat) {
         activeIdxRef.current = idx;
         setActiveIdx(idx);
+        setBeatLocalMs(localMs);
+        lastStatePushRef.current = performance.now();
         window.requestAnimationFrame(notifyHeaderSurface);
+      } else if (forceReact || performance.now() - lastStatePushRef.current > 40) {
+        lastStatePushRef.current = performance.now();
+        setBeatLocalMs(localMs);
       }
 
-      const activeRange = ranges[idx];
-      const activeScene = scenes[idx];
-      const nextScene = scenes[idx + 1];
-      const sceneElapsed = clampedElapsed - activeRange.start;
-      const sceneP = clamp01(sceneElapsed / Math.max(1, activeRange.duration));
-      const remainingMs = activeRange.end - clampedElapsed;
+      // Trigger one-shot audio cues safely
+      const engine = audioRef.current;
+      if (engine && playingRef.current && !finishedRef.current) {
+        const isCountdown = beat.kind === 'countdown';
+        engine.setProjectorActive(isCountdown);
 
-      // Atmospheric 35mm exposure burn & directional light leaks matched to each act
-      let flashOpacity = 0;
-      let flashBg = FLASH_COLD_STEEL_BG;
-      if (!prefersReduced) {
-        if (scenes[0]?.kind === 'countdown') {
-          const countdownEnd = scenes[0].durationMs;
-          for (let r = 1; r <= COUNTDOWN_ROUNDS; r++) {
-            const hitMs = r * COUNTDOWN_ROUND_MS;
-            const dist = clampedElapsed - hitMs;
-            if (dist >= 0 && dist < 140 && hitMs <= countdownEnd) {
-              const decay = 1 - dist / 140;
-              flashOpacity = Math.max(flashOpacity, decay * decay * 0.68);
-              flashBg = FLASH_LEADER_BG;
-            }
-          }
-        }
-
-        if (idx > 0 && activeScene.kind !== 'countdown' && activeScene.kind !== 'tv-static') {
-          const prevScene = scenes[idx - 1];
-          if (prevScene?.kind !== 'countdown' && prevScene?.kind !== 'tv-static') {
-            const flashStart =
-              activeScene.transitionIn === 'slug-black' && activeScene.transitionMs > 0
-                ? activeScene.transitionMs * 0.56
-                : 0;
-            const dist = sceneElapsed - flashStart;
-
-            if (activeScene.transitionIn === 'dissolve') {
-              const dur = 240;
-              if (dist >= 0 && dist < dur) {
-                const decay = 1 - dist / dur;
-                flashOpacity = Math.max(flashOpacity, decay * decay * 0.22);
-                flashBg = FLASH_FINALE_HALATION_BG;
-              }
-            } else if (activeScene.kind === 'frame') {
-              const pivotIdx = scenes.findIndex((s) => s.kind === 'pivot');
-              const isActIV = pivotIdx !== -1 && idx > pivotIdx;
-              const dur = isActIV ? 155 : 125;
-              const peak = isActIV ? 0.30 : 0.34;
-              if (dist >= 0 && dist < dur) {
-                const decay = 1 - dist / dur;
-                flashOpacity = Math.max(flashOpacity, decay * decay * peak);
-                flashBg = isActIV
-                  ? FLASH_WARM_LEAKS[(idx - pivotIdx) % FLASH_WARM_LEAKS.length]
-                  : FLASH_COLD_STEEL_BG;
-              }
-            }
-          }
-        }
-      }
-      if (flashOverlayRef.current) {
-        flashOverlayRef.current.style.opacity = flashOpacity.toFixed(3);
-        if (flashOpacity > 0.005) {
-          flashOverlayRef.current.style.background = flashBg;
-        }
-      }
-
-      // Dead-black shutter slugs (88–123ms per side) strictly on act boundaries
-      let slugActive = false;
-      if (!prefersReduced) {
-        if (activeScene.transitionIn === 'slug-black' && activeScene.transitionMs > 0) {
-          if (sceneElapsed < activeScene.transitionMs * 0.56) {
-            slugActive = true;
-          }
-        }
-        if (nextScene && nextScene.transitionIn === 'slug-black' && nextScene.transitionMs > 0) {
-          if (remainingMs < nextScene.transitionMs * 0.48) {
-            slugActive = true;
-          }
-        }
-      }
-      if (slugOverlayRef.current) {
-        slugOverlayRef.current.style.opacity = slugActive ? '1' : '0';
-      }
-
-      // Sync Web Audio beds, foley cues, and exact 5ms black-shutter silence ramps
-      audioRef.current?.update({
-        sceneId: activeScene.id,
-        sceneElapsedMs: sceneElapsed,
-        sceneDurationMs: activeRange.duration,
-        remainingMs,
-        slugActive,
-        playing: playingRef.current,
-        finished: finishedRef.current,
-      });
-
-      // Calm final settle veil on the last scene once it rests
-      const isFinalFrame = idx === scenes.length - 1;
-      if (endScrimRef.current) {
-        const endFade = finishedRef.current
-          ? 1
-          : isFinalFrame
-            ? clamp01((sceneP - 0.80) / 0.20)
-            : 0;
-        endScrimRef.current.style.opacity = (endFade * 0.24).toFixed(3);
-      }
-
-      for (let i = 0; i < scenes.length; i++) {
-        const layer = sceneRefs.current[i];
-        if (!layer) continue;
-        const scene = scenes[i];
-        const range = ranges[i];
-
-        const activeDissolveMs = prefersReduced
-          ? 320
-          : activeScene.transitionIn === 'dissolve'
-            ? activeScene.transitionMs
-            : 0;
-
-        const incomingDissolve =
-          i === idx && activeDissolveMs > 0 && sceneElapsed < activeDissolveMs;
-        const outgoingDissolve =
-          i === idx - 1 && activeDissolveMs > 0 && sceneElapsed < activeDissolveMs;
-
-        const isVisible = i === idx || outgoingDissolve;
-        layer.style.visibility = isVisible ? 'visible' : 'hidden';
-        if (!isVisible) continue;
-
-        if (incomingDissolve) {
-          const alpha = easeInOutSmooth(sceneElapsed / activeDissolveMs);
-          layer.style.opacity = alpha.toFixed(3);
-          layer.style.zIndex = '20';
-        } else if (outgoingDissolve) {
-          layer.style.opacity = '1';
-          layer.style.zIndex = '15';
-        } else {
-          layer.style.opacity = '1';
-          layer.style.zIndex = '20';
-        }
-
-        const localElapsed = Math.max(0, Math.min(range.duration, clampedElapsed - range.start));
-        const localRemaining = Math.max(0, range.duration - localElapsed);
-
-        if (scene.kind === 'countdown') {
-          const roundIdx = Math.min(
-            COUNTDOWN_ROUNDS - 1,
-            Math.floor(localElapsed / COUNTDOWN_ROUND_MS)
-          );
-          const roundElapsed = localElapsed - roundIdx * COUNTDOWN_ROUND_MS;
-          const deg = Math.min(360, (roundElapsed / COUNTDOWN_ROUND_MS) * 360);
+        if (isCountdown) {
+          const roundIdx = Math.min(COUNTDOWN_ROUNDS - 1, Math.floor(localMs / COUNTDOWN_ROUND_MS));
           const digit = COUNTDOWN_ROUNDS - roundIdx;
-
-          if (countdownSweepRef.current) {
-            countdownSweepRef.current.style.background = `conic-gradient(from 0deg, #E02800 0deg ${deg.toFixed(1)}deg, transparent ${deg.toFixed(1)}deg 360deg)`;
-          }
-          if (countdownDigitRef.current && countdownDigitTextRef.current !== digit) {
-            countdownDigitTextRef.current = digit;
-            countdownDigitRef.current.textContent = String(digit);
-          }
-          if (i === idx && lastCountdownDigitRef.current !== digit) {
+          if (digit !== lastCountdownDigitRef.current) {
             lastCountdownDigitRef.current = digit;
-            if (playingRef.current && !finishedRef.current) {
-              audioRef.current?.playLeaderTick(digit);
-            }
+            engine.playLeaderTick(digit);
           }
-          continue;
-        }
-
-        if (scene.kind === 'tv-static') {
-          const canvas = tvStaticCanvasRef.current;
-          const nowMs = performance.now();
-          if (canvas && nowMs - tvStaticTickRef.current >= 28) {
-            tvStaticTickRef.current = nowMs;
-            const cCtx = canvas.getContext('2d', { alpha: false });
-            if (cCtx) {
-              const w = canvas.width;
-              const h = canvas.height;
-              if (!tvStaticImageRef.current || tvStaticImageRef.current.width !== w) {
-                tvStaticImageRef.current = cCtx.createImageData(w, h);
-              }
-              const img = tvStaticImageRef.current;
-              const buf = new Uint32Array(img.data.buffer);
-              const rollY = Math.floor(((localElapsed * 0.24) % h + h) % h);
-              for (let y = 0; y < h; y++) {
-                // Faint analog rolling brightness band across the snow
-                const dist = Math.abs(y - rollY);
-                const bandBoost = dist < 14 ? (14 - dist) * 4 : 0;
-                const rowShift = Math.random() < 0.04 ? Math.floor((Math.random() - 0.5) * 40) : 0;
-                const rowOff = y * w;
-                for (let x = 0; x < w; x++) {
-                  const r = Math.random();
-                  // High-contrast bimodal old-TV B&W snow distribution
-                  let v = r < 0.36 ? Math.floor(r * 90) : r > 0.64 ? 195 + Math.floor((r - 0.64) * 166) : Math.floor(r * 255);
-                  v = Math.max(0, Math.min(255, v + bandBoost + rowShift));
-                  buf[rowOff + x] = (255 << 24) | (v << 16) | (v << 8) | v;
-                }
-              }
-              cCtx.putImageData(img, 0, 0);
-            }
-          }
-          continue;
-        }
-
-        if (scene.kind === 'title') {
-          const chars = titleCharRefs.current;
-          if (prefersReduced) {
-            for (let c = 0; c < chars.length; c++) {
-              const el = chars[c];
-              if (!el) continue;
-              el.style.opacity = '1';
-              if (el.hasAttribute('data-caret')) el.removeAttribute('data-caret');
-            }
-            continue;
-          }
-
-          const tok0Len = isRtl
-            ? scene.lines[0].split(/(\s+)/).filter((part) => part.length > 0).length
-            : Array.from(scene.lines[0]).length;
-          const stepMs = isRtl ? 200 : 58;
-          const tElapsed = localElapsed - COLD_OPEN_PRE_BLACK_MS;
-
-          if (tElapsed < 0) {
-            lastTitleTickRef.current = -1;
-            lastTitleReturnRef.current = false;
-          }
-
-          let lastShown = -1;
-          for (let c = 0; c < chars.length; c++) {
-            const el = chars[c];
-            if (!el) continue;
-            const threshold =
-              c < tok0Len
-                ? c * stepMs
-                : tok0Len * stepMs + COLD_OPEN_BREATH_MS + (c - tok0Len) * stepMs;
-            const visible = tElapsed >= threshold;
-            el.style.opacity = visible ? '1' : '0';
-            if (visible) lastShown = c;
-            if (el.hasAttribute('data-caret')) {
-              el.removeAttribute('data-caret');
-            }
-          }
-
-          if (i === idx && playingRef.current && !finishedRef.current && lastShown > lastTitleTickRef.current) {
-            const tokenText = chars[lastShown]?.textContent ?? '';
-            if (tokenText.trim().length > 0) {
-              audioRef.current?.playKeyTick();
-            }
-            lastTitleTickRef.current = lastShown;
-          }
-
-          if (
-            i === idx &&
-            playingRef.current &&
-            !finishedRef.current &&
-            lastShown === tok0Len - 1 &&
-            !lastTitleReturnRef.current
-          ) {
-            lastTitleReturnRef.current = true;
-            audioRef.current?.playTypeReturn();
-          }
-
-          const allDone = lastShown >= chars.length - 1;
-          if (!allDone && lastShown >= 0) {
-            chars[lastShown]?.setAttribute('data-caret', 'true');
-          }
-          continue;
-        }
-
-        // Scene 07 Pivot: zero scale bounce, hard cut onto terracotta at full opacity
-        if (scene.kind === 'pivot') {
-          continue;
-        }
-
-        const slugHead =
-          !prefersReduced && scene.transitionIn === 'slug-black'
-            ? scene.transitionMs * 0.56
-            : 0;
-
-        // Frame scene: dead-locked tripod or constant-velocity push/pull with 120ms ease-to-rest
-        const imgWrap = imgWrapRefs.current[i];
-        if (imgWrap) {
-          const scale = computeCameraScale(
-            scene.frame.camera,
-            localElapsed,
-            range.duration,
-            prefersReduced
-          );
-          imgWrap.style.transform = `scale(${scale.toFixed(4)})`;
-
-          // Real celluloid exposure pop on cut / shutter open (highlights catch light naturally)
-          if (!prefersReduced && scene.transitionIn !== 'dissolve') {
-            const expDist = localElapsed - slugHead;
-            if (expDist >= 0 && expDist < 130) {
-              const d = 1 - expDist / 130;
-              const k = d * d;
-              imgWrap.style.filter = `brightness(${(1 + k * 0.28).toFixed(3)}) contrast(${(1 + k * 0.08).toFixed(3)})`;
-            } else if (imgWrap.style.filter) {
-              imgWrap.style.filter = '';
-            }
-          } else if (imgWrap.style.filter) {
-            imgWrap.style.filter = '';
-          }
-        }
-        const isLast = i === scenes.length - 1;
-
-        const textDelay = prefersReduced
-          ? 0
-          : scene.transitionIn === 'slug-black'
-            ? slugHead + 75
-            : scene.transitionIn === 'dissolve'
-              ? 340
-              : 65;
-
-        let textExit = 0;
-        if (!prefersReduced) {
-          if (outgoingDissolve) {
-            textExit = easeInOutSmooth(clamp01(sceneElapsed / 240));
-          } else if (!isLast) {
-            const earlyOut = scene.frame.earlyTextOutMs;
-            if (earlyOut && earlyOut > 0) {
-              if (localRemaining < earlyOut) {
-                textExit = easeInOutSmooth(clamp01((earlyOut - localRemaining) / 180));
-              }
-            } else if (nextScene?.transitionIn === 'slug-black') {
-              textExit = 0;
-            } else if (localRemaining < 110) {
-              textExit = easeInOutSmooth(1 - localRemaining / 110);
-            }
+        } else if (lastCountdownDigitRef.current !== -1) {
+          lastCountdownDigitRef.current = -1;
+          if (isNewBeat && beat.id === 'e1-library') {
+            engine.playLeaderEnd();
           }
         }
 
-        if (scene.frame.textReveal === 'mask' || prefersReduced) {
-          const pEl = maskTextRefs.current[i];
-          if (pEl) {
-            if (prefersReduced) {
-              pEl.style.opacity = '1';
-              pEl.style.transform = 'translate3d(0, 0, 0)';
-            } else {
-              const enterDur = scene.transitionIn === 'cut' ? 210 : 320;
-              const enterT = easeOutEditorial((localElapsed - textDelay) / enterDur);
-              const yPx = (1 - enterT) * 12;
-              pEl.style.opacity = (enterT * (1 - textExit)).toFixed(3);
-              pEl.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0)`;
+        if (isNewBeat) {
+          if (beat.kind === 'tv-collapse') {
+            engine.fireOnce(`tv-${beat.id}`, () => engine.playTvCollapse());
+          } else if (beat.kind === 'marker-strike') {
+            engine.fireOnce(`marker-${beat.id}`, () => engine.playMarkerSlash());
+          } else if (beat.kind === 'leader-bridge') {
+            engine.fireOnce(`leader-${beat.id}`, () => engine.playLeaderScratch());
+          } else if (beat.burnFlash) {
+            engine.fireOnce(`burn-${beat.id}`, () => engine.playBurnWhoosh());
+          }
+          if (beat.impact === 'soft' || beat.impact === 'hard') {
+            const impactKind = beat.impact;
+            engine.fireOnce(`imp-${beat.id}`, () => engine.playImpact(impactKind));
+          }
+        }
+
+        // Cold open typewriter ticks & 0.31s shutter clicks
+        if (beat.kind === 'sprocket-intro') {
+          if (localMs < 1180) {
+            const fullText = beat.text ? t(beat.text, lang) : '';
+            const count = Math.floor((localMs / 1050) * fullText.length);
+            if (count > lastTypeTickRef.current) {
+              lastTypeTickRef.current = count;
+              const ch = fullText[Math.max(0, count - 1)] ?? '';
+              if (ch.trim()) engine.playKeyTick();
+            }
+          } else {
+            const burstIdx = Math.floor((localMs - 1250) / 310);
+            if (burstIdx !== lastBurstIdxRef.current && burstIdx >= 0 && burstIdx < 5) {
+              lastBurstIdxRef.current = burstIdx;
+              engine.playShutterClick();
             }
           }
         } else {
-          // Word-by-word optical focus ONLY on Scene 11 finale
-          const pEl = maskTextRefs.current[i];
-          if (pEl) {
-            pEl.style.opacity = (1 - textExit).toFixed(3);
-            pEl.style.transform = 'translate3d(0, 0, 0)';
-          }
-          const spans = wordRefs.current[i] ?? [];
-          const tailReserve = 1200;
-          const typeSpan = Math.max(
-            900,
-            Math.min(range.duration - textDelay - tailReserve, range.duration * 0.56)
-          );
-          const typeProgress = clamp01((localElapsed - textDelay) / typeSpan);
+          lastTypeTickRef.current = -1;
+          lastBurstIdxRef.current = -1;
+        }
 
-          let runningWeight = 0;
-          for (let w = 0; w < spans.length; w++) {
-            const sp = spans[w];
-            if (!sp) continue;
-            const wStart = runningWeight / scene.totalWeight;
-            runningWeight += scene.wordWeights[w] ?? 1;
-            const wordP = clamp01((typeProgress - wStart) / 0.11);
-            sp.style.opacity = finishedRef.current && isLast ? '1' : easeOutEditorial(wordP).toFixed(3);
+        engine.updatePulse(Boolean(beat.pulse), clamped);
+      } else {
+        engine?.setProjectorActive(false);
+        engine?.updatePulse(false, clamped);
+      }
+
+      // Film burn / leader hit flash / cyan edge flash overlay on marked entries
+      if (flashRef.current) {
+        if (beat.kind === 'countdown' && !prefersReduced) {
+          const roundElapsed = localMs % COUNTDOWN_ROUND_MS;
+          if (roundElapsed < 140) {
+            const p = 1 - roundElapsed / 140;
+            flashRef.current.style.opacity = (p * p * 0.68).toFixed(3);
+            flashRef.current.style.background = FLASH_LEADER_BG;
+          } else {
+            flashRef.current.style.opacity = '0';
           }
+        } else if (beat.burnFlash && localMs < 320 && !prefersReduced) {
+          const p = 1 - localMs / 320;
+          flashRef.current.style.opacity = (p * p * 0.9).toFixed(3);
+          flashRef.current.style.background =
+            'radial-gradient(ellipse 96% 84% at 50% 42%, rgba(255,244,234,0.95) 0%, rgba(184,71,30,0.72) 55%, rgba(0,0,0,0) 100%)';
+        } else if (beat.kind === 'thermal-embrace' && localMs < 140 && !prefersReduced) {
+          const p = 1 - localMs / 140;
+          flashRef.current.style.opacity = (p * 0.36).toFixed(3);
+          flashRef.current.style.background =
+            'linear-gradient(90deg, rgba(84,225,255,0.45) 0%, rgba(0,0,0,0) 60%)';
+        } else {
+          flashRef.current.style.opacity = '0';
         }
       }
+
+      if (beat.kind === 'tv-collapse') {
+        drawTvCollapse(localMs, range.duration);
+      }
+
+      syncVideoPool(
+        idx,
+        localMs,
+        playingRef.current && !finishedRef.current,
+        audioUnlocked && !soundMuted && playingRef.current && !finishedRef.current
+      );
     },
-    [isRtl, prefersReduced, scenes, timeline]
+    [audioUnlocked, beats, drawTvCollapse, lang, prefersReduced, soundMuted, syncVideoPool, timeline]
   );
 
-  // Initial visual paint and immediate sync on play/pause/finish changes
+  // Sync immediate visual frame on mount/audio/play changes
   useEffect(() => {
-    applyTimelineVisuals(elapsedRef.current);
-    notifyHeaderSurface();
-  }, [applyTimelineVisuals, finished, playing]);
+    applyTimelineFrame(elapsedRef.current, true);
+  }, [applyTimelineFrame, audioUnlocked, finished, playing, soundMuted]);
 
-  // Master rAF clock loop (starts only once initial scenes 01–03 are ready)
+  // Master rAF clock
   useEffect(() => {
-    if (!initialReady) return;
+    if (prefersReduced) return;
 
     const tick = (now: number) => {
       if (playingRef.current && !finishedRef.current) {
-        if (lastFrameTimeRef.current === null) {
-          lastFrameTimeRef.current = now;
-        }
-        const dt = Math.min(100, Math.max(0, now - lastFrameTimeRef.current));
+        if (lastFrameTimeRef.current === null) lastFrameTimeRef.current = now;
+        const dt = Math.min(80, Math.max(0, now - lastFrameTimeRef.current));
         lastFrameTimeRef.current = now;
 
-        const nextElapsed = elapsedRef.current + dt;
-
-        // 12fps analog grain jitter (disabled under prefers-reduced-motion)
-        if (!prefersReduced && grainRef.current && now - lastGrainTickRef.current >= 83) {
+        if (grainRef.current && now - lastGrainTickRef.current >= 78) {
           lastGrainTickRef.current = now;
-          const gx = Math.floor(Math.random() * 160);
-          const gy = Math.floor(Math.random() * 160);
-          grainRef.current.style.backgroundPosition = `${gx}px ${gy}px`;
+          grainRef.current.style.backgroundPosition = `${Math.floor(Math.random() * 140)}px ${Math.floor(Math.random() * 140)}px`;
         }
 
-        if (nextElapsed >= timeline.totalMs) {
+        const next = elapsedRef.current + dt;
+        if (next >= timeline.totalMs) {
           elapsedRef.current = timeline.totalMs;
-          applyTimelineVisuals(timeline.totalMs);
+          applyTimelineFrame(timeline.totalMs, true);
           playingRef.current = false;
           finishedRef.current = true;
           setPlaying(false);
           setFinished(true);
           setHudVisible(true);
+          audioRef.current?.updatePulse(false, timeline.totalMs);
           onFilmComplete();
           return;
         }
 
-        elapsedRef.current = nextElapsed;
-        applyTimelineVisuals(nextElapsed);
+        elapsedRef.current = next;
+        applyTimelineFrame(next);
       } else {
         lastFrameTimeRef.current = null;
       }
@@ -963,62 +686,39 @@ export function AboutFilmReel({
         rafRef.current = null;
       }
     };
-  }, [applyTimelineVisuals, finished, initialReady, onFilmComplete, playing, prefersReduced, timeline.totalMs]);
+  }, [applyTimelineFrame, finished, onFilmComplete, playing, prefersReduced, timeline.totalMs]);
 
   const wakeHud = useCallback(() => {
     setHudVisible(true);
-    if (hudTimerRef.current !== null) {
-      window.clearTimeout(hudTimerRef.current);
-    }
+    if (hudTimerRef.current !== null) window.clearTimeout(hudTimerRef.current);
     if (playingRef.current && !finishedRef.current) {
-      hudTimerRef.current = window.setTimeout(() => {
-        setHudVisible(false);
-      }, 2600);
+      hudTimerRef.current = window.setTimeout(() => setHudVisible(false), 2600);
     }
   }, []);
 
   useEffect(() => {
     if (!playing || finished) {
       setHudVisible(true);
-      if (hudTimerRef.current !== null) {
-        window.clearTimeout(hudTimerRef.current);
-        hudTimerRef.current = null;
-      }
+      if (hudTimerRef.current !== null) window.clearTimeout(hudTimerRef.current);
       return;
     }
     wakeHud();
     return () => {
-      if (hudTimerRef.current !== null) {
-        window.clearTimeout(hudTimerRef.current);
-        hudTimerRef.current = null;
-      }
+      if (hudTimerRef.current !== null) window.clearTimeout(hudTimerRef.current);
     };
   }, [finished, playing, wakeHud]);
 
   const flashSwipeHint = useCallback(() => {
     setSwipeHint(true);
     wakeHud();
-    if (swipeHintTimerRef.current !== null) {
-      window.clearTimeout(swipeHintTimerRef.current);
-    }
-    swipeHintTimerRef.current = window.setTimeout(() => {
-      setSwipeHint(false);
-    }, 2200);
+    if (swipeHintTimerRef.current !== null) window.clearTimeout(swipeHintTimerRef.current);
+    swipeHintTimerRef.current = window.setTimeout(() => setSwipeHint(false), 2200);
   }, [wakeHud]);
 
   useEffect(() => {
     return () => {
-      if (swipeHintTimerRef.current !== null) {
-        window.clearTimeout(swipeHintTimerRef.current);
-      }
+      if (swipeHintTimerRef.current !== null) window.clearTimeout(swipeHintTimerRef.current);
     };
-  }, []);
-
-  const resetAudioCues = useCallback(() => {
-    lastTitleTickRef.current = -1;
-    lastTitleReturnRef.current = false;
-    lastCountdownDigitRef.current = -1;
-    audioRef.current?.resetTimeline();
   }, []);
 
   const handleToggleSound = useCallback(() => {
@@ -1026,46 +726,60 @@ export function AboutFilmReel({
     if (!engine) return;
     if (soundMuted || !audioUnlocked) {
       void engine.unlock().then((ok) => {
-        if (ok) setAudioUnlocked(true);
+        if (ok) {
+          setAudioUnlocked(true);
+          if (playingRef.current && beats[activeIdxRef.current]?.kind === 'countdown') {
+            engine.setProjectorActive(true);
+          }
+        }
       });
       engine.setMuted(false);
       setSoundMuted(false);
     } else {
       engine.setMuted(true);
       setSoundMuted(true);
+      engine.setProjectorActive(false);
+      engine.updatePulse(false, elapsedRef.current);
     }
     wakeHud();
-  }, [audioUnlocked, soundMuted, wakeHud]);
+  }, [audioUnlocked, beats, soundMuted, wakeHud]);
 
-  const seekToScene = useCallback(
+  const seekToBeat = useCallback(
     (targetIdx: number) => {
-      const clamped = Math.max(0, Math.min(scenes.length - 1, targetIdx));
-      const startMs = timeline.ranges[clamped]?.start ?? 0;
-      resetAudioCues();
-      elapsedRef.current = startMs + 20;
+      const clampedIdx = Math.max(0, Math.min(beats.length - 1, targetIdx));
+      const startMs = timeline.ranges[clampedIdx]?.start ?? 0;
+      lastCountdownDigitRef.current = -1;
+      audioRef.current?.resetTimeline();
+      elapsedRef.current = startMs + 10;
       lastFrameTimeRef.current = null;
-      applyTimelineVisuals(elapsedRef.current);
+      if (finishedRef.current && clampedIdx < beats.length - 1) {
+        finishedRef.current = false;
+        setFinished(false);
+      }
+      applyTimelineFrame(elapsedRef.current, true);
       wakeHud();
     },
-    [applyTimelineVisuals, resetAudioCues, scenes.length, timeline.ranges, wakeHud]
+    [applyTimelineFrame, beats.length, timeline.ranges, wakeHud]
   );
 
   const handleTogglePlay = useCallback(() => {
-    void audioRef.current?.unlock();
+    void audioRef.current?.unlock().then((ok) => {
+      if (ok) setAudioUnlocked(true);
+    });
     if (finishedRef.current) {
-      resetAudioCues();
+      audioRef.current?.resetTimeline();
       elapsedRef.current = 0;
       finishedRef.current = false;
       playingRef.current = true;
       setFinished(false);
       setPlaying(true);
       onReplayStart();
-      applyTimelineVisuals(0);
+      applyTimelineFrame(0, true);
       return;
     }
     setPlaying((prev) => !prev);
     wakeHud();
-  }, [applyTimelineVisuals, onReplayStart, resetAudioCues, wakeHud]);
+  }, [applyTimelineFrame, onReplayStart, wakeHud]);
 
   const handleSkip = useCallback(() => {
     elapsedRef.current = timeline.totalMs;
@@ -1074,13 +788,17 @@ export function AboutFilmReel({
     setPlaying(false);
     setFinished(true);
     setHudVisible(true);
-    applyTimelineVisuals(timeline.totalMs);
+    audioRef.current?.updatePulse(false, timeline.totalMs);
+    applyTimelineFrame(timeline.totalMs, true);
     onFilmComplete();
-  }, [applyTimelineVisuals, onFilmComplete, timeline.totalMs]);
+  }, [applyTimelineFrame, onFilmComplete, timeline.totalMs]);
 
   const handleReplay = useCallback(() => {
-    void audioRef.current?.unlock();
-    resetAudioCues();
+    void audioRef.current?.unlock().then((ok) => {
+      if (ok) setAudioUnlocked(true);
+    });
+    lastCountdownDigitRef.current = -1;
+    audioRef.current?.resetTimeline();
     elapsedRef.current = 0;
     lastFrameTimeRef.current = null;
     finishedRef.current = false;
@@ -1089,23 +807,22 @@ export function AboutFilmReel({
     setPlaying(true);
     setHudVisible(true);
     onReplayStart();
-    applyTimelineVisuals(0);
-  }, [applyTimelineVisuals, onReplayStart, resetAudioCues]);
+    applyTimelineFrame(0, true);
+  }, [applyTimelineFrame, onReplayStart]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (window.scrollY > window.innerHeight * 0.4) return;
-
       if (e.code === 'Space') {
         e.preventDefault();
         handleTogglePlay();
       } else if (e.code === 'ArrowRight') {
         e.preventDefault();
-        seekToScene(activeIdxRef.current + (isRtl ? -1 : 1));
+        seekToBeat(activeIdxRef.current + (isRtl ? -1 : 1));
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
-        seekToScene(activeIdxRef.current + (isRtl ? 1 : -1));
+        seekToBeat(activeIdxRef.current + (isRtl ? 1 : -1));
       } else if (e.code === 'Escape' && !finishedRef.current) {
         e.preventDefault();
         handleSkip();
@@ -1113,14 +830,12 @@ export function AboutFilmReel({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSkip, handleTogglePlay, isRtl, seekToScene]);
+  }, [handleSkip, handleTogglePlay, isRtl, seekToBeat]);
 
   useEffect(() => {
     if (finished) return;
     const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) > 12) {
-        flashSwipeHint();
-      }
+      if (Math.abs(e.deltaY) > 12) flashSwipeHint();
     };
     const onTouchStart = (e: TouchEvent) => {
       touchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -1148,66 +863,173 @@ export function AboutFilmReel({
     const rawRatio = (e.clientX - rect.left) / Math.max(1, rect.width);
     const ratio = clamp01(isRtl ? 1 - rawRatio : rawRatio);
     const targetMs = ratio * timeline.totalMs;
-    void audioRef.current?.unlock();
-    resetAudioCues();
+    audioRef.current?.resetTimeline();
     elapsedRef.current = targetMs;
     lastFrameTimeRef.current = null;
     if (finishedRef.current && ratio < 0.99) {
       finishedRef.current = false;
       setFinished(false);
     }
-    applyTimelineVisuals(targetMs);
+    applyTimelineFrame(targetMs, true);
     wakeHud();
   };
 
-  const activeScene = scenes[activeIdx];
-  const isOnTerracotta = activeScene?.kind === 'pivot';
+  const beat = beats[activeIdx] ?? beats[0];
+  const isTerracottaBg =
+    beat.kind === 'terracotta-eye' || beat.kind === 'end-card';
+  const isWhiteBg = beat.kind === 'marker-strike';
+
+  const serifClass = isRtl
+    ? 'font-display font-normal'
+    : '[font-family:var(--font-film-serif)] italic font-normal';
+  const condensedClass = isRtl
+    ? 'font-display font-bold'
+    : '[font-family:var(--font-film-condensed)] uppercase tracking-[0.015em] font-normal';
+  const scriptClass = isRtl
+    ? 'font-display font-normal'
+    : '[font-family:var(--font-film-script)] font-normal';
+
+  const beatProgress = clamp01(beatLocalMs / Math.max(1, beat.durationMs));
 
   return (
     <section
       aria-label={isRtl ? 'فيلم من نحن' : lang === 'fr' ? 'Film Qui sommes-nous' : 'Who We Are film'}
-      data-zone-tone="dark"
+      data-zone-tone={isWhiteBg ? 'light' : 'dark'}
       onPointerMove={wakeHud}
-      className="relative w-full h-[100dvh] overflow-hidden bg-[#000000] text-[#FFFFFF] select-none"
+      className={`relative w-full h-[100dvh] overflow-hidden select-none transition-colors duration-75 ${
+        isTerracottaBg ? 'bg-[#B8471E] text-[#FFFFFF]' : isWhiteBg ? 'bg-[#F5F3EE] text-[#0B0B0B]' : 'bg-[#000000] text-[#FFFFFF]'
+      }`}
     >
-      {/* Scene Stack */}
-      {scenes.map((scene, i) => {
-        if (scene.kind === 'countdown') {
+      {/* Inline SVG Filter Matrix Definitions (zero runtime cost, authentic film duotones & thermal maps) */}
+      <svg aria-hidden="true" width="0" height="0" className="absolute pointer-events-none">
+        <defs>
+          {/* Solarized terracotta/cream cellular duotone (replaces reference pink macro) */}
+          <filter id="atrium-duotone-crema" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.16 0.58 0.78 0.94 0.97" />
+              <feFuncG type="table" tableValues="0.03 0.14 0.28 0.52 0.88" />
+              <feFuncB type="table" tableValues="0.04 0.09 0.14 0.30 0.74" />
+            </feComponentTransfer>
+          </filter>
+
+          {/* Rose/crimson X-ray duotone for stacked heart beat */}
+          <filter id="atrium-duotone-rose" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.10 0.48 0.78 0.94" />
+              <feFuncG type="table" tableValues="0.02 0.09 0.26 0.72" />
+              <feFuncB type="table" tableValues="0.04 0.12 0.30 0.74" />
+            </feComponentTransfer>
+          </filter>
+
+          {/* Warm terracotta/stone duotone for football huddle ENSEMBLE */}
+          <filter id="atrium-duotone-huddle" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.08 0.42 0.72 0.92" />
+              <feFuncG type="table" tableValues="0.05 0.18 0.34 0.78" />
+              <feFuncB type="table" tableValues="0.04 0.12 0.24 0.68" />
+            </feComponentTransfer>
+          </filter>
+
+          {/* Deep indigo -> terracotta -> electric amber thermal gradient map (OR A BIT / OF FIGHT) */}
+          <filter id="atrium-thermal-rage" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.08 0.26 0.76 0.96 1.0" />
+              <feFuncG type="table" tableValues="0.04 0.05 0.14 0.48 0.90" />
+              <feFuncB type="table" tableValues="0.24 0.44 0.14 0.06 0.22" />
+            </feComponentTransfer>
+          </filter>
+
+          {/* Fiery ember silhouette (DU BRUIT -> À LA VIE) */}
+          <filter id="atrium-thermal-ember" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.03 0.34 0.78 0.98 1.0" />
+              <feFuncG type="table" tableValues="0.01 0.04 0.18 0.56 0.88" />
+              <feFuncB type="table" tableValues="0.01 0.02 0.04 0.12 0.35" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+      </svg>
+
+      {/* Shared Preloaded Video Pool (single element per clip URL, positioned directly by rAF) */}
+      <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+        {uniqueVideoSrcs.map((src) => (
+          <video
+            key={src}
+            ref={(el) => {
+              videoRefs.current[src] = el;
+            }}
+            src={src}
+            playsInline
+            muted
+            preload="metadata"
+            className="absolute object-cover will-change-[transform,opacity,filter]"
+            style={{ visibility: 'hidden', opacity: 0 }}
+          />
+        ))}
+      </div>
+
+      {/* Subtle left-chest logo vignette specifically on `a08-nested-stack` runner plate */}
+      {beat.kind === 'nested-stack' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-[6%] z-[11] rounded-[10px]"
+          style={{
+            background:
+              'radial-gradient(ellipse 30% 40% at 38% 42%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0) 72%)',
+          }}
+        />
+      )}
+
+      {/* 16mm Sprocket Edge Frame during Part A cold-open burst */}
+      {beat.kind === 'sprocket-intro' && beatLocalMs >= 1250 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-[12%] left-[7%] right-[7%] z-[18] flex justify-between"
+        >
+          {[0, 1].map((side) => (
+            <div key={side} className="flex flex-col justify-around w-[3.2%] opacity-65">
+              {[0, 1, 2, 3].map((hole) => (
+                <div
+                  key={hole}
+                  className="w-full aspect-[1.2/1] rounded-[3px] border border-[#F5F3EE]/45"
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── Beat-Specific Graphic & Typography Layers ─────────────────────── */}
+
+      {/* 35mm Academy Cinema Countdown Leader (3 -> 2 -> 1) */}
+      {beat.kind === 'countdown' &&
+        (() => {
+          const roundIdx = Math.min(COUNTDOWN_ROUNDS - 1, Math.floor(beatLocalMs / COUNTDOWN_ROUND_MS));
+          const roundElapsed = beatLocalMs - roundIdx * COUNTDOWN_ROUND_MS;
+          const deg = Math.min(360, (roundElapsed / COUNTDOWN_ROUND_MS) * 360);
+          const digit = COUNTDOWN_ROUNDS - roundIdx;
           return (
-            <div
-              key={scene.id}
-              ref={(el) => {
-                sceneRefs.current[i] = el;
-              }}
-              data-zone-tone="dark"
-              style={{
-                visibility: i === activeIdx ? 'visible' : 'hidden',
-                opacity: i === activeIdx ? 1 : 0,
-                zIndex: i === activeIdx ? 25 : 10,
-              }}
-              className="absolute inset-0 w-full h-full overflow-hidden bg-[#0B0B0B] flex items-center justify-center"
-            >
-              {/* Clockwise full-bleed sweep wedge */}
+            <div className="pointer-events-none absolute inset-0 z-25 bg-[#0B0B0B] flex items-center justify-center overflow-hidden">
               <div
-                ref={countdownSweepRef}
                 aria-hidden="true"
-                className="absolute inset-0 pointer-events-none"
+                className="absolute inset-0"
                 style={{
-                  background: 'conic-gradient(from 0deg, #E02800 0deg 0deg, transparent 0deg 360deg)',
+                  background: `conic-gradient(from 0deg, #E02800 0deg ${deg.toFixed(1)}deg, transparent ${deg.toFixed(1)}deg 360deg)`,
                 }}
               />
-
-              {/* Horizontal 3 o'clock black crosshair ray extending right from center */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-1/2 right-0 h-[4px] sm:h-[5px] -translate-y-1/2 bg-[#0B0B0B]"
+                className="absolute top-1/2 left-1/2 right-0 h-[4px] sm:h-[5px] -translate-y-1/2 bg-[#0B0B0B]"
               />
-
-              {/* Double concentric broken white ring target (transparent cardinal breaks via mask) */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 600 600"
-                className="pointer-events-none relative z-10 w-[min(74vmin,560px)] h-[min(74vmin,560px)]"
+                className="relative z-10 w-[min(74vmin,560px)] h-[min(74vmin,560px)]"
               >
                 <defs>
                   <mask id="atrium-leader-ring-mask">
@@ -1221,301 +1043,528 @@ export function AboutFilmReel({
                   <circle cx="300" cy="300" r="212" strokeWidth="9" />
                 </g>
               </svg>
-
-              {/* Bold crisp white countdown numeral (3 -> 2 -> 1) */}
               <span
-                ref={countdownDigitRef}
                 aria-hidden="true"
                 dir="ltr"
-                className="pointer-events-none absolute z-20 font-sans font-normal text-[#FFFFFF] leading-none tabular-nums select-none text-[min(36vmin,275px)]"
+                className="absolute z-20 font-sans font-normal text-[#FFFFFF] leading-none tabular-nums text-[min(36vmin,275px)]"
               >
-                3
+                {digit}
               </span>
             </div>
           );
-        }
+        })()}
 
-        if (scene.kind === 'tv-static') {
-          return (
-            <div
-              key={scene.id}
-              ref={(el) => {
-                sceneRefs.current[i] = el;
-              }}
-              data-zone-tone="dark"
-              style={{
-                visibility: i === activeIdx ? 'visible' : 'hidden',
-                opacity: i === activeIdx ? 1 : 0,
-                zIndex: i === activeIdx ? 25 : 10,
-              }}
-              className="absolute inset-0 w-full h-full overflow-hidden bg-[#000000]"
+      {/* TV Collapse Canvas */}
+      {beat.kind === 'tv-collapse' && (
+        <canvas
+          ref={tvCanvasRef}
+          width={320}
+          height={180}
+          aria-hidden="true"
+          className="absolute inset-0 z-20 w-full h-full object-cover [image-rendering:pixelated]"
+        />
+      )}
+
+      {/* Cold-open typing on pitch black */}
+      {beat.kind === 'sprocket-intro' && beatLocalMs < 1250 && beat.text && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6">
+          <p
+            className={`${serifClass} text-[#F5F3EE] text-[clamp(1.25rem,2.4vw,2rem)] tracking-[0.01em]`}
+          >
+            {(() => {
+              const full = t(beat.text, lang);
+              const count = Math.min(full.length, Math.floor((beatLocalMs / 1050) * full.length));
+              return (
+                <>
+                  <span>{full.slice(0, count)}</span>
+                  <span className="inline-block w-[1.5px] h-[0.95em] bg-[#B8471E] align-middle ms-0.5 animate-pulse" />
+                </>
+              );
+            })()}
+          </p>
+        </div>
+      )}
+
+      {/* Cellular Espresso Duotone */}
+      {beat.kind === 'duotone-crema' && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-between px-[11%] sm:px-[13%]">
+          {beat.textLeft && (
+            <span
+              className={`${isRtl ? 'font-display' : 'font-mono text-[11px] sm:text-[12px] tracking-[0.14em] uppercase'} text-[#F5F3EE]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.65)]`}
             >
-              <canvas
-                ref={tvStaticCanvasRef}
-                width={320}
-                height={180}
-                aria-hidden="true"
-                className="w-full h-full object-cover [image-rendering:pixelated]"
-              />
-              {/* Crisp analog CRT scanlines over the B&W snow */}
+              {t(beat.textLeft, lang)}
+            </span>
+          )}
+          {beat.textRight && (
+            <span
+              className={`${serifClass} text-[#F5F3EE] text-[clamp(1.5rem,3vw,2.6rem)] [text-shadow:0_2px_18px_rgba(0,0,0,0.6)]`}
+            >
+              {t(beat.textRight, lang)}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Stark White Flash Card + Looping Black Marker Slash */}
+      {beat.kind === 'marker-strike' && beat.text && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#F5F3EE]">
+          <div className="relative inline-block px-8 py-4">
+            <span
+              className={`${serifClass} relative z-10 text-[#0B0B0B] text-[clamp(2rem,4.5vw,3.8rem)]`}
+            >
+              {t(beat.text, lang)}
+            </span>
+            {/* Hand-drawn looping SVG marker strokes drawn progressively */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 360 110"
+              className="absolute -inset-x-6 -inset-y-3 w-[calc(100%+3rem)] h-[calc(100%+1.5rem)] z-20 pointer-events-none"
+              fill="none"
+              stroke="#0B0B0B"
+              strokeWidth="12"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {[
+                { d: 'M18 58 C 110 42, 230 68, 344 50', start: 0.25, span: 0.18 },
+                { d: 'M338 66 C 225 46, 108 76, 20 52', start: 0.42, span: 0.18 },
+                { d: 'M12 44 C 130 78, 250 38, 348 60', start: 0.58, span: 0.2 },
+              ].map((s, idx) => {
+                const draw = clamp01((beatProgress - s.start) / s.span);
+                return (
+                  <path
+                    key={idx}
+                    d={s.d}
+                    pathLength={1}
+                    strokeDasharray={1}
+                    strokeDashoffset={1 - draw}
+                    opacity={draw > 0 ? 1 : 0}
+                  />
+                );
+              })}
+            </svg>
+          </div>
+        </div>
+      )}
+
+      {/* Terracotta Split + 1:1 Eye Blink + Iris Micro-Text */}
+      {beat.kind === 'terracotta-eye' && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-between px-[6%] sm:px-[9%]">
+          <span
+            className={`${condensedClass} text-[#F5F3EE] text-[clamp(2.4rem,5.4vw,5rem)]`}
+          >
+            {beat.textLeft ? t(beat.textLeft, lang) : ''}
+          </span>
+          {beatLocalMs >= 420 && beat.textSub && (
+            <span
+              className={`${serifClass} absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[#F5F3EE]/92 text-[clamp(0.85rem,1.35vw,1.1rem)] [text-shadow:0_1px_10px_rgba(0,0,0,0.9)]`}
+            >
+              {t(beat.textSub, lang)}
+            </span>
+          )}
+          <span
+            className={`${condensedClass} text-[#F5F3EE] text-[clamp(2.4rem,5.4vw,5rem)]`}
+          >
+            {beat.textRight ? t(beat.textRight, lang) : ''}
+          </span>
+        </div>
+      )}
+
+      {/* Contained Frame Pinned Side Words (`BRUT` / `PROPRE`) */}
+      {beat.kind === 'contained-clip' && (beat.textLeft || beat.textRight) && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-between px-[3.5%]">
+          <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.16em] uppercase text-[#F5F3EE]/90">
+            {beat.textLeft ? t(beat.textLeft, lang) : ''}
+          </span>
+          <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.16em] uppercase text-[#F5F3EE]/90">
+            {beat.textRight ? t(beat.textRight, lang) : ''}
+          </span>
+        </div>
+      )}
+
+      {/* Inverted B&W Concrete Negative (`DE TRAVERS`) */}
+      {beat.kind === 'negative-burn' && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-6 text-center">
+          {beat.textSub && (
+            <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.18em] uppercase text-[#0B0B0B] bg-[#F5F3EE]/75 px-3 py-1">
+              {t(beat.textSub, lang)}
+            </span>
+          )}
+          {beatLocalMs >= 460 && beat.text && (
+            <span
+              className={`${condensedClass} text-[#B8471E] text-[clamp(4.4rem,13vw,11.5rem)] leading-[0.88] [text-shadow:0_8px_36px_rgba(0,0,0,0.45)]`}
+            >
+              {t(beat.text, lang)}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Nested Stack (`PARFOIS ÇA TOURNE` / `SOUFFLE` / `vraie délivrance`) */}
+      {beat.kind === 'nested-stack' && (
+        <div className="pointer-events-none absolute inset-0 z-25">
+          {beatLocalMs < 2550 && (
+            <div className="absolute inset-x-[6%] top-1/2 -translate-y-1/2 flex items-center justify-between">
+              <span className="font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-[#F5F3EE]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.8)]">
+                {beat.textLeft ? t(beat.textLeft, lang) : ''}
+              </span>
+              <span className="font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-[#F5F3EE]/92 [text-shadow:0_1px_12px_rgba(0,0,0,0.8)]">
+                {beat.textRight ? t(beat.textRight, lang) : ''}
+              </span>
+            </div>
+          )}
+
+          {beatLocalMs >= 1600 && beatLocalMs < 2550 && beat.text && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span
+                className={`${condensedClass} text-[#B8471E] text-[clamp(4.2rem,12vw,10.5rem)] leading-none [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]`}
+              >
+                {t(beat.text, lang)}
+              </span>
+            </div>
+          )}
+
+          {beatLocalMs >= 2550 && beat.textSub && (
+            <div className="absolute inset-x-[14%] top-1/2 -translate-y-1/2 flex items-center justify-between">
+              {(() => {
+                const [leftW = '', rightW = ''] = t(beat.textSub, lang).split('|');
+                return (
+                  <>
+                    <span
+                      className={`${serifClass} text-[#F5F3EE] text-[clamp(2rem,4.4vw,3.6rem)] [text-shadow:0_2px_18px_rgba(0,0,0,0.75)]`}
+                    >
+                      {leftW}
+                    </span>
+                    <span
+                      className={`${serifClass} text-[#CBE8EE] text-[clamp(2rem,4.4vw,3.6rem)] [text-shadow:2px_0_0_rgba(184,71,30,0.7),0_2px_18px_rgba(0,0,0,0.75)]`}
+                    >
+                      {rightW}
+                    </span>
+                  </>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Bridge: Scratch Leader & Calligraphic Script Draw-On (`Ça compte.`) */}
+      {beat.kind === 'leader-bridge' && (
+        <div className="pointer-events-none absolute inset-0 z-20 bg-[#000000] flex items-center justify-center overflow-hidden">
+          {beatLocalMs < 950 && (
+            <>
+              {/* Thin left terracotta film-edge leak */}
               <div
                 aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-[10%]"
                 style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(to bottom, rgba(0,0,0,0.34) 0px, rgba(0,0,0,0.34) 1px, rgba(255,255,255,0.03) 1px, rgba(255,255,255,0.03) 3px)',
+                  background:
+                    'linear-gradient(90deg, rgba(184,71,30,0.85) 0%, rgba(184,71,30,0.25) 45%, rgba(0,0,0,0) 100%)',
                 }}
-                className="pointer-events-none absolute inset-0"
               />
-            </div>
-          );
-        }
+              {/* Subtle vertical film scratch lines */}
+              {[18, 39, 64, 82].map((pos, idx) => (
+                <div
+                  key={idx}
+                  aria-hidden="true"
+                  className="absolute inset-y-0 w-[1px] bg-[#F5F3EE]/35"
+                  style={{
+                    left: `${(pos + (beatLocalMs * (idx % 2 ? 0.02 : -0.015))) % 96}%`,
+                  }}
+                />
+              ))}
+            </>
+          )}
 
-        if (scene.kind === 'title' || scene.kind === 'pivot') {
-          const isPivot = scene.kind === 'pivot';
-          const tokens0 =
-            !isPivot
-              ? isRtl
-                ? scene.lines[0].split(/(\s+)/).filter((part) => part.length > 0)
-                : Array.from(scene.lines[0])
-              : [];
-          const tokens1 =
-            !isPivot
-              ? isRtl
-                ? scene.lines[1].split(/(\s+)/).filter((part) => part.length > 0)
-                : Array.from(scene.lines[1])
-              : [];
+          {beatLocalMs >= 950 && beatLocalMs < 1850 && beat.textSub && (
+            <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.22em] uppercase text-[#F5F3EE]/88">
+              ▲ {t(beat.textSub, lang)}
+            </span>
+          )}
 
-          return (
-            <div
-              key={scene.id}
-              ref={(el) => {
-                sceneRefs.current[i] = el;
-              }}
-              data-zone-tone="dark"
-              style={{
-                visibility: i === activeIdx ? 'visible' : 'hidden',
-                opacity: i === activeIdx ? 1 : 0,
-                zIndex: i === activeIdx ? 20 : 10,
-              }}
-              className="absolute inset-0 w-full h-full flex items-center justify-center text-center px-6 sm:px-10 lg:px-14 bg-[#000000] text-[#FFFFFF]"
-            >
-              <h1 className="font-display font-normal text-center text-balance max-w-5xl">
-                <span className="sr-only">
-                  {scene.lines[0]} {scene.lines[1]}
-                </span>
-                <span className="block">
-                  <span
-                    aria-hidden="true"
-                    className={`block ${
-                      isRtl
-                        ? 'text-[clamp(2.6rem,6.8vw,5.8rem)] leading-[1.16]'
-                        : 'text-[clamp(2.9rem,7.4vw,6.4rem)] leading-[1.0] tracking-[-0.03em]'
-                    }`}
-                  >
-                    {isPivot
-                      ? scene.lines[0]
-                      : tokens0.map((tok, idx) => (
-                          <span
-                            key={`t0-${idx}`}
-                            ref={(el) => {
-                              titleCharRefs.current[idx] = el;
-                            }}
-                            style={{ opacity: prefersReduced ? 1 : 0 }}
-                            className="inline data-[caret=true]:relative data-[caret=true]:after:content-[''] data-[caret=true]:after:absolute data-[caret=true]:after:top-[0.1em] data-[caret=true]:after:bottom-[0.06em] data-[caret=true]:after:end-[-5px] data-[caret=true]:after:w-[3px] data-[caret=true]:after:bg-[#B8471E]"
-                          >
-                            {tok}
-                          </span>
-                        ))}
-                  </span>
-                </span>
-                <span className="block">
-                  <span
-                    aria-hidden="true"
-                    className={`block ${isPivot ? 'text-[#FFFFFF]' : 'text-[#B8471E]'} ${
-                      isRtl
-                        ? 'text-[clamp(2.8rem,7.4vw,6.2rem)] leading-[1.14]'
-                        : 'text-[clamp(3.1rem,8vw,7rem)] leading-[0.98] tracking-[-0.032em]'
-                    }`}
-                  >
-                    {isPivot
-                      ? scene.lines[1]
-                      : tokens1.map((tok, idx) => {
-                          const globalIdx = tokens0.length + idx;
-                          return (
-                            <span
-                              key={`t1-${idx}`}
-                              ref={(el) => {
-                                titleCharRefs.current[globalIdx] = el;
-                              }}
-                              style={{ opacity: prefersReduced ? 1 : 0 }}
-                              className="inline data-[caret=true]:relative data-[caret=true]:after:content-[''] data-[caret=true]:after:absolute data-[caret=true]:after:top-[0.1em] data-[caret=true]:after:bottom-[0.06em] data-[caret=true]:after:end-[-5px] data-[caret=true]:after:w-[3px] data-[caret=true]:after:bg-[#FFFFFF]"
-                            >
-                              {tok}
-                            </span>
-                          );
-                        })}
-                  </span>
-                </span>
-              </h1>
-            </div>
-          );
-        }
-
-        const isIntimate = scene.frame.scale === 'intimate';
-        const zone: FilmTextZone = isPortrait
-          ? scene.frame.textZone.portrait
-          : scene.frame.textZone.landscape;
-        const isUpper = zone === 'upper';
-
-        return (
-          <div
-            key={scene.id}
-            ref={(el) => {
-              sceneRefs.current[i] = el;
-            }}
-            data-zone-tone="dark"
-            style={{
-              visibility: i === activeIdx ? 'visible' : 'hidden',
-              opacity: i === activeIdx ? 1 : 0,
-              zIndex: i === activeIdx ? 20 : 10,
-            }}
-            className="absolute inset-0 w-full h-full overflow-hidden bg-[#000000]"
-          >
-            {/* Baked-grade WebP photograph with responsive 1080w srcset */}
-            <div
-              ref={(el) => {
-                imgWrapRefs.current[i] = el;
-              }}
-              style={{
-                transformOrigin: scene.frame.focalOrigin,
-                transform: 'scale(1.006)',
-              }}
-              className="absolute inset-0 w-full h-full will-change-transform"
-            >
-              <img
-                src={scene.frame.image}
-                srcSet={`${scene.frame.image1080} 1080w, ${scene.frame.image} ${scene.frame.imageWidth}w`}
-                sizes="100vw"
-                alt={t(scene.frame.imageAlt, lang)}
-                decoding="async"
-                loading={i < 3 ? 'eager' : 'lazy'}
+          {beatLocalMs >= 1850 && beat.text && (
+            <div className="relative overflow-hidden px-8 py-4">
+              <span
+                className={`${scriptClass} inline-block text-[#F5F3EE] text-[clamp(3.6rem,9.5vw,8rem)] leading-[1.1]`}
                 style={{
-                  objectPosition: scene.frame.objectPosition,
-                  filter: scene.frame.grade,
+                  clipPath: `inset(0 ${(1 - clamp01((beatLocalMs - 1850) / 1150)) * 100}% 0 0)`,
                 }}
-                className="w-full h-full object-cover"
-              />
-            </div>
-
-            {/* Single optical vignette (edge max 0.55 — no tonal wash, no middle scrim band) */}
-            <div
-              aria-hidden="true"
-              style={{
-                background:
-                  'radial-gradient(ellipse 86% 80% at 50% 48%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.16) 66%, rgba(0,0,0,0.55) 100%)',
-              }}
-              className="pointer-events-none absolute inset-0"
-            />
-
-            {/* Local linear gradient strictly behind the negative-space text zone (0 -> 0.5) */}
-            <div
-              aria-hidden="true"
-              style={{
-                background: isUpper
-                  ? 'linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 100%)'
-                  : 'linear-gradient(to top, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 100%)',
-              }}
-              className={`pointer-events-none absolute inset-x-0 h-[42%] ${
-                isUpper ? 'top-0' : 'bottom-0'
-              }`}
-            />
-
-            {/* Negative-space typography composed off the main subject */}
-            <div
-              className={`pointer-events-none relative z-10 w-full h-full flex justify-center text-center px-6 sm:px-10 lg:px-16 ${
-                isUpper
-                  ? 'items-start pt-24 sm:pt-28 lg:pt-28'
-                  : 'items-end pb-20 sm:pb-24 lg:pb-24'
-              }`}
-            >
-              <p
-                ref={(el) => {
-                  maskTextRefs.current[i] = el;
-                }}
-                style={{
-                  opacity: prefersReduced || (finished && i === scenes.length - 1) ? 1 : 0,
-                }}
-                className={`font-display font-normal text-center text-balance text-[#FFFFFF] will-change-[transform,opacity] [text-shadow:0_1px_18px_rgba(0,0,0,0.68)] ${
-                  isIntimate
-                    ? isRtl
-                      ? 'max-w-[34ch] text-[clamp(1.05rem,2.1vw,1.65rem)] leading-[1.62]'
-                      : 'max-w-[42ch] text-[clamp(1.05rem,2vw,1.6rem)] leading-[1.48] tracking-[-0.012em]'
-                    : isRtl
-                      ? 'max-w-[28ch] text-[clamp(1.2rem,3.4vw,2.65rem)] leading-[1.34]'
-                      : 'max-w-[28ch] text-[clamp(1.25rem,3.45vw,2.75rem)] leading-[1.18] tracking-[-0.022em]'
-                }`}
               >
-                {scene.frame.textReveal === 'mask' || prefersReduced ? (
-                  scene.text
-                ) : (
-                  <>
-                    <span className="sr-only">{scene.text}</span>
-                    {scene.words.map((word, wIdx) => (
-                      <span
-                        key={wIdx}
-                        aria-hidden="true"
-                        ref={(el) => {
-                          if (!wordRefs.current[i]) wordRefs.current[i] = [];
-                          wordRefs.current[i][wIdx] = el;
-                        }}
-                        style={{ opacity: finished && i === scenes.length - 1 ? 1 : 0 }}
-                        className="inline"
-                      >
-                        {word}
-                        {wIdx < scene.words.length - 1 ? ' ' : ''}
-                      </span>
-                    ))}
-                  </>
-                )}
-              </p>
+                {t(beat.text, lang)}
+              </span>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* Full-Bleed Daylight Micro-Copy (Dancing L / C / R + Dual Split) */}
+      {beat.kind === 'full-clip' && (beat.text || beat.textSub) && (
+        <div
+          className={`pointer-events-none absolute inset-0 z-20 flex flex-col justify-center px-[8%] sm:px-[10%] ${
+            beat.textAlign === 'left'
+              ? 'items-start text-start'
+              : beat.textAlign === 'right'
+                ? 'items-end text-end'
+                : 'items-center text-center'
+          }`}
+        >
+          {beat.textStyle === 'split-dual' ? (
+            <div className="flex flex-col items-center gap-1 [text-shadow:0_2px_20px_rgba(0,0,0,0.68)]">
+              {beat.textSub && (
+                <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.16em] uppercase text-[#F5F3EE]/88">
+                  {t(beat.textSub, lang)}
+                </span>
+              )}
+              {beat.text && (
+                <span
+                  className={`${serifClass} text-[#F5F3EE] text-[clamp(1.7rem,3.4vw,2.9rem)]`}
+                >
+                  {t(beat.text, lang)}
+                </span>
+              )}
+            </div>
+          ) : (
+            beat.text && (
+              <span
+                className={`${serifClass} text-[#F5F3EE] text-[clamp(1.75rem,3.4vw,3rem)] [text-shadow:0_2px_18px_rgba(0,0,0,0.65)]`}
+              >
+                {t(beat.text, lang)}
+              </span>
+            )
+          )}
+        </div>
+      )}
+
+      {/* Thermal Forge Slam (`OU UN PEU` / `DE RAGE.`) */}
+      {beat.kind === 'thermal-fight' && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center leading-[0.86]">
+          {beat.textLeft && (
+            <span
+              className={`${condensedClass} text-[#E02800] text-[clamp(4rem,13vw,11.5rem)] [text-shadow:0_4px_26px_rgba(0,0,0,0.55)]`}
+            >
+              {t(beat.textLeft, lang)}
+            </span>
+          )}
+          {beatLocalMs >= 260 && beat.textRight && (
+            <span
+              className={`${condensedClass} text-[#E02800] text-[clamp(4rem,13vw,11.5rem)] [text-shadow:0_4px_26px_rgba(0,0,0,0.55)]`}
+            >
+              {t(beat.textRight, lang)}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Edge-Bleed Pupil Marquee (`PARCE QUE | TIENT | QUAND ÇA`) */}
+      {beat.kind === 'pupil-marquee' && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">
+          <div
+            className="flex items-center gap-[9vw] whitespace-nowrap will-change-transform"
+            style={{
+              transform: `translate3d(${((beatProgress - 0.5) * -8).toFixed(2)}%, 0, 0)`,
+            }}
+          >
+            <span
+              className={`${condensedClass} text-[#F5F3EE] text-[clamp(3.2rem,8.5vw,7.4rem)] opacity-90 [text-shadow:0_2px_18px_rgba(0,0,0,0.65)]`}
+            >
+              {beat.textLeft ? t(beat.textLeft, lang) : ''}
+            </span>
+            <span
+              className={`${condensedClass} text-[#F5F3EE] text-[clamp(3.2rem,8.5vw,7.4rem)] [text-shadow:0_2px_20px_rgba(0,0,0,0.9)]`}
+            >
+              {beat.text ? t(beat.text, lang) : ''}
+            </span>
+            <span
+              className={`${condensedClass} text-[#F5F3EE] text-[clamp(3.2rem,8.5vw,7.4rem)] opacity-90 [text-shadow:0_2px_18px_rgba(0,0,0,0.65)]`}
+            >
+              {beat.textRight ? t(beat.textRight, lang) : ''}
+            </span>
           </div>
-        );
-      })}
+        </div>
+      )}
 
-      {/* Calm final settle veil once the finale rests */}
-      <div
-        ref={endScrimRef}
-        aria-hidden="true"
-        style={{ opacity: finished ? 0.24 : 0 }}
-        className="pointer-events-none absolute inset-0 z-25 bg-[#000000] transition-opacity duration-500"
-      />
+      {/* Heart MRI Stack (`VOUS LE SENTEZ × 4`) */}
+      {beat.kind === 'heart-stack' && beat.text && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center leading-[0.86]">
+          {[0, 1, 2, 3].map((row) => (
+            <span
+              key={row}
+              className={`${condensedClass} text-[#E02800] text-[clamp(2.8rem,7.2vw,6.2rem)] transition-opacity duration-75`}
+              style={{ opacity: beatLocalMs >= row * 210 ? 1 : 0 }}
+            >
+              {t(beat.text!, lang)}
+            </span>
+          ))}
+        </div>
+      )}
 
-      {/* Dead-black shutter slug strictly on act boundaries */}
+      {/* Brain Thermal Scan + Horizontal Redaction Bar Slicing `23H40` */}
+      {beat.kind === 'brain-slash' && beat.text && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          <div className="relative flex items-center justify-center">
+            <span
+              className={`${condensedClass} text-[#F5F3EE] text-[clamp(3.4rem,8.8vw,7.5rem)] tracking-[0.04em] [text-shadow:0_2px_20px_rgba(0,0,0,0.85)]`}
+            >
+              {t(beat.text, lang)}
+            </span>
+            <div
+              aria-hidden="true"
+              className="absolute h-[5px] sm:h-[7px] bg-[#E8FBFF] shadow-[0_0_24px_rgba(120,230,255,0.9)]"
+              style={{
+                width: `${clamp01((beatProgress - 0.16) / 0.36) * 145}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Rapid Staggered Proof Collage on Black */}
+      {beat.kind === 'proof-collage' && (
+        <div className="pointer-events-none absolute inset-0 z-20 bg-[#000000] overflow-hidden">
+          {PROOF_TILES.map((tile, idx) => (
+            <img
+              key={idx}
+              src={tile.src}
+              alt=""
+              loading="eager"
+              className="absolute object-cover"
+              style={{
+                left: tile.x,
+                top: tile.y,
+                width: tile.w,
+                height: tile.h,
+                opacity: beatProgress >= tile.at ? 1 : 0,
+                filter: idx % 3 === 0 ? 'contrast(1.18) saturate(0.85)' : 'contrast(1.1)',
+              }}
+            />
+          ))}
+          {beat.text && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center px-6">
+              <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.2em] uppercase text-[#F5F3EE] bg-[#000000]/80 px-4 py-1.5">
+                {t(beat.text, lang)}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Fiery Embrace (`DU BRUIT` -> `À LA VIE`) */}
+      {beat.kind === 'thermal-embrace' && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 text-center">
+          {beatLocalMs < 760 && beat.textSub ? (
+            <span className="font-mono text-[12px] tracking-[0.2em] uppercase text-[#F5F3EE]/92 [text-shadow:0_2px_16px_rgba(0,0,0,0.8)]">
+              {t(beat.textSub, lang)}
+            </span>
+          ) : (
+            beat.text && (
+              <span
+                className={`${condensedClass} text-[#F5F3EE] text-[clamp(3.8rem,11vw,9.5rem)] [text-shadow:0_4px_28px_rgba(0,0,0,0.6)]`}
+              >
+                {t(beat.text, lang)}
+              </span>
+            )
+          )}
+        </div>
+      )}
+
+      {/* Football Huddle Terracotta Duotone (`ENSEMBLE × 3`) */}
+      {beat.kind === 'huddle-repeat' && beat.text && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-around px-4">
+          {[0, 1, 2].map((idx) => (
+            <span
+              key={idx}
+              className="font-mono text-[11px] sm:text-[13px] tracking-[0.22em] uppercase text-[#F5F3EE] [text-shadow:0_1px_12px_rgba(0,0,0,0.75)]"
+              style={{ opacity: beatLocalMs >= idx * 240 ? 1 : 0 }}
+            >
+              {t(beat.text!, lang)}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Repeating Vertically Stacked Cutout Mask (`VIVANT. / VIVANT. / VIVANT.`) over live video */}
+      {beat.kind === 'masked-word' && beat.text && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 bg-[#000000] text-[#FFFFFF] flex flex-col items-center justify-center overflow-hidden mix-blend-multiply"
+        >
+          {[0, 1, 2].map((row) => (
+            <span
+              key={row}
+              className={`${condensedClass} block whitespace-nowrap leading-[0.80] text-[clamp(5.8rem,26vh,16rem)]`}
+              style={{
+                transform: `translate3d(${((beatProgress - 0.5) * (row === 1 ? -4 : 4)).toFixed(2)}%, 0, 0)`,
+              }}
+            >
+              {t(beat.text!, lang)}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Sunlit Desk Finale Push (existing high-res still + gentle CSS dust motes) */}
+      {beat.kind === 'sunlit-still' && beat.image && (
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden bg-[#0B0B0B]">
+          <img
+            src={beat.image}
+            alt=""
+            className="w-full h-full object-cover will-change-transform"
+            style={{
+              transform: `scale(${(1.0 + beatProgress * 0.055).toFixed(4)})`,
+              filter: 'contrast(1.06) saturate(0.98) brightness(1.02)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 68% 60% at 62% 38%, rgba(255,238,205,0.22) 0%, rgba(0,0,0,0) 70%)',
+            }}
+          />
+        </div>
+      )}
+
+      {/* Solid Terracotta End Card (`À nous de bâtir.` -> *`À vous de garder.`*) */}
+      {beat.kind === 'end-card' && (
+        <div className="pointer-events-none absolute inset-0 z-20 bg-[#B8471E] flex flex-col items-center justify-center px-6 text-center">
+          {beatLocalMs < 1350 && beat.textSub && (
+            <span className="font-mono text-[12px] sm:text-[13px] tracking-[0.18em] uppercase text-[#F5F3EE]/92">
+              {t(beat.textSub, lang)}
+            </span>
+          )}
+          {beatLocalMs >= 1350 && beat.text && (
+            <span
+              className={`${scriptClass} text-[#FFFFFF] text-[clamp(3.6rem,9.8vw,8.2rem)] leading-[1.08]`}
+            >
+              {t(beat.text, lang)}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Hard Cut to Pure Black */}
+      {beat.kind === 'black-out' && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 bg-[#000000]" />
+      )}
+
+      {/* Exposure Burn / Cyan Edge Flash Overlay */}
       <div
-        ref={slugOverlayRef}
+        ref={flashRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute inset-0 z-30 bg-[#000000]"
-      />
-
-      {/* Atmospheric 35mm exposure burn / directional light leak (screen-blended, zero flat white strobe) */}
-      <div
-        ref={flashOverlayRef}
-        aria-hidden="true"
-        style={{ opacity: 0, background: FLASH_COLD_STEEL_BG }}
         className="pointer-events-none absolute inset-0 z-[32] mix-blend-screen"
       />
 
-      {/* 12fps analog film grain (static under prefers-reduced-motion) */}
+      {/* 12fps Analog Film Grain */}
       <div
         ref={grainRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-35 opacity-[0.058] mix-blend-soft-light"
+        className="pointer-events-none absolute inset-0 z-[35] opacity-[0.06] mix-blend-soft-light"
         style={{ backgroundImage: FILM_GRAIN_BG }}
       />
 
-      {/* Subtle hint when user tries to scroll while locked */}
+      {/* Swipe Hint while Locked */}
       <div
         aria-live="polite"
         className={`pointer-events-none absolute bottom-16 inset-x-0 z-40 flex justify-center transition-opacity duration-300 ${
@@ -1527,7 +1576,7 @@ export function AboutFilmReel({
         </span>
       </div>
 
-      {/* Scroll Unlock Cue — appears calmly only after the film ends or is skipped */}
+      {/* Scroll Unlock Cue after finish / skip */}
       {finished && (
         <div className="absolute bottom-11 inset-x-0 z-40 flex justify-center">
           <button
@@ -1548,10 +1597,10 @@ export function AboutFilmReel({
         </div>
       )}
 
-      {/* Minimal Screening Room Controls */}
+      {/* Screening Room Controls */}
       <div
         className={`absolute inset-x-0 bottom-0 z-40 transition-opacity duration-300 ${
-          hudVisible || finished || isOnTerracotta ? 'opacity-100' : 'opacity-0'
+          hudVisible || finished || isTerracottaBg ? 'opacity-100' : 'opacity-0'
         }`}
       >
         <div className="w-full max-w-[1600px] mx-auto px-6 sm:px-10 lg:px-12 xl:px-14 pb-4 flex items-center justify-between gap-4">
@@ -1565,7 +1614,11 @@ export function AboutFilmReel({
                     ? t(ABOUT_COPY.filmControls.pause, lang)
                     : t(ABOUT_COPY.filmControls.play, lang)
                 }
-                className="inline-flex items-center gap-2 text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-white/82 hover:text-white transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                className={`inline-flex items-center gap-2 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 ${
+                  isWhiteBg
+                    ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                    : 'text-white/82 hover:text-white focus-visible:outline-white'
+                }`}
               >
                 {playing ? (
                   <Pause className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1607,7 +1660,11 @@ export function AboutFilmReel({
                       ? 'Couper le son'
                       : 'Mute sound'
               }
-              className="inline-flex items-center justify-center text-white/82 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              className={`inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 ${
+                isWhiteBg
+                  ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                  : 'text-white/82 hover:text-white focus-visible:outline-white'
+              }`}
             >
               {soundMuted || !audioUnlocked ? (
                 <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1618,22 +1675,11 @@ export function AboutFilmReel({
 
             <span
               dir="ltr"
-              className={`text-[11px] font-mono-tabular tracking-[0.12em] text-white/60 ${
-                isInCountdown || activeScene?.kind === 'tv-static' ? 'invisible' : ''
+              className={`text-[11px] font-mono-tabular tracking-[0.12em] ${
+                isWhiteBg ? 'text-[#0B0B0B]/60' : 'text-white/60'
               }`}
             >
-              {formatCounter(
-                Math.max(
-                  1,
-                  scenes
-                    .slice(0, activeIdx + 1)
-                    .filter((s) => s.kind !== 'countdown' && s.kind !== 'tv-static').length
-                )
-              )}{' '}
-              /{' '}
-              {formatCounter(
-                scenes.filter((s) => s.kind !== 'countdown' && s.kind !== 'tv-static').length
-              )}
+              {formatCounter(activeIdx + 1)} / {formatCounter(beats.length)}
             </span>
           </div>
 
@@ -1642,7 +1688,11 @@ export function AboutFilmReel({
               ref={skipBtnRef}
               type="button"
               onClick={handleSkip}
-              className="inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-white/82 hover:text-white transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer rtl:normal-case rtl:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-4 ${
+                isWhiteBg
+                  ? 'text-[#0B0B0B]/80 hover:text-[#0B0B0B] focus-visible:outline-[#0B0B0B]'
+                  : 'text-white/82 hover:text-white focus-visible:outline-white'
+              }`}
             >
               <span>{t(ABOUT_COPY.filmControls.skip, lang)}</span>
               <ArrowDown className="w-3 h-3 opacity-80" aria-hidden="true" />
@@ -1655,20 +1705,24 @@ export function AboutFilmReel({
           role="slider"
           aria-label={isRtl ? 'تقدم الفيلم' : lang === 'fr' ? 'Progression du film' : 'Film progress'}
           aria-valuemin={1}
-          aria-valuemax={scenes.length}
+          aria-valuemax={beats.length}
           aria-valuenow={activeIdx + 1}
           tabIndex={0}
           onClick={handleRailClick}
           className="group relative w-full h-3 flex items-end cursor-pointer"
         >
-          <div className="relative w-full h-[1.5px] group-hover:h-[2.5px] bg-white/18 transition-[height] duration-150 overflow-hidden">
+          <div
+            className={`relative w-full h-[1.5px] group-hover:h-[2.5px] transition-[height] duration-150 overflow-hidden ${
+              isWhiteBg ? 'bg-[#0B0B0B]/18' : 'bg-white/18'
+            }`}
+          >
             <div
               ref={progressBarRef}
               style={{
                 transformOrigin: isRtl ? 'right center' : 'left center',
                 transform: `scaleX(${startUnlocked ? 1 : 0})`,
               }}
-              className="absolute inset-0 bg-white/85"
+              className={`absolute inset-0 ${isWhiteBg ? 'bg-[#0B0B0B]/85' : 'bg-white/85'}`}
             />
           </div>
         </div>
