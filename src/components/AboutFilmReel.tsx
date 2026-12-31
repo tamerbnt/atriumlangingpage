@@ -249,6 +249,24 @@ export function AboutFilmReel({
             clipAudioScale: 1,
           });
         }
+      } else if (beat.kind === 'leader-bridge' && beat.clip) {
+        // Scratch leader runs 0–800ms on black; orbital Earth sunrise emerges 800–4650ms with weightless forward push
+        if (localMs >= 780) {
+          const p = clamp01((localMs - 780) / Math.max(1, beat.durationMs - 780));
+          const dynamicScale = (beat.clip.cropScale ?? 1.08) + p * 0.14;
+          slots.push({
+            ref: { ...beat.clip, cropScale: dynamicScale },
+            zIndex: 12,
+            left: '0%',
+            top: '0%',
+            width: '100%',
+            height: '100%',
+            borderRadius: '0px',
+            opacity: clamp01((localMs - 780) / 360),
+            localOffsetSec: 0.78,
+            clipAudioScale: 1,
+          });
+        }
       } else if (beat.kind === 'terracotta-eye' && beat.clip) {
         // 1:1 eye slams centered between C'EST and RÉEL after 180ms on solid terracotta
         const show = localMs >= 160;
@@ -1248,11 +1266,11 @@ export function AboutFilmReel({
         </div>
       )}
 
-      {/* Bridge: Scratch Leader & Calligraphic Script Draw-On (`Ça compte.`) */}
+      {/* Bridge: Scratch Leader -> Orbital Earth Sunrise & Calligraphic Script (`Ça compte.`) */}
       {beat.kind === 'leader-bridge' && (
-        <div className="pointer-events-none absolute inset-0 z-20 bg-[#000000] flex items-center justify-center overflow-hidden">
-          {beatLocalMs < 950 && (
-            <>
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-start pt-[16vh] sm:pt-[18vh] overflow-hidden">
+          {beatLocalMs < 820 && (
+            <div className="absolute inset-0 bg-[#000000]">
               {/* Thin left terracotta film-edge leak */}
               <div
                 aria-hidden="true"
@@ -1273,21 +1291,21 @@ export function AboutFilmReel({
                   }}
                 />
               ))}
-            </>
+            </div>
           )}
 
-          {beatLocalMs >= 950 && beatLocalMs < 1850 && beat.textSub && (
-            <span className="font-mono text-[11px] sm:text-[12px] tracking-[0.22em] uppercase text-[#F5F3EE]/88">
+          {beatLocalMs >= 950 && beatLocalMs < 1950 && beat.textSub && (
+            <span className="relative z-10 font-mono text-[11px] sm:text-[12px] tracking-[0.22em] uppercase text-[#F5F3EE]/90 [text-shadow:0_2px_18px_rgba(0,0,0,0.8)]">
               ▲ {t(beat.textSub, lang)}
             </span>
           )}
 
-          {beatLocalMs >= 1850 && beat.text && (
-            <div className="relative overflow-hidden px-8 py-4">
+          {beatLocalMs >= 1950 && beat.text && (
+            <div className="relative z-10 overflow-hidden px-8 py-2">
               <span
-                className={`${scriptClass} inline-block text-[#F5F3EE] text-[clamp(3.6rem,9.5vw,8rem)] leading-[1.1]`}
+                className={`${scriptClass} inline-block text-[#F5F3EE] text-[clamp(3.6rem,9.2vw,7.8rem)] leading-[1.1] [text-shadow:0_4px_28px_rgba(0,0,0,0.85)]`}
                 style={{
-                  clipPath: `inset(0 ${(1 - clamp01((beatLocalMs - 1850) / 1150)) * 100}% 0 0)`,
+                  clipPath: `inset(0 ${(1 - clamp01((beatLocalMs - 1950) / 1200)) * 100}% 0 0)`,
                 }}
               >
                 {t(beat.text, lang)}

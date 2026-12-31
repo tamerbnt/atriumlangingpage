@@ -537,6 +537,7 @@ export const FILM_CLIPS = {
   b25Huddle: '/film/b25_huddle.mp4',
   n1Rain: '/film/n1_rain.mp4',
   n2Breeze: '/film/n2_breeze.mp4',
+  bridgeEarth: '/film/bridge_earth_sunrise.mp4',
 } as const;
 
 export type MontageAudioMode = 'keep' | 'soft' | 'mute';
@@ -637,21 +638,6 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
       filter: 'archive',
       audioMode: 'keep',
       audioVolume: 0.65,
-    },
-    fullBleed: true,
-    impact: 'none',
-  },
-  {
-    id: 'e2-ledger',
-    kind: 'entrance',
-    durationMs: 3000,
-    clip: {
-      src: FILM_CLIPS.e2Ledger,
-      trimStart: 0.0,
-      cropScale: 1.02,
-      filter: 'archive',
-      audioMode: 'keep',
-      audioVolume: 0.85,
     },
     fullBleed: true,
     impact: 'none',
@@ -905,11 +891,20 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     fullBleed: true,
   },
 
-  // ── Bridge: Scratch Film Leader & Calligraphic Silence ───────────────────
+  // ── Bridge: Scratch Film Leader -> Orbital Sunrise & Calligraphic Silence ──
   {
     id: 'bridge-leader',
     kind: 'leader-bridge',
-    durationMs: 3900,
+    durationMs: 4650,
+    clip: {
+      src: FILM_CLIPS.bridgeEarth,
+      trimStart: 0.0,
+      cropScale: 1.08,
+      objectPosition: '50% 56%',
+      filter: 'none',
+      audioMode: 'soft',
+      audioVolume: 0.48,
+    },
     textSub: {
       fr: 'UN SOIR CALME DIT',
       en: 'A QUIET EVENING SAYS',
@@ -1206,14 +1201,6 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     impact: 'hard',
   },
   {
-    id: 'b26-sunlit-goal',
-    kind: 'sunlit-still',
-    durationMs: 1200,
-    image: ABOUT_FILM_MEDIA.goal.src,
-    fullBleed: true,
-    pulse: false,
-  },
-  {
     id: 'end-terracotta-card',
     kind: 'end-card',
     durationMs: 3200,
@@ -1221,6 +1208,23 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     text: { fr: 'À vous de garder.', en: 'Yours to keep.', ar: 'ولكم أن تحتفظوا.' },
     fullBleed: true,
     pulse: false,
+  },
+  // ── Closing Fincher Bookend: Ledger set down under green banker's lamp ───
+  {
+    id: 'e2-ledger-finale',
+    kind: 'entrance',
+    durationMs: 3300,
+    clip: {
+      src: FILM_CLIPS.e2Ledger,
+      trimStart: 0.0,
+      cropScale: 1.02,
+      filter: 'archive',
+      audioMode: 'keep',
+      audioVolume: 0.9,
+    },
+    fullBleed: true,
+    pulse: false,
+    impact: 'none',
   },
   {
     id: 'end-black',
