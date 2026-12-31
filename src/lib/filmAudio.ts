@@ -29,6 +29,14 @@ export class FilmAudioEngine {
   private whiteNoise: AudioBuffer | null = null;
   private projGain: GainNode | null = null;
   private projActive = false;
+  private stressGain: GainNode | null = null;
+  private stressOsc: OscillatorNode | null = null;
+  private steamGain: GainNode | null = null;
+  private steamFilter: BiquadFilterNode | null = null;
+  private stressNextBeatAt = 0;
+  private stressStep = 0;
+  private sfxBuffers: Partial<Record<'lock' | 'buzz' | 'phonedrop' | 'espresso', AudioBuffer>> = {};
+  private sfxLoadingStarted = false;
 
   private muted = false;
   private lastPulseStep = -1;
@@ -73,6 +81,8 @@ export class FilmAudioEngine {
       this.masterGain.connect(this.ctx.destination);
       this.whiteNoise = createWhiteNoiseBuffer(this.ctx, 1.5);
       this.initProjectorBed();
+      this.initStressBed();
+      void this.preloadSfxBuffers();
     }
 
     if (this.ctx.state === 'suspended') {
@@ -85,16 +95,45 @@ export class FilmAudioEngine {
     return this.ctx.state === 'running';
   }
 
+  private async preloadSfxBuffers(): Promise<void> {
+    if (this.sfxLoadingStarted || !this.ctx || typeof fetch === 'undefined') return;
+    this.sfxLoadingStarted = true;
+    const entries: Array<['lock' | 'buzz' | 'phonedrop' | 'espresso', string]> = [
+      ['lock', '/film/sfx/sfx_lock.mp3'],
+      ['buzz', '/film/sfx/sfx_buzz.mp3'],
+      ['phonedrop', '/film/sfx/sfx_phonedrop.mp3'],
+      ['espresso', '/film/sfx/sfx_espresso.mp3'],
+    ];
+    await Promise.all(
+      entries.map(async ([key, url]) => {
+        try {
+          const res = await fetch(url);
+          if (!res.ok || !this.ctx) return;
+          const arr = await res.arrayBuffer();
+          if (!this.ctx) return;
+          const decoded = await this.ctx.decodeAudioData(arr);
+          this.sfxBuffers[key] = decoded;
+        } catch {
+          // Graceful fallback to procedural transients if sample fetch fails
+        }
+      })
+    );
+  }
+
   public resetTimeline(): void {
     this.firedCues.clear();
     this.lastPulseStep = -1;
+    this.stressNextBeatAt = 0;
+    this.stressStep = 0;
     this.setProjectorActive(false);
+    this.updateStressRiser(false, 0);
   }
 
   public dispose(): void {
     this.firedCues.clear();
     this.lastPulseStep = -1;
     this.projActive = false;
+    this.stressNextBeatAt = 0;
     if (this.ctx) {
       void this.ctx.close().catch(() => undefined);
     }
@@ -103,6 +142,12 @@ export class FilmAudioEngine {
     this.limiter = null;
     this.whiteNoise = null;
     this.projGain = null;
+    this.stressGain = null;
+    this.stressOsc = null;
+    this.steamGain = null;
+    this.steamFilter = null;
+    this.sfxBuffers = {};
+    this.sfxLoadingStarted = false;
   }
 
   private initProjectorBed(): void {
@@ -159,6 +204,50 @@ export class FilmAudioEngine {
     this.projGain.connect(this.limiter);
     flutterNoise.start();
     shutterLfo.start();
+  }
+
+  /** Low, taut Part A tension sub-drone that ramps smoothly under stress beats and drops dead silent on the bridge. */
+  private initStressBed(): void {
+    if (!this.ctx || !this.limiter || this.stressGain) return;
+    const ctx = this.ctx;
+    this.stressGain = ctx.createGain();
+    this.stressGain.gain.value = 0;
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 50;
+    this.stressOsc = osc;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 96;
+    lp.Q.value = 2.4;
+
+    osc.connect(lp);
+    lp.connect(this.stressGain);
+    this.stressGain.connect(this.limiter);
+    osc.start();
+
+    // Pressurized Italian espresso steam bed (band-passed noise rising only in Part II stress)
+    if (this.whiteNoise) {
+      this.steamGain = ctx.createGain();
+      this.steamGain.gain.value = 0;
+
+      const steamSrc = ctx.createBufferSource();
+      steamSrc.buffer = this.whiteNoise;
+      steamSrc.loop = true;
+
+      const steamBp = ctx.createBiquadFilter();
+      steamBp.type = 'bandpass';
+      steamBp.frequency.value = 1150;
+      steamBp.Q.value = 1.1;
+      this.steamFilter = steamBp;
+
+      steamSrc.connect(steamBp);
+      steamBp.connect(this.steamGain);
+      this.steamGain.connect(this.limiter);
+      steamSrc.start();
+    }
   }
 
   /** Countdown-only 35mm projector bed — ramps immediately to dead silence once the film starts. */
@@ -307,46 +396,6 @@ export class FilmAudioEngine {
     body.stop(now + 0.04);
   }
 
-  /** Old CRT static burst + 44ms chassis power-collapse snap leaving clean silence. */
-  public playTvCollapse(): void {
-    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-
-    const snow = ctx.createBufferSource();
-    snow.buffer = this.whiteNoise;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 620;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(4800, now);
-    lp.frequency.exponentialRampToValueAtTime(1400, now + 0.28);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(dbfsToGain(-15), now + 0.015);
-    g.gain.setValueAtTime(dbfsToGain(-16.5), now + 0.22);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
-    snow.connect(hp);
-    hp.connect(lp);
-    lp.connect(g);
-    g.connect(this.limiter);
-    snow.start(now, 0, 0.33);
-
-    const snapAt = now + 0.26;
-    const pop = ctx.createOscillator();
-    pop.type = 'triangle';
-    pop.frequency.setValueAtTime(185, snapAt);
-    pop.frequency.exponentialRampToValueAtTime(46, snapAt + 0.038);
-    const popG = ctx.createGain();
-    popG.gain.setValueAtTime(0.0001, snapAt);
-    popG.gain.linearRampToValueAtTime(dbfsToGain(-11.5), snapAt + 0.0015);
-    popG.gain.exponentialRampToValueAtTime(0.0001, snapAt + 0.044);
-    pop.connect(popG);
-    popG.connect(this.limiter);
-    pop.start(snapAt);
-    pop.stop(snapAt + 0.05);
-  }
 
   /** Dry felt-tip black marker aggressively crossing out `l'urgence`. */
   public playMarkerSlash(): void {
@@ -424,6 +473,38 @@ export class FilmAudioEngine {
     });
   }
 
+  /** Soft, floating orbital breath chord opening the Space Crossing after the dead-stop silence. */
+  public playSpaceBreath(): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    [130.81, 196.0, 261.63].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(240, now);
+      lp.frequency.exponentialRampToValueAtTime(520, now + 1.4);
+      lp.frequency.exponentialRampToValueAtTime(220, now + 4.1);
+
+      const g = ctx.createGain();
+      const peak = dbfsToGain(idx === 0 ? -22 : idx === 1 ? -25.5 : -29.5);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 1.1);
+      g.gain.setValueAtTime(peak * 0.85, now + 2.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 4.25);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.limiter!);
+      osc.start(now);
+      osc.stop(now + 4.35);
+    });
+  }
+
   /** Restrained low-end cinema impact hit for headline slams (`DE TRAVERS`, `VIVANT.`). */
   public playImpact(strength: 'soft' | 'hard'): void {
     if (!this.ready() || !this.ctx || !this.limiter) return;
@@ -452,10 +533,11 @@ export class FilmAudioEngine {
 
   /**
    * Warm low-passed heartbeat/sub pulse (~112 BPM, strictly <= 140 Hz) ONLY active
-   * during Part B's fast daylight cuts. Drops straight to zero silence otherwise.
+   * during Part B's driving daylight cuts. Supports gentle ducking via volumeScale
+   * so tender moments breathe cleanly, and drops straight to zero silence otherwise.
    */
-  public updatePulse(active: boolean, elapsedMs: number): void {
-    if (!active) {
+  public updatePulse(active: boolean, elapsedMs: number, volumeScale = 1): void {
+    if (!active || volumeScale <= 0.01) {
       this.lastPulseStep = -1;
       return;
     }
@@ -469,6 +551,7 @@ export class FilmAudioEngine {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const isDownbeat = step % 2 === 0;
+    const scale = Math.max(0.05, Math.min(1, volumeScale));
 
     const osc = ctx.createOscillator();
     osc.type = 'sine';
@@ -481,7 +564,10 @@ export class FilmAudioEngine {
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(dbfsToGain(isDownbeat ? -16.5 : -21), now + 0.006);
+    g.gain.linearRampToValueAtTime(
+      dbfsToGain(isDownbeat ? -16.5 : -21) * scale,
+      now + 0.006
+    );
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
 
     osc.connect(lp);
@@ -489,5 +575,189 @@ export class FilmAudioEngine {
     g.connect(this.limiter);
     osc.start(now);
     osc.stop(now + 0.19);
+  }
+
+  private playSfxSample(
+    key: 'lock' | 'buzz' | 'phonedrop' | 'espresso',
+    db: number,
+    playbackRate = 1.0
+  ): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const buf = this.sfxBuffers[key];
+    if (!buf) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = playbackRate;
+    const g = this.ctx.createGain();
+    g.gain.value = dbfsToGain(db);
+    src.connect(g);
+    g.connect(this.limiter);
+    src.start(now);
+  }
+
+  /**
+   * Accelerating Part II diegetic sound loop: layers real extracted samples
+   * (padlock key clack, phone table buzz, phone drop, espresso pour/hiss) with
+   * a pressurized espresso steam swell and taut sub-drone/heartbeat accelerating
+   * from ~74 BPM to ~154 BPM. Pass suppressHeartbeat=true when a clip carries
+   * its own real recorded heartbeat (a13-ceiling-3am). Drops to dead silence
+   * instantly on the dead-stop black cut before Space.
+   */
+  public updateStressRiser(active: boolean, progress01: number, suppressHeartbeat = false): void {
+    const p = Math.max(0, Math.min(1, progress01));
+    if (this.stressGain && this.ctx) {
+      const now = this.ctx.currentTime;
+      const target = active && !this.muted ? dbfsToGain(-34 + p * 15) : 0;
+      this.stressGain.gain.cancelScheduledValues(now);
+      this.stressGain.gain.setTargetAtTime(target, now, active ? 0.28 : 0.012);
+      if (this.stressOsc && active) {
+        this.stressOsc.frequency.setTargetAtTime(48 + p * 22, now, 0.22);
+      }
+    }
+
+    if (this.steamGain && this.steamFilter && this.ctx) {
+      const now = this.ctx.currentTime;
+      // Espresso steam pressure creeps in after 25% of Part II and peaks right before the dead stop
+      const steamAmt = Math.max(0, (p - 0.22) / 0.78);
+      const targetSteam =
+        active && !this.muted && steamAmt > 0 ? dbfsToGain(-38 + steamAmt * 17) : 0;
+      this.steamGain.gain.cancelScheduledValues(now);
+      this.steamGain.gain.setTargetAtTime(targetSteam, now, active ? 0.22 : 0.012);
+      if (active) {
+        this.steamFilter.frequency.setTargetAtTime(1150 + steamAmt * 2900, now, 0.24);
+      }
+    }
+
+    if (!active) {
+      this.stressNextBeatAt = 0;
+      this.stressStep = 0;
+      return;
+    }
+    if (suppressHeartbeat) {
+      // Leave n_ceiling_3am's real recorded heartbeat completely un-crowded
+      this.stressNextBeatAt = 0;
+      return;
+    }
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+
+    const nowMs = performance.now();
+    if (this.stressNextBeatAt === 0) {
+      this.stressNextBeatAt = nowMs;
+    }
+    if (nowMs < this.stressNextBeatAt) return;
+
+    // Accelerates relentlessly from ~74 BPM (810ms) to ~154 BPM (390ms)
+    const intervalMs = 810 - p * 420;
+    this.stressNextBeatAt = nowMs + intervalMs;
+
+    const step = this.stressStep % 4;
+    this.stressStep += 1;
+
+    // Real diegetic 4-step rhythmic loop (intensifies as Part II closes in)
+    if (step === 0) {
+      this.playSfxSample('lock', -20 + p * 8, 0.96 + p * 0.14);
+    } else if (step === 1) {
+      this.playSfxSample('espresso', -21 + p * 8.5, 1.0 + p * 0.16);
+      if (p > 0.62) this.playSfxSample('lock', -25 + p * 6, 1.12);
+    } else if (step === 2) {
+      this.playSfxSample('buzz', -23 + p * 8, 0.98 + p * 0.1);
+    } else {
+      this.playSfxSample('phonedrop', -21 + p * 7.5, 1.0 + p * 0.1);
+      if (p > 0.5) this.playSfxSample('espresso', -25 + p * 6, 1.18);
+    }
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const fireThump = (offsetSec: number, startF: number, db: number) => {
+      const t = now + offsetSec;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startF, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.12);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(dbfsToGain(db), t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      osc.connect(g);
+      g.connect(this.limiter!);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    };
+
+    // Sub heartbeat underneath the diegetic clacks & hiss
+    const baseDb = -25 + p * 10;
+    fireThump(0, 80 + p * 14, baseDb);
+    if (p > 0.25) {
+      fireThump(Math.max(0.11, 0.155 - p * 0.035), 64 + p * 10, baseDb - 5);
+    }
+  }
+
+  /** Dry tactile film-gate slap/click locked to each S22–S26 layer entry (-15 to -18 dB feel). */
+  public playStackSlap(layerIdx: number): void {
+    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.whiteNoise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 980 + layerIdx * 240;
+    bp.Q.value = 1.6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(dbfsToGain(-15.5 + layerIdx * 0.4), now + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.limiter);
+    src.start(now, Math.random() * 0.5, 0.065);
+
+    const punch = ctx.createOscillator();
+    punch.type = 'triangle';
+    punch.frequency.setValueAtTime(145 + layerIdx * 12, now);
+    punch.frequency.exponentialRampToValueAtTime(48, now + 0.065);
+    const pg = ctx.createGain();
+    pg.gain.setValueAtTime(0.0001, now);
+    pg.gain.linearRampToValueAtTime(dbfsToGain(-14.5), now + 0.0025);
+    pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+    punch.connect(pg);
+    pg.connect(this.limiter);
+    punch.start(now);
+    punch.stop(now + 0.095);
+  }
+
+  /** Warm low-passed cinematic swell blooming into S27 (`It's` espresso reset) right after the 200ms silence drop. */
+  public playResetSwell(): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const freqs = [98, 147];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(180, now);
+      lp.frequency.exponentialRampToValueAtTime(420, now + 0.85);
+      lp.frequency.exponentialRampToValueAtTime(160, now + 1.95);
+
+      const g = ctx.createGain();
+      const peak = dbfsToGain(idx === 0 ? -15.5 : -22.5);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.28);
+      g.gain.setValueAtTime(peak * 0.9, now + 1.15);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.02);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.limiter!);
+      osc.start(now);
+      osc.stop(now + 2.08);
+    });
   }
 }

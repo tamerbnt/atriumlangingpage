@@ -109,7 +109,10 @@ export function GlowScrollbar() {
       maxThumbTravel,
     };
 
-    const nextOverflow = maxScroll > 4 && trackHeight > MIN_THUMB_HEIGHT;
+    const htmlOverflow = window.getComputedStyle(doc).overflowY;
+    const bodyOverflow = document.body ? window.getComputedStyle(document.body).overflowY : '';
+    const isScrollLocked = htmlOverflow === 'hidden' || bodyOverflow === 'hidden';
+    const nextOverflow = !isScrollLocked && maxScroll > 4 && trackHeight > MIN_THUMB_HEIGHT;
     setHasOverflow((prev) => (prev === nextOverflow ? prev : nextOverflow));
 
     if (thumbRef.current) {
@@ -161,10 +164,20 @@ export function GlowScrollbar() {
       }
     }
 
+    let styleObserver: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined') {
+      styleObserver = new MutationObserver(scheduleMeasure);
+      styleObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+      if (document.body) {
+        styleObserver.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+      }
+    }
+
     return () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', scheduleMeasure);
       resizeObserver?.disconnect();
+      styleObserver?.disconnect();
       if (rafMeasureId !== null) window.cancelAnimationFrame(rafMeasureId);
       if (resizeDebounceId !== null) window.clearTimeout(resizeDebounceId);
       if (dragRafRef.current !== null) {

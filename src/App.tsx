@@ -48,16 +48,16 @@ function routeFromPathname(pathname: string): PageRoute {
 }
 
 function getInitialLanguage(): Language {
-  if (typeof window === 'undefined') return 'fr';
+  if (typeof window === 'undefined') return 'en';
   try {
-    const saved = window.localStorage.getItem('atrium_lang');
+    const saved = window.localStorage.getItem('atrium_lang_v2');
     if (saved === 'fr' || saved === 'ar' || saved === 'en') {
       return saved;
     }
   } catch {
     // ignore storage errors
   }
-  return 'fr';
+  return 'en';
 }
 
 function ensureArabicFontsLoaded(): void {
@@ -196,6 +196,7 @@ export default function App() {
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) ogDesc.setAttribute('content', nextDesc);
     try {
+      window.localStorage.setItem('atrium_lang_v2', lang);
       window.localStorage.setItem('atrium_lang', lang);
     } catch {
       // ignore storage errors
