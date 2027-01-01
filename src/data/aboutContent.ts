@@ -656,7 +656,7 @@ export type MontageBeatKind =
   | 'black-out';
 
 
-export type FilmPartId = 'p1' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6';
+export type FilmPartId = 'p1' | 'p2a' | 'p2' | 'p3' | 'p4' | 'p5' | 'p6';
 
 export interface FilmPartRules {
   script: string;
@@ -689,18 +689,34 @@ export const FILM_PARTS: ReadonlyArray<{
     },
   },
   {
+    id: 'p2a',
+    shortLabel: 'P2A',
+    label: 'Memorial',
+    rules: {
+      script: '"A first spark." through "The first yes."',
+      framing: 'Persistent 5-layer Super-8 stack matching reference 89 -> 85 -> 86 -> 87 -> 88 inside locked black rails.',
+      cuts: '1.00s pause then 1.05s / 0.95s / 0.85s / 0.95s / 0.80s stack entries (5.60s total).',
+      sound: 'Quiet room warmth; zero hype music or harsh transitions.',
+      locked: [
+        'Unified faded Super-8 print stock (`memorial-16mm`) across all 5 layers.',
+        'Bold rounded left sprocket ear + peeking strips locked to L0 (75.7% width).',
+        'Rock-steady frame (zero gate-weave vibration) with highlight-visible grain.',
+      ],
+    },
+  },
+  {
     id: 'p2',
     shortLabel: 'P2',
     label: 'The Day',
     rules: {
-      script: '"Second cup. Still cold." through "Still, you open it. Don’t you?"',
-      framing: 'Alternating Tall Pillar ↔ Wide Banner ↔ Soft Box ↔ Tight Box.',
-      cuts: '1.00s pause then calm measured holds (2.50s–3.50s, 22.30s total).',
+      script: '"Still, you open it." through "Don’t you?"',
+      framing: 'Full-bleed pre-dawn lock → contained archival manager portrait.',
+      cuts: '3.60s opening hold → 2.20s quiet tag (5.80s total).',
       sound: 'Quiet room warmth and subtle natural foley; no hype music.',
       locked: [
         'Every clip plays natively at 1.0×.',
-        'Warm serif italic subtitles centered over contained frames.',
-        'Never repeat the same frame shape back-to-back.',
+        'Warm serif italic subtitles centered over frames.',
+        'Smooth handoff from P2A Memorial into the working day.',
       ],
     },
   },
@@ -1038,10 +1054,10 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     impact: 'none',
   },
 
-  // ── P2 · THE DAY (8 beats · 22.30s · 1.0×) ───────────────────────────────
+  // ── P2A · MEMORIAL (6 beats · 5.60s · 1.0×) ──────────────────────────────
   {
     id: 'question-pause',
-    part: 'p2',
+    part: 'p2a',
     kind: 'black-out',
     durationMs: 1000,
     fullBleed: true,
@@ -1049,16 +1065,16 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'p2-second-cup',
-    part: 'p2',
+    part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 2600,
+    durationMs: 1050,
     clip: {
       src: FILM_CLIPS.mMem0Spark,
       trimStart: 0.7,
       cropScale: 1.14,
       objectPosition: '56% 42%',
       playbackRate: 1.0,
-      filter: 'memory-8mm',
+      filter: 'memorial-16mm',
       audioMode: 'mute',
       audioVolume: 0,
     },
@@ -1074,9 +1090,9 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'p2-missed-dinner',
-    part: 'p2',
+    part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 2400,
+    durationMs: 950,
     clip: {
       src: FILM_CLIPS.mMem1People,
       trimStart: 0.25,
@@ -1099,9 +1115,9 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'p2-late-again',
-    part: 'p2',
+    part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 1700,
+    durationMs: 850,
     clip: {
       src: FILM_CLIPS.mMem2Win,
       trimStart: 1.0,
@@ -1124,9 +1140,9 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'p2-silent-drive',
-    part: 'p2',
+    part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 2600,
+    durationMs: 950,
     clip: {
       src: FILM_CLIPS.mMem3Hands,
       trimStart: 0.55,
@@ -1149,9 +1165,9 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
   },
   {
     id: 'p2-every-night',
-    part: 'p2',
+    part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 1250,
+    durationMs: 800,
     clip: {
       src: FILM_CLIPS.mMem4FirstYes,
       trimStart: 0.72,
@@ -1172,6 +1188,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     fullBleed: false,
     impact: 'none',
   },
+  // ── P2 · THE DAY (2 beats · 5.80s · 1.0×) ───────────────────────────────
   {
     id: 'p2-still-open',
     part: 'p2',
