@@ -44,7 +44,8 @@ const FILM_GRAIN_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 const FILTER_CSS: Record<MontageFilterPreset, string> = {
   none: 'none',
   archive: 'contrast(1.08) saturate(0.72) brightness(0.97) sepia(0.18)',
-  'memory-8mm': 'url(#atrium-memory-8mm) contrast(0.96) saturate(0.86) brightness(1.04)',
+  'memory-8mm': 'url(#atrium-memory-8mm) contrast(1.04) saturate(1.08) brightness(1.02)',
+  'memorial-16mm': 'url(#atrium-memorial-16mm) contrast(0.95) saturate(1.04) brightness(1.02) blur(0.45px)',
   'sage-archive': 'url(#atrium-sage-archive) contrast(1.08) saturate(0.92)',
   daylight: 'contrast(1.1) saturate(1.08) brightness(1.01)',
   'duotone-crema': 'url(#atrium-duotone-crema) contrast(1.26) saturate(1.12)',
@@ -52,10 +53,10 @@ const FILTER_CSS: Record<MontageFilterPreset, string> = {
   'duotone-huddle': 'url(#atrium-duotone-huddle) contrast(1.22)',
   'negative-bw': 'url(#atrium-infrared-neg) contrast(1.18)',
   'infrared-wash': 'url(#atrium-infrared-wash) contrast(0.92) brightness(1.08)',
-  'thermal-rage': 'url(#atrium-thermal-rage) contrast(1.28)',
-  'thermal-ember': 'url(#atrium-thermal-ember) contrast(1.26)',
-  'mono-high': 'grayscale(1) contrast(1.16) brightness(1.02)',
-  'oxblood-push': 'url(#atrium-oxblood-eye) contrast(1.24) saturate(1.16)',
+  'thermal-rage': 'url(#atrium-thermal-rage) contrast(1.38) brightness(1.08) saturate(1.16)',
+  'thermal-ember': 'url(#atrium-thermal-ember) contrast(1.34) brightness(1.06) saturate(1.14)',
+  'mono-high': 'grayscale(1) contrast(1.22) brightness(1.02)',
+  'oxblood-push': 'url(#atrium-oxblood-eye) contrast(1.28) saturate(1.18)',
   'warm-glow': 'contrast(1.08) saturate(1.14) brightness(1.04) sepia(0.16)',
 };
 
@@ -70,6 +71,26 @@ const REF_STACK_BOXES = [
 ] as const;
 const REF_RESET_BOX = { left: 6.8, top: 13.2, width: 86.2, height: 75.8 } as const;
 const REF_BLEED_STILL = '/film/a06_bleed.jpg';
+
+// Exact 5-layer centered alternating-aspect live P2 stack matching Kiss Screenshots 72-76:
+// L0 (locked Super-8 base) -> L1 (wide/tall) -> L2 (wide/short letterbox) -> L3 (narrow/tall cross) -> L4 (widest tight macro strip)
+const P2_STACK_CONFIG: ReadonlyArray<{
+  id: string;
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+  zIndex: number;
+  cropScale: number;
+  objectPosition: string;
+}> = [
+  { id: 'p2-second-cup', left: '23.0%', top: '9.0%', width: '55.0%', height: '82.0%', zIndex: 10, cropScale: 1.14, objectPosition: '56% 42%' },
+  { id: 'p2-missed-dinner', left: '18.0%', top: '8.2%', width: '63.0%', height: '84.0%', zIndex: 16, cropScale: 1.2, objectPosition: '50% 38%' },
+  { id: 'p2-late-again', left: '19.5%', top: '16.5%', width: '60.5%', height: '67.5%', zIndex: 17, cropScale: 1.1, objectPosition: '50% 42%' },
+  { id: 'p2-silent-drive', left: '22.0%', top: '8.2%', width: '55.0%', height: '84.0%', zIndex: 18, cropScale: 1.12, objectPosition: '50% 44%' },
+  { id: 'p2-every-night', left: '17.0%', top: '14.0%', width: '66.0%', height: '72.0%', zIndex: 19, cropScale: 1.17, objectPosition: '44% 36%' },
+];
+const P2_STACK_IDS = P2_STACK_CONFIG.map((c) => c.id);
 
 const LEADER_DUST_FLECKS = [
   { x: 68, y: 22, s: 12, o: 0.55, phase: 0.1 },
@@ -181,25 +202,35 @@ export function AboutFilmReel({
   const [playing, setPlaying] = useState<boolean>(() => !startUnlocked && !prefersReduced);
   const [finished, setFinished] = useState<boolean>(() => startUnlocked || prefersReduced);
 
+  const p2StackIndices = useMemo(
+    () => P2_STACK_IDS.map((id) => beats.findIndex((b) => b.id === id)),
+    [beats]
+  );
+
   // Sliding-window mounted video pool: keeps ONLY ~4-8 <video> decoders alive at once
   // so Chromium never hits its hardware WebMediaPlayer cap and stalls late scenes.
+  // During the 5-layer P2 memory stack, keep all 5 stack clips mounted simultaneously so none freeze or drop.
   const mountedWindowSrcs = useMemo(() => {
     const set = new Set<string>();
     const current = beats[activeIdx];
     const isOpeningBufferWindow =
       current?.kind === 'countdown' ||
       current?.id === 'e1-library' ||
-      current?.id === 'a00-fincher-cut' ||
+      current?.id === 'open-book-breath' ||
       current?.kind === 'ref-question' ||
-      current?.id === 'mem-weight-room' ||
-      current?.id === 'mem-pause-before-drop';
+      current?.id === 'question-pause';
     const startIdx = Math.max(0, activeIdx - 1);
     const endIdx = Math.min(beats.length - 1, activeIdx + (isOpeningBufferWindow ? 4 : 3));
     for (let i = startIdx; i <= endIdx; i++) {
       collectBeatClips(beats[i]).forEach((c) => set.add(c.src));
     }
+    if (current && P2_STACK_IDS.includes(current.id)) {
+      p2StackIndices.forEach((bi) => {
+        if (bi >= 0) collectBeatClips(beats[bi]).forEach((c) => set.add(c.src));
+      });
+    }
     return Array.from(set);
-  }, [activeIdx, beats]);
+  }, [activeIdx, beats, p2StackIndices]);
   const [hudVisible, setHudVisible] = useState<boolean>(true);
   const [swipeHint, setSwipeHint] = useState<boolean>(false);
   const [soundMuted, setSoundMuted] = useState<boolean>(false);
@@ -252,6 +283,15 @@ export function AboutFilmReel({
   const flashRef = useRef<HTMLDivElement | null>(null);
   const gateLeakRef = useRef<HTMLDivElement | null>(null);
   const pixelCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const s8TopCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const s8BotCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const s8TopWrapRef = useRef<HTMLDivElement | null>(null);
+  const s8BotWrapRef = useRef<HTMLDivElement | null>(null);
+  const s8DivTopRef = useRef<HTMLDivElement | null>(null);
+  const s8DivBotRef = useRef<HTMLDivElement | null>(null);
+  const s8VignetteRef = useRef<HTMLDivElement | null>(null);
+  const s8FlareRef = useRef<HTMLDivElement | null>(null);
+  const s8SprocketRef = useRef<HTMLDivElement | null>(null);
   const skipBtnRef = useRef<HTMLButtonElement | null>(null);
 
   playingRef.current = playing;
@@ -325,6 +365,9 @@ export function AboutFilmReel({
         boxShadow?: string;
         clipPath?: string;
         feathered?: boolean;
+        isS8Base?: boolean;
+        loopInStack?: boolean;
+        stackElapsedSec?: number;
       };
 
       const slots: ActiveSlot[] = [];
@@ -355,9 +398,9 @@ export function AboutFilmReel({
           case 'tiny-center':
             return { left: '28%', top: '26%', width: '44%', height: '48%' };
           case 'nostalgic-8mm':
-            return { left: '21%', top: '8%', width: '58%', height: '84%' };
+            return { left: '23.0%', top: '9.0%', width: '55.0%', height: '82.0%' };
           case 'echo-sandwich':
-            return { left: '16%', top: '12%', width: '68%', height: '76%' };
+            return { left: '20%', top: '18%', width: '60%', height: '64%' };
           case 'wide-banner':
             return { left: '0%', top: '13%', width: '100%', height: '74%' };
           default:
@@ -367,7 +410,46 @@ export function AboutFilmReel({
 
       const padBase = getFrameGeometry(beat.frameShape, beat.fullBleed);
 
-      if (
+      const p2StackPos = P2_STACK_IDS.indexOf(beat.id);
+
+      if (p2StackPos >= 0) {
+        // Persistent centered 5-layer live stack matching Kiss Screenshots 72-76:
+        // All landed videos stay mounted, hard-edged (0px), and running continuously at 1.0× (looping if needed).
+        const curAbsMs = timeline.ranges[idx].start + localMs;
+        for (let li = 0; li <= p2StackPos; li++) {
+          const cfg = P2_STACK_CONFIG[li];
+          const layerBeatIdx = p2StackIndices[li];
+          const layerBeat = layerBeatIdx >= 0 ? beats[layerBeatIdx] : undefined;
+          const layerClip = layerBeat?.clip;
+          if (!layerBeat || !layerClip) continue;
+          const layerStartMs = timeline.ranges[layerBeatIdx]?.start ?? 0;
+          const stackElapsedSec = Math.max(0, (curAbsMs - layerStartMs) / 1000);
+          const isBase = li === 0;
+          slots.push({
+            ref: {
+              ...layerClip,
+              cropScale: cfg.cropScale,
+              objectPosition: cfg.objectPosition,
+            },
+            zIndex: cfg.zIndex,
+            left: cfg.left,
+            top: cfg.top,
+            width: cfg.width,
+            height: cfg.height,
+            borderRadius: '0px',
+            opacity: 1,
+            localOffsetSec: 0,
+            clipAudioScale: 0,
+            clipPath: isBase ? 'url(#atrium-s8-gate)' : undefined,
+            extraFilter: isBase ? 'blur(0.42px) saturate(1.04) brightness(1.02)' : undefined,
+            boxShadow: undefined,
+            feathered: false,
+            isS8Base: isBase,
+            loopInStack: true,
+            stackElapsedSec,
+          });
+        }
+      } else if (
         beat.kind === 'entrance' ||
         beat.kind === 'leader-bridge' ||
         beat.kind === 'full-clip' ||
@@ -387,28 +469,30 @@ export function AboutFilmReel({
           slots.push({
             ref: beat.echoClip,
             zIndex: 8,
-            left: isSandwich ? '4%' : '0%',
-            top: isSandwich ? '5%' : '0%',
-            width: isSandwich ? '92%' : '100%',
-            height: isSandwich ? '90%' : '100%',
+            left: '0%',
+            top: '0%',
+            width: '100%',
+            height: '100%',
             borderRadius: '0px',
-            opacity: isSandwich ? 0.56 : 0.34,
+            opacity: isSandwich ? 0.58 : 0.34,
             localOffsetSec: 0,
             clipAudioScale: 0,
-            extraFilter: isSandwich ? 'blur(2px) brightness(0.76)' : 'blur(10px) brightness(0.55)',
+            extraFilter: isSandwich ? 'blur(1.5px) brightness(0.62)' : 'blur(10px) brightness(0.55)',
           });
         }
         if (beat.clip) {
           const isNostalgic = beat.frameShape === 'nostalgic-8mm';
           const isNeg = beat.kind === 'negative-burn';
           const isIrWash = beat.kind === 'infrared-bleach';
+          const isSandwich = beat.frameShape === 'echo-sandwich';
           const isHardFrame =
             beat.frameShape === 'tall-pillar' ||
             beat.frameShape === 'wide-banner' ||
             beat.frameShape === 'archival-4-3' ||
+            isSandwich ||
             isNeg ||
             isIrWash;
-          const shouldFeather = !beat.fullBleed && !isHardFrame;
+          const shouldFeather = !beat.fullBleed && !isHardFrame && !isNostalgic;
           slots.push({
             ref: beat.clip,
             zIndex: 10,
@@ -416,17 +500,19 @@ export function AboutFilmReel({
             top: isIrWash ? '10%' : isNeg ? '13%' : padBase.top,
             width: isIrWash ? '100%' : isNeg ? '100%' : padBase.width,
             height: isIrWash ? '80%' : isNeg ? '74%' : padBase.height,
-            borderRadius: isNostalgic ? '18px' : '0px',
+            borderRadius: '0px',
             opacity: isIrWash ? 0.92 : 1,
             localOffsetSec: 0,
             clipAudioScale: 1,
+            clipPath: isNostalgic ? 'url(#atrium-s8-gate)' : undefined,
             extraFilter: isIrWash
               ? 'blur(0.8px) saturate(1.12)'
               : isNostalgic
-                ? 'blur(0.8px) contrast(0.94) brightness(1.04)'
+                ? 'blur(0.42px) saturate(1.04) brightness(1.02)'
                 : undefined,
-            boxShadow: beat.echoClip ? '0 22px 68px rgba(0,0,0,0.78)' : undefined,
+            boxShadow: beat.echoClip ? '0 22px 68px rgba(0,0,0,0.82)' : undefined,
             feathered: shouldFeather,
+            isS8Base: isNostalgic,
           });
         }
       } else if (beat.kind === 'thermal-embrace' && beat.clip) {
@@ -584,21 +670,25 @@ export function AboutFilmReel({
 
       // Focused preload window:
       // - During countdown: only e1_library so frame 1 opens immediately.
-      // - During e1-library / fincher cut / black question: look ahead 3 beats so all 5 ref-stack clips buffer completely before L1 slams in.
+      // - During e1-library / breath / question / pause: look ahead 3 beats so P2 frames buffer cleanly before cutting in.
       // - Otherwise: active + next 2 beats (prevents HTTP stampede).
       const preloadSrcs = new Set<string>();
       const isOpeningBufferWindow =
         beat.id === 'e1-library' ||
-        beat.id === 'a00-fincher-cut' ||
+        beat.id === 'open-book-breath' ||
         beat.kind === 'ref-question' ||
-        beat.id === 'mem-weight-room' ||
-        beat.id === 'mem-pause-before-drop';
+        beat.id === 'question-pause';
       const aheadLimit = beat.kind === 'countdown' ? 2 : isOpeningBufferWindow ? 3 : 2;
       for (let ahead = idx; ahead <= Math.min(beats.length - 1, idx + aheadLimit); ahead++) {
         collectBeatClips(beats[ahead]).forEach((c) => {
           if (beat.kind !== 'countdown' || preloadSrcs.size < 1) {
             preloadSrcs.add(c.src);
           }
+        });
+      }
+      if (p2StackPos >= 0) {
+        p2StackIndices.forEach((bi) => {
+          if (bi >= 0) collectBeatClips(beats[bi]).forEach((c) => preloadSrcs.add(c.src));
         });
       }
 
@@ -621,9 +711,17 @@ export function AboutFilmReel({
         if (slot) {
           const justActivated = !prevActive.has(src);
           const rate = slot.ref.playbackRate ?? 1;
-          const targetSec = slot.ref.trimStart + Math.max(0, localSec - slot.localOffsetSec) * rate;
+          const rawElapsedSec =
+            slot.stackElapsedSec !== undefined
+              ? slot.stackElapsedSec
+              : Math.max(0, localSec - slot.localOffsetSec);
+          const targetSec = slot.ref.trimStart + rawElapsedSec * rate;
           if (vid.playbackRate !== rate) {
             vid.playbackRate = rate;
+          }
+          const wantLoop = Boolean(slot.loopInStack);
+          if (vid.loop !== wantLoop) {
+            vid.loop = wantLoop;
           }
 
           slotEl.style.visibility = 'visible';
@@ -636,6 +734,32 @@ export function AboutFilmReel({
           slotEl.style.borderRadius = slot.borderRadius;
           slotEl.style.clipPath = slot.clipPath ?? 'none';
           slotEl.style.boxShadow = slot.boxShadow ?? 'none';
+          // Stepped ~10fps analog gate weave strictly on the Super-8 base layer (Layers 1-4 sit crisp & dead-center on top)
+          if (slot.isS8Base && !prefersReduced) {
+            const weaveMs = slot.stackElapsedSec !== undefined ? slot.stackElapsedSec * 1000 : localMs;
+            const weaveTick = Math.floor(weaveMs / 100);
+            const wx = (((weaveTick * 37) % 5) - 2) * 0.65;
+            const wy = (((weaveTick * 17) % 5) - 2) * 0.8;
+            const settle = p2StackPos <= 0 && weaveMs < 85 ? (1 - weaveMs / 85) * (1 - weaveMs / 85) * 4.5 : 0;
+            const weaveTransform = `translate3d(${wx.toFixed(2)}px, calc(${wy.toFixed(2)}px + ${settle.toFixed(2)}%), 0)`;
+            slotEl.style.transform = weaveTransform;
+            // Keep mirror strips, dividers, vignette, flare & sprocket locked to the exact same physical gate weave
+            const stripRefs = [
+              s8TopWrapRef.current,
+              s8BotWrapRef.current,
+              s8DivTopRef.current,
+              s8DivBotRef.current,
+              s8VignetteRef.current,
+              s8FlareRef.current,
+              s8SprocketRef.current,
+            ];
+            for (let ri = 0; ri < stripRefs.length; ri++) {
+              const node = stripRefs[ri];
+              if (node) node.style.transform = weaveTransform;
+            }
+          } else {
+            slotEl.style.transform = 'none';
+          }
           if (slot.feathered) {
             const mask =
               'linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%), linear-gradient(to bottom, transparent 0%, #000 11%, #000 89%, transparent 100%)';
@@ -668,13 +792,16 @@ export function AboutFilmReel({
             : 0;
 
           // Only seek on cut entry (when > 0.15s away) or if drift exceeds 1.2s and not mid-seek.
-          // Clamp to clip duration so finished background layers stay calm instead of re-seeking.
-          const maxSec =
-            Number.isFinite(vid.duration) && vid.duration > 0
-              ? Math.max(0, vid.duration - 0.05)
-              : targetSec;
-          const clampedTargetSec = Math.min(Math.max(0, targetSec), maxSec);
-          const drift = Math.abs(vid.currentTime - clampedTargetSec);
+          // Inside the looping P2 live stack, wrap target time modulo duration and measure circular drift so loops run seamlessly.
+          const hasDur = Number.isFinite(vid.duration) && vid.duration > 0.2;
+          const maxSec = hasDur ? Math.max(0, vid.duration - 0.05) : targetSec;
+          const clampedTargetSec =
+            slot.loopInStack && hasDur
+              ? ((targetSec % vid.duration) + vid.duration) % vid.duration
+              : Math.min(Math.max(0, targetSec), maxSec);
+          const rawDrift = Math.abs(vid.currentTime - clampedTargetSec);
+          const drift =
+            slot.loopInStack && hasDur ? Math.min(rawDrift, vid.duration - rawDrift) : rawDrift;
           if (
             (justActivated && drift > 0.15 && vid.readyState >= 1) ||
             (!justActivated && drift > 1.2 && !vid.seeking && vid.readyState >= 2)
@@ -701,6 +828,7 @@ export function AboutFilmReel({
             slotEl.style.visibility = 'hidden';
             slotEl.style.opacity = '0';
           }
+          if (vid.loop) vid.loop = false;
           vid.muted = true;
           if (!vid.paused) vid.pause();
 
@@ -723,7 +851,7 @@ export function AboutFilmReel({
 
       activeSrcKeysRef.current = new Set(activeMap.keys());
     },
-    [beats, mountedWindowSrcs]
+    [beats, mountedWindowSrcs, p2StackIndices, prefersReduced, timeline.ranges]
   );
 
   // Tactile RGB CRT sub-pixel phosphor zoom dissolving digital noise straight into sunlit reality
@@ -776,6 +904,76 @@ export function AboutFilmReel({
     bloom.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = bloom;
     ctx.fillRect(0, 0, w, h);
+  }, []);
+
+  // Paint live vertically-tiled Super-8 mirror strips (top = bottom slice, bottom = top slice) directly from the active <video>
+  const drawS8MirrorStrips = useCallback((clipRef?: MontageClipRef) => {
+    const topCanvas = s8TopCanvasRef.current;
+    const botCanvas = s8BotCanvasRef.current;
+    if (!topCanvas || !botCanvas || !clipRef) return;
+    const vid = videoRefs.current[clipRef.src];
+    if (!vid || vid.readyState < 2 || vid.videoWidth <= 0 || vid.videoHeight <= 0) return;
+
+    const topCtx = topCanvas.getContext('2d');
+    const botCtx = botCanvas.getContext('2d');
+    if (!topCtx || !botCtx) return;
+
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 720;
+    const wGate = vw * 0.55;
+    const hGate = vh * 0.82;
+    const hStrip = vh * 0.0835;
+    const cw = 480;
+    const ch = Math.max(32, Math.round(cw * (hStrip / Math.max(1, wGate))));
+    if (topCanvas.width !== cw || topCanvas.height !== ch) {
+      topCanvas.width = cw;
+      topCanvas.height = ch;
+      botCanvas.width = cw;
+      botCanvas.height = ch;
+    }
+
+    const svw = vid.videoWidth;
+    const svh = vid.videoHeight;
+    const gateAspect = wGate / Math.max(1, hGate);
+    const srcAspect = svw / Math.max(1, svh);
+
+    let posX = 0.5;
+    let posY = 0.5;
+    if (clipRef.objectPosition) {
+      const parts = clipRef.objectPosition.trim().split(/\s+/);
+      if (parts[0]?.endsWith('%')) posX = clamp01(parseFloat(parts[0]) / 100);
+      if (parts[1]?.endsWith('%')) posY = clamp01(parseFloat(parts[1]) / 100);
+    }
+
+    let cropW: number;
+    let cropH: number;
+    let sx0: number;
+    let sy0: number;
+    if (srcAspect > gateAspect) {
+      cropH = svh;
+      cropW = svh * gateAspect;
+      sx0 = (svw - cropW) * posX;
+      sy0 = 0;
+    } else {
+      cropW = svw;
+      cropH = svw / gateAspect;
+      sx0 = 0;
+      sy0 = (svh - cropH) * posY;
+    }
+
+    const scale = Math.max(1, clipRef.cropScale ?? 1.0);
+    const visW = cropW / scale;
+    const visH = cropH / scale;
+    const vx0 = sx0 + (cropW - visW) * posX;
+    const vy0 = sy0 + (cropH - visH) * posY;
+
+    const stripRatio = hStrip / Math.max(1, hGate);
+    const sliceH = Math.max(1, visH * stripRatio);
+
+    // Top peeking strip shows the lower portion of the same shot continuing upward
+    topCtx.drawImage(vid, vx0, Math.max(0, vy0 + visH - sliceH), visW, sliceH, 0, 0, cw, ch);
+    // Bottom peeking strip shows the upper portion of the same shot continuing downward
+    botCtx.drawImage(vid, vx0, Math.max(0, vy0), visW, sliceH, 0, 0, cw, ch);
   }, []);
 
   const applyTimelineFrame = useCallback(
@@ -856,6 +1054,14 @@ export function AboutFilmReel({
             const impactKind = beat.impact;
             engine.fireOnce(`imp-${beat.id}`, () => engine.playImpact(impactKind));
           }
+          if (beat.id === 'p4-p2-buzz') {
+            engine.fireOnce('sting-buzz', () => engine.playBuzzSting());
+          }
+        }
+
+        // P5 hinge: 0.9s total quiet -> 0.5s key-turn + subtle shop-door chime J-cut launching `Joy.`
+        if (beat.id === 'p5-should-it-hold' && localMs >= 900) {
+          engine.fireOnce('jcut-joy', () => engine.playDoorOpenChime());
         }
 
         // Exact reference typewriter ticks (0.0s–0.7s clicks -> silence)
@@ -910,14 +1116,14 @@ export function AboutFilmReel({
         engine?.updatePulse(false, clamped);
       }
 
-      // Dynamic act-driven film grain: heavy/agitated in Stress -> dead zero in Dead Stop -> crystal clean in Space -> fine warm in Daylight
+      // Dynamic act-driven film grain: heavy/agitated in Stress -> dead zero in Silence/Hinge -> fine warm in Daylight/Return
       if (grainRef.current) {
         let gOpacity = 0.12;
         let gTick = 78;
-        if (beat.id === 'dead-stop-silence' || beat.id === 'bridge-silence-cut') {
+        if (beat.id === 'dead-stop-silence' || beat.id === 'p5-should-it-hold' || beat.id === 'open-book-breath') {
           gOpacity = 0;
           gTick = 200;
-        } else if (beat.id === 'epilogue-exhale') {
+        } else if (beat.id === 'epilogue-exhale' || beat.id === 'question-pause') {
           gOpacity = 0.02;
           gTick = 140;
         } else if (beat.kind === 'infrared-bleach') {
@@ -926,12 +1132,9 @@ export function AboutFilmReel({
         } else if (beat.kind === 'leader-bridge' && !beat.clip) {
           gOpacity = 0.08;
           gTick = 92;
-        } else if ((beat.kind === 'leader-bridge' && beat.clip) || beat.id === 'bridge-clouds') {
+        } else if (beat.kind === 'leader-bridge' && beat.clip) {
           gOpacity = 0.02;
           gTick = 125;
-        } else if (beat.id === 'bridge-wolves') {
-          gOpacity = 0.04;
-          gTick = 115;
         } else if (beat.kind === 'end-card' || beat.id === 'end-black') {
           gOpacity = 0.03;
           gTick = 115;
@@ -942,9 +1145,12 @@ export function AboutFilmReel({
         } else if (beat.kind === 'countdown') {
           gOpacity = 0.14;
           gTick = 70;
-        } else if (beat.pulse || beat.id === 'b18-homecoming' || beat.id === 'b20-notebook-handoff' || beat.id === 'b22-heart-stack' || beat.id === 'b25b-masked-word') {
-          gOpacity = 0.07;
-          gTick = 95;
+        } else if (beat.pulse || beat.id === 'p5-joy' || beat.id === 'p5-relief' || beat.id === 'p5-pride' || beat.id === 'p6-return') {
+          gOpacity = 0.06;
+          gTick = 98;
+        } else if (beat.frameShape === 'nostalgic-8mm') {
+          gOpacity = 0.2;
+          gTick = 64;
         } else if (beat.id === 'e2-ledger-finale') {
           gOpacity = 0.05;
           gTick = 105;
@@ -1014,8 +1220,22 @@ export function AboutFilmReel({
         playingRef.current && !finishedRef.current,
         audioUnlocked && !soundMuted && playingRef.current && !finishedRef.current
       );
+
+      if (beat.frameShape === 'nostalgic-8mm' && beat.clip) {
+        const isInP2Stack = P2_STACK_IDS.includes(beat.id);
+        const baseIdx = isInP2Stack ? p2StackIndices[0] : -1;
+        const s8Clip =
+          baseIdx >= 0 && beats[baseIdx]?.clip
+            ? {
+                ...beats[baseIdx].clip!,
+                cropScale: P2_STACK_CONFIG[0].cropScale,
+                objectPosition: P2_STACK_CONFIG[0].objectPosition,
+              }
+            : beat.clip;
+        drawS8MirrorStrips(s8Clip);
+      }
     },
-    [audioUnlocked, beats, drawPixelBridge, lang, prefersReduced, soundMuted, syncVideoPool, timeline]
+    [audioUnlocked, beats, drawPixelBridge, drawS8MirrorStrips, lang, p2StackIndices, prefersReduced, soundMuted, syncVideoPool, timeline]
   );
 
   // Sync immediate visual frame on mount/audio/play/activeIdx changes (binds newly mounted window refs immediately)
@@ -1603,23 +1823,23 @@ export function AboutFilmReel({
             </feComponentTransfer>
           </filter>
 
-          {/* Deep violet/indigo -> Atrium terracotta -> electric amber-lime thermal camera map */}
+          {/* True false-color thermal camera: deep cool indigo/violet -> Atrium Terracotta #B8471E -> electric amber-white */}
           <filter id="atrium-thermal-rage" colorInterpolationFilters="sRGB">
             <feColorMatrix type="saturate" values="0" />
             <feComponentTransfer>
-              <feFuncR type="table" tableValues="0.14 0.34 0.78 0.96 0.94" />
-              <feFuncG type="table" tableValues="0.03 0.06 0.18 0.52 0.94" />
-              <feFuncB type="table" tableValues="0.34 0.56 0.22 0.08 0.36" />
+              <feFuncR type="table" tableValues="0.12 0.28 0.72 0.94 1.00" />
+              <feFuncG type="table" tableValues="0.02 0.05 0.28 0.56 0.94" />
+              <feFuncB type="table" tableValues="0.32 0.58 0.12 0.06 0.62" />
             </feComponentTransfer>
           </filter>
 
-          {/* Fiery ember silhouette (obsidian -> saturated terracotta -> glowing amber-cream) */}
+          {/* Incandescent thermal ember: obsidian -> crimson-terracotta #B8471E -> glowing amber-cream */}
           <filter id="atrium-thermal-ember" colorInterpolationFilters="sRGB">
             <feColorMatrix type="saturate" values="0" />
             <feComponentTransfer>
-              <feFuncR type="table" tableValues="0.03 0.38 0.80 0.98 1.0" />
-              <feFuncG type="table" tableValues="0.01 0.05 0.22 0.58 0.90" />
-              <feFuncB type="table" tableValues="0.01 0.02 0.06 0.14 0.36" />
+              <feFuncR type="table" tableValues="0.04 0.42 0.72 0.98 1.00" />
+              <feFuncG type="table" tableValues="0.01 0.06 0.28 0.62 0.94" />
+              <feFuncB type="table" tableValues="0.06 0.03 0.12 0.16 0.56" />
             </feComponentTransfer>
           </filter>
 
@@ -1633,16 +1853,29 @@ export function AboutFilmReel({
             </feComponentTransfer>
           </filter>
 
-          {/* Soft nostalgic 8mm memory wash (lifted faded blacks, warm amber shadows) */}
+          {/* Deeper memorial Super-8 grade matching Screenshot_72 (rich cocoa-espresso shadows, warm terracotta-ochre mids, luminous peach-cream halation) */}
           <filter id="atrium-memory-8mm" colorInterpolationFilters="sRGB">
             <feColorMatrix
               type="matrix"
-              values="1.02 0.06 0.02 0 0.04  0.03 0.96 0.04 0 0.025  0.02 0.04 0.86 0 0.02  0 0 0 1 0"
+              values="1.14 0.09 0.01 0 0.025  0.03 0.90 0.02 0 0.015  0.01 0.03 0.70 0 0.008  0 0 0 1 0"
             />
             <feComponentTransfer>
-              <feFuncR type="table" tableValues="0.09 0.34 0.62 0.86 0.97" />
-              <feFuncG type="table" tableValues="0.075 0.30 0.56 0.80 0.93" />
-              <feFuncB type="table" tableValues="0.065 0.25 0.48 0.71 0.85" />
+              <feFuncR type="table" tableValues="0.11 0.36 0.68 0.90 0.99" />
+              <feFuncG type="table" tableValues="0.06 0.23 0.48 0.73 0.86" />
+              <feFuncB type="table" tableValues="0.045 0.14 0.30 0.52 0.68" />
+            </feComponentTransfer>
+          </filter>
+
+          {/* Shared analog 16mm memorial print stock for P2 stack L1-L4 (preserves green/blue/orange/daylight while lifting charcoal blacks & softening digital crispness) */}
+          <filter id="atrium-memorial-16mm" colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values="1.03 0.02 0.01 0 0.014  0.01 1.00 0.01 0 0.012  0.01 0.01 0.92 0 0.008  0 0 0 1 0"
+            />
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0.085 0.30 0.58 0.82 0.96" />
+              <feFuncG type="table" tableValues="0.082 0.29 0.56 0.80 0.94" />
+              <feFuncB type="table" tableValues="0.075 0.27 0.53 0.77 0.91" />
             </feComponentTransfer>
           </filter>
 
@@ -1669,9 +1902,19 @@ export function AboutFilmReel({
             <path d="M0.008,0 L0.992,0 L0.998,0.08 L0.990,0.19 L0.997,0.31 L0.991,0.44 L0.998,0.58 L0.989,0.72 L0.996,0.85 L0.990,1 L0.009,1 L0.002,0.86 L0.011,0.73 L0.003,0.60 L0.010,0.47 L0.002,0.34 L0.011,0.20 L0.004,0.09 Z" />
           </clipPath>
 
-          {/* Straight-cornered organic vertical edge tuned specifically for short 8% bleed strips */}
+          {/* Dense micro-rough rounded-corner Super-8 gate matching Screenshot_72 organic celluloid edges */}
+          <clipPath id="atrium-s8-gate" clipPathUnits="objectBoundingBox">
+            <path d="M0.019,0.006 Q0.08,0.003 0.14,0.007 L0.21,0.004 L0.29,0.008 L0.36,0.005 L0.44,0.009 L0.53,0.004 L0.61,0.008 L0.69,0.005 L0.77,0.009 L0.84,0.004 L0.91,0.008 L0.96,0.005 Q0.988,0.006 0.993,0.024 L0.995,0.055 L0.991,0.088 L0.996,0.122 L0.992,0.155 L0.997,0.186 L0.993,0.218 L0.998,0.252 L0.991,0.285 L0.996,0.320 L0.993,0.354 L0.997,0.388 L0.990,0.422 L0.996,0.456 L0.992,0.490 L0.998,0.525 L0.993,0.558 L0.997,0.592 L0.991,0.628 L0.996,0.662 L0.992,0.695 L0.998,0.730 L0.993,0.764 L0.997,0.798 L0.991,0.832 L0.996,0.866 L0.992,0.900 L0.997,0.934 L0.992,0.965 Q0.988,0.988 0.965,0.993 L0.90,0.996 L0.82,0.992 L0.74,0.997 L0.66,0.993 L0.58,0.996 L0.49,0.992 L0.41,0.997 L0.33,0.993 L0.24,0.996 L0.16,0.992 L0.09,0.996 L0.032,0.993 Q0.008,0.989 0.005,0.966 L0.008,0.932 L0.003,0.898 L0.007,0.864 L0.002,0.830 L0.008,0.796 L0.004,0.762 L0.009,0.728 L0.003,0.694 L0.007,0.660 L0.002,0.625 L0.008,0.590 L0.004,0.556 L0.009,0.522 L0.003,0.488 L0.007,0.454 L0.002,0.420 L0.008,0.386 L0.003,0.352 L0.009,0.318 L0.004,0.284 L0.008,0.250 L0.002,0.216 L0.007,0.184 L0.003,0.152 L0.008,0.118 L0.003,0.086 L0.007,0.054 L0.005,0.025 Q0.008,0.009 0.019,0.006 Z" />
+          </clipPath>
+
+          {/* Organic vertical edges matched to #atrium-s8-gate for top/bottom peeking mirror strips */}
           <clipPath id="atrium-film-bleed-strip" clipPathUnits="objectBoundingBox">
-            <path d="M0.004,0 L0.996,0 L0.998,0.35 L0.993,0.68 L0.996,1 L0.004,1 L0.007,0.66 L0.002,0.32 Z" />
+            <path d="M0.005,0 L0.995,0 L0.997,0.14 L0.992,0.29 L0.998,0.45 L0.991,0.61 L0.996,0.77 L0.992,0.90 L0.986,1 L0.014,1 L0.008,0.89 L0.004,0.74 L0.009,0.58 L0.003,0.42 L0.008,0.26 L0.004,0.11 Z" />
+          </clipPath>
+
+          {/* Subtle uneven dark horizontal frameline gap between stacked Super-8 frames */}
+          <clipPath id="atrium-frameline-cut" clipPathUnits="objectBoundingBox">
+            <path d="M0.004,0.14 L0.12,0.08 L0.26,0.18 L0.41,0.06 L0.56,0.16 L0.72,0.07 L0.86,0.15 L0.996,0.10 L0.998,0.88 L0.88,0.92 L0.71,0.82 L0.54,0.94 L0.38,0.83 L0.22,0.92 L0.09,0.84 L0.002,0.90 Z" />
           </clipPath>
 
           {/* Gritty ink-torn letter edges matching Screenshot 34-35 stacked knockout typography */}
@@ -1709,53 +1952,234 @@ export function AboutFilmReel({
                   applyTimelineFrame(elapsedRef.current, false);
                 }
               }}
+              onLoadedData={() => {
+                const activeBeat = beats[activeIdxRef.current];
+                if (activeBeat?.frameShape === 'nostalgic-8mm') {
+                  const baseIdx = P2_STACK_IDS.includes(activeBeat.id) ? p2StackIndices[0] : -1;
+                  const s8Clip = baseIdx >= 0 ? beats[baseIdx]?.clip : activeBeat.clip;
+                  if (s8Clip?.src === src) {
+                    drawS8MirrorStrips(s8Clip);
+                  }
+                }
+              }}
+              onSeeked={() => {
+                const activeBeat = beats[activeIdxRef.current];
+                if (activeBeat?.frameShape === 'nostalgic-8mm') {
+                  const baseIdx = P2_STACK_IDS.includes(activeBeat.id) ? p2StackIndices[0] : -1;
+                  const s8Clip = baseIdx >= 0 ? beats[baseIdx]?.clip : activeBeat.clip;
+                  if (s8Clip?.src === src) {
+                    drawS8MirrorStrips(s8Clip);
+                  }
+                }
+              }}
               className="w-full h-full object-cover"
             />
           </div>
         ))}
       </div>
 
-      {/* Archival / 8mm optical vignette + warm halation frame bleed */}
+      {/* Archival / Exact Screenshot_72 Super-8 Sprocket Filmstrip Gate + Live Same-Video Mirror Strips */}
       {(beat.frameShape === 'nostalgic-8mm' || beat.frameShape === 'archival-4-3') && (
         <>
           <div
+            ref={beat.frameShape === 'nostalgic-8mm' ? s8VignetteRef : undefined}
             aria-hidden="true"
             className="pointer-events-none absolute z-[13]"
             style={{
-              left: beat.frameShape === 'nostalgic-8mm' ? '21%' : '15%',
-              top: beat.frameShape === 'nostalgic-8mm' ? '8%' : '9%',
-              width: beat.frameShape === 'nostalgic-8mm' ? '58%' : '70%',
-              height: beat.frameShape === 'nostalgic-8mm' ? '84%' : '82%',
+              left: beat.frameShape === 'nostalgic-8mm' ? '23.0%' : '16%',
+              top: '9.0%',
+              width: beat.frameShape === 'nostalgic-8mm' ? '55.0%' : '68%',
+              height: '82.0%',
+              clipPath: beat.frameShape === 'nostalgic-8mm' ? 'url(#atrium-s8-gate)' : undefined,
               background:
                 beat.frameShape === 'nostalgic-8mm'
-                  ? 'radial-gradient(ellipse 76% 74% at 50% 50%, rgba(0,0,0,0) 42%, rgba(16,10,6,0.72) 100%)'
+                  ? 'radial-gradient(ellipse 80% 78% at 50% 50%, rgba(255,214,174,0.05) 0%, rgba(0,0,0,0) 48%, rgba(22,10,6,0.44) 100%), linear-gradient(90deg, rgba(255,224,190,0.16) 0%, rgba(0,0,0,0) 5.5%, rgba(0,0,0,0) 94.5%, rgba(228,150,96,0.14) 100%), linear-gradient(180deg, rgba(255,228,196,0.20) 0%, rgba(0,0,0,0) 4%, rgba(0,0,0,0) 96%, rgba(255,214,176,0.18) 100%)'
                   : 'radial-gradient(ellipse 84% 82% at 50% 50%, rgba(0,0,0,0) 58%, rgba(12,8,6,0.52) 100%)',
             }}
           />
-          {beat.frameShape === 'nostalgic-8mm' && (
-            <>
-              {/* Adjacent filmstrip frame bleed top & bottom */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[21%] top-0 h-[8%] z-[12] border-b-[3px] border-[#0A0504]"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(207,90,46,0.58) 0%, rgba(74,98,92,0.38) 100%)',
-                  filter: 'blur(1px)',
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-[21%] bottom-0 h-[8%] z-[12] border-t-[3px] border-[#0A0504]"
-                style={{
-                  background:
-                    'linear-gradient(0deg, rgba(255,244,234,0.78) 0%, rgba(207,90,46,0.44) 65%, rgba(56,42,30,0.28) 100%)',
-                  filter: 'blur(1.2px)',
-                }}
-              />
-              {/* Subtle adjacent filmstrip bleed — heavy red/white burn now lives ONLY on the 135ms/160ms gateLeak splices */}
-            </>
-          )}
+          {beat.frameShape === 'nostalgic-8mm' && (() => {
+            const dustTick = Math.floor(beatLocalMs / 125);
+            const showSpeck = dustTick % 3 !== 1;
+            const speckX = 68 + ((dustTick * 29) % 8);
+            const speckY = 74 + ((dustTick * 19) % 13);
+            const flareShift = ((beatLocalMs / Math.max(1, beat.durationMs)) - 0.5) * 3.5;
+            return (
+              <>
+                {/* Top live mirror strip (bottom edge of the exact same active video) */}
+                <div
+                  ref={s8TopWrapRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[23.0%] top-0 w-[55.0%] h-[8.35%] z-[11] overflow-hidden"
+                  style={{ clipPath: 'url(#atrium-film-bleed-strip)' }}
+                >
+                  <canvas
+                    ref={s8TopCanvasRef}
+                    className="w-full h-full block"
+                    style={{ filter: `${FILTER_CSS['memory-8mm']} blur(0.45px) brightness(0.95)` }}
+                  />
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 68%, rgba(255,222,188,0.22) 100%)',
+                    }}
+                  />
+                </div>
+
+                {/* Bottom live mirror strip (top edge of the exact same active video) */}
+                <div
+                  ref={s8BotWrapRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[23.0%] top-[91.65%] w-[55.0%] h-[8.35%] z-[11] overflow-hidden"
+                  style={{ clipPath: 'url(#atrium-film-bleed-strip)' }}
+                >
+                  <canvas
+                    ref={s8BotCanvasRef}
+                    className="w-full h-full block"
+                    style={{ filter: `${FILTER_CSS['memory-8mm']} blur(0.45px) brightness(0.95)` }}
+                  />
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background:
+                        'linear-gradient(0deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0) 68%, rgba(255,222,188,0.22) 100%)',
+                    }}
+                  />
+                </div>
+
+                {/* Thin organic dark frameline dividers with subtle warm halation edge */}
+                <div
+                  ref={s8DivTopRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[22.8%] top-[8.15%] w-[55.4%] h-[1.05%] z-[14] bg-[#000000]"
+                  style={{
+                    clipPath: 'url(#atrium-frameline-cut)',
+                    boxShadow: '0 -1px 3px rgba(255,204,158,0.22), 0 1px 3px rgba(255,204,158,0.22)',
+                  }}
+                />
+                <div
+                  ref={s8DivBotRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[22.8%] top-[90.80%] w-[55.4%] h-[1.05%] z-[14] bg-[#000000]"
+                  style={{
+                    clipPath: 'url(#atrium-frameline-cut)',
+                    boxShadow: '0 -1px 3px rgba(255,204,158,0.22), 0 1px 3px rgba(255,204,158,0.22)',
+                  }}
+                />
+
+                {/* Compact flush Super-8 sprocket perforation w/ razor-thin directional rim (Screenshot_72) */}
+                <div
+                  ref={s8SprocketRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-[15]"
+                  style={{
+                    left: '14.7%',
+                    top: '38.2%',
+                    width: '8.7%',
+                    height: '22.0%',
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 100 124"
+                    preserveAspectRatio="none"
+                    className="w-full h-full overflow-visible"
+                  >
+                    <defs>
+                      <linearGradient id="atrium-s8-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#D8431C" stopOpacity="0.92" />
+                        <stop offset="34%" stopColor="#E66C2E" stopOpacity="0.90" />
+                        <stop offset="68%" stopColor="#FFE0B2" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#FFF6E6" stopOpacity="0.98" />
+                      </linearGradient>
+                      <linearGradient id="atrium-s8-magenta" x1="0%" y1="20%" x2="38%" y2="85%">
+                        <stop offset="0%" stopColor="#A6387E" stopOpacity="0.52" />
+                        <stop offset="100%" stopColor="#6D286E" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    {/* Faint outer magenta/violet emulsion bleed along left arc */}
+                    <rect
+                      x="2.2"
+                      y="3"
+                      width="95"
+                      height="118"
+                      rx="18"
+                      ry="18"
+                      fill="none"
+                      stroke="url(#atrium-s8-magenta)"
+                      strokeWidth="3.2"
+                    />
+                    {/* Crisp black perforation cutout + razor-thin directional cream/orange rim */}
+                    <rect
+                      x="4"
+                      y="3"
+                      width="94"
+                      height="118"
+                      rx="17"
+                      ry="17"
+                      fill="#000000"
+                      stroke="url(#atrium-s8-rim)"
+                      strokeWidth="2.1"
+                    />
+                    {/* Tiny razor highlight strictly on the right/bottom-right inner lip */}
+                    <path
+                      d="M98,42 L98,104 Q98,121 81,121 L54,121"
+                      fill="none"
+                      stroke="#FFF9EC"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      opacity="0.95"
+                    />
+                  </svg>
+                </div>
+
+                {/* Subtle drifting double-exposure lens flare (diamond highlight streak) */}
+                <div
+                  ref={s8FlareRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[23.0%] top-[9.0%] w-[55.0%] h-[82.0%] z-[14] overflow-hidden mix-blend-screen"
+                  style={{ clipPath: 'url(#atrium-s8-gate)' }}
+                >
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: `${(24 + flareShift).toFixed(1)}%`,
+                      top: '18%',
+                      width: '32%',
+                      height: '11%',
+                      background:
+                        'radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,242,226,0.30) 0%, rgba(247,207,168,0.11) 48%, rgba(0,0,0,0) 100%)',
+                      transform: 'rotate(-8deg)',
+                      filter: 'blur(3px)',
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background:
+                        'linear-gradient(125deg, rgba(255,236,214,0.12) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 68%, rgba(247,192,146,0.10) 100%)',
+                    }}
+                  />
+                  {/* Hair-thin tiny white pinprick dust speck */}
+                  {showSpeck && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        left: `${speckX}%`,
+                        top: `${speckY}%`,
+                        width: '3px',
+                        height: '4px',
+                        borderRadius: '9999px',
+                        border: '1px solid rgba(255,248,236,0.78)',
+                        background: 'rgba(20,10,6,0.65)',
+                        opacity: 0.72,
+                      }}
+                    />
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </>
       )}
 
@@ -2101,16 +2525,26 @@ export function AboutFilmReel({
           }`}
         >
           {beat.text ? (
-            <div className="w-full flex justify-center px-6 text-center">
+            <div className="w-full flex flex-col items-center justify-center px-6 text-center">
               <span
-                className={`${
-                  beat.frameShape === 'nostalgic-8mm'
-                    ? `${serifClass} text-[#FFFFFF] text-[clamp(1.15rem,2vw,1.65rem)] [text-shadow:0_2px_16px_rgba(0,0,0,0.72)]`
+                className={`relative inline-block ${
+                  beat.frameShape === 'nostalgic-8mm' || beat.textStyle === 'serif-italic'
+                    ? `${serifClass} text-[#FFFFFF] text-[clamp(1.25rem,2.2vw,1.85rem)] max-w-2xl text-balance leading-[1.35] [text-shadow:0_2px_18px_rgba(0,0,0,0.82)]`
                     : 'font-mono text-[11px] sm:text-[12px] tracking-[0.18em] uppercase text-[#F5F3EE]/95 [text-shadow:0_1px_12px_rgba(0,0,0,0.85)]'
                 }`}
-                style={{ opacity: clamp01((beatLocalMs - 140) / 360) }}
+                style={{ opacity: clamp01((beatLocalMs - 60) / 160) }}
               >
                 {t(beat.text, lang)}
+                {beat.id === 'p3-dont-quit' && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none block h-[1.5px] bg-[#B8471E] mx-auto mt-2 origin-center"
+                    style={{
+                      width: `${Math.round(clamp01((beatLocalMs - 110) / 220) * 100)}%`,
+                      opacity: clamp01((beatLocalMs - 90) / 120),
+                    }}
+                  />
+                )}
               </span>
             </div>
           ) : (
@@ -2401,13 +2835,31 @@ export function AboutFilmReel({
                 </span>
               )}
             </div>
-          ) : (
+          ) : beat.textStyle === 'condensed' ? (
             beat.text && (
               <span
-                className={`${serifClass} text-[#FFFFFF] text-[clamp(1.35rem,2.4vw,2.05rem)] [text-shadow:0_1px_16px_rgba(0,0,0,0.68)]`}
+                className={`${condensedClass} text-[#FFFFFF] text-[clamp(3.6rem,9.5vw,7.8rem)] leading-none tracking-[0.01em] [text-shadow:0_4px_28px_rgba(0,0,0,0.45)]`}
               >
                 {t(beat.text, lang)}
               </span>
+            )
+          ) : (
+            beat.text && (
+              <div className="flex flex-col items-center gap-3">
+                <span
+                  className={`${serifClass} text-[#FFFFFF] text-[clamp(1.3rem,2.3vw,2rem)] max-w-3xl text-balance leading-[1.38] [text-shadow:0_2px_18px_rgba(0,0,0,0.78)]`}
+                  style={{ opacity: clamp01((beatLocalMs - 70) / 180) }}
+                >
+                  {t(beat.text, lang)}
+                </span>
+                {beat.id === 'p3-carry-it' && (
+                  <span
+                    aria-hidden="true"
+                    className="block h-[2px] w-14 bg-[#B8471E]"
+                    style={{ opacity: clamp01((beatLocalMs - 180) / 220) }}
+                  />
+                )}
+              </div>
             )
           )}
         </div>
@@ -2724,9 +3176,24 @@ export function AboutFilmReel({
         </div>
       )}
 
-      {/* Hard Cut to Pure Black */}
+      {/* Hard Cut to Pure Black (with optional quiet centered wordmark on `end-black`) */}
       {beat.kind === 'black-out' && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 bg-[#000000]" />
+        <div
+          aria-hidden={!beat.text}
+          className="pointer-events-none absolute inset-0 z-20 bg-[#000000] flex items-center justify-center px-6 text-center"
+        >
+          {beat.text && (
+            <div
+              className="flex flex-col items-center gap-4"
+              style={{ opacity: clamp01((beatLocalMs - 300) / 600) }}
+            >
+              <span className="font-brand-wordmark text-[#F5F3EE] text-[clamp(1.6rem,3.6vw,2.8rem)] tracking-[0.34em] uppercase">
+                {t(beat.text, lang)}
+              </span>
+              <span aria-hidden="true" className="block h-[1.5px] w-11 bg-[#B8471E]" />
+            </div>
+          )}
+        </div>
       )}
 
       {/* Screenshot_32-style Liquid Orange/Terracotta Gate Light-Leak + Rising White-Out Burn Wave */}

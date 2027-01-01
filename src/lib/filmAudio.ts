@@ -760,4 +760,44 @@ export class FilmAudioEngine {
       osc.stop(now + 2.08);
     });
   }
+
+  /** Crisp real key-turn + subtle shop-door bell harmonic for the 0.5s J-cut launching `Joy.` right after `Should it?`. */
+  public playDoorOpenChime(): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const lockBuf = this.sfxBuffers.lock;
+    if (lockBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = lockBuf;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(dbfsToGain(-11), now);
+      src.connect(g);
+      g.connect(this.limiter);
+      src.start(now, 0, Math.min(lockBuf.duration, 0.45));
+    }
+
+    // Subtle warm brass shop-door chime harmonic entering cleanly 120ms after the lock click
+    [1046.5, 1568].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + 0.12);
+      const g = ctx.createGain();
+      const peak = dbfsToGain(idx === 0 ? -19 : -27);
+      g.gain.setValueAtTime(0.0001, now + 0.12);
+      g.gain.linearRampToValueAtTime(peak, now + 0.135);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.92);
+      osc.connect(g);
+      g.connect(this.limiter!);
+      osc.start(now + 0.12);
+      osc.stop(now + 0.96);
+    });
+  }
+
+  /** Close, punchy phone-buzz sting breaking the P4 Pass 2 rhythm before snapping into Pass 3. */
+  public playBuzzSting(): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    this.playSfxSample('buzz', -4, 1.04);
+  }
 }
