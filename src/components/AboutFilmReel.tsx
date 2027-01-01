@@ -84,12 +84,68 @@ const P2_STACK_CONFIG: ReadonlyArray<{
   zIndex: number;
   cropScale: number;
   objectPosition: string;
+  gradeShift: string;
 }> = [
-  { id: 'p2-second-cup', left: '12.15%', top: '8.5%', width: '75.7%', height: '81.5%', zIndex: 10, cropScale: 1.06, objectPosition: '56% 42%' },
-  { id: 'p2-missed-dinner', left: '5.8%', top: '8.5%', width: '88.4%', height: '84.5%', zIndex: 16, cropScale: 1.08, objectPosition: '50% 38%' },
-  { id: 'p2-late-again', left: '7.5%', top: '17.0%', width: '85.0%', height: '69.0%', zIndex: 17, cropScale: 1.08, objectPosition: '50% 42%' },
-  { id: 'p2-silent-drive', left: '11.5%', top: '8.0%', width: '77.0%', height: '85.0%', zIndex: 18, cropScale: 1.08, objectPosition: '50% 44%' },
-  { id: 'p2-every-night', left: '3.8%', top: '14.0%', width: '92.4%', height: '72.0%', zIndex: 19, cropScale: 1.1, objectPosition: '44% 36%' },
+  {
+    id: 'p2-second-cup',
+    left: '12.15%',
+    top: '8.5%',
+    width: '75.7%',
+    height: '81.5%',
+    zIndex: 10,
+    cropScale: 1.06,
+    objectPosition: '56% 42%',
+    // Warm amber tungsten dawn
+    gradeShift: 'brightness(0.98) sepia(0.08) hue-rotate(-3deg)',
+  },
+  {
+    id: 'p2-missed-dinner',
+    left: '5.8%',
+    top: '8.5%',
+    width: '88.4%',
+    height: '84.5%',
+    zIndex: 16,
+    cropScale: 1.08,
+    objectPosition: '50% 38%',
+    // Faded cool-olive afternoon stock
+    gradeShift: 'brightness(0.95) saturate(0.88) hue-rotate(5deg)',
+  },
+  {
+    id: 'p2-late-again',
+    left: '7.5%',
+    top: '17.0%',
+    width: '85.0%',
+    height: '69.0%',
+    zIndex: 17,
+    cropScale: 1.08,
+    objectPosition: '50% 42%',
+    // Slightly overexposed golden memory flash
+    gradeShift: 'brightness(1.06) contrast(0.95) sepia(0.11)',
+  },
+  {
+    id: 'p2-silent-drive',
+    left: '11.5%',
+    top: '8.0%',
+    width: '77.0%',
+    height: '85.0%',
+    zIndex: 18,
+    cropScale: 1.08,
+    objectPosition: '50% 44%',
+    // Denser, moodier late-day matte print
+    gradeShift: 'brightness(0.90) contrast(1.06) saturate(0.86) sepia(0.05)',
+  },
+  {
+    id: 'p2-every-night',
+    left: '3.8%',
+    top: '14.0%',
+    width: '92.4%',
+    height: '72.0%',
+    zIndex: 19,
+    cropScale: 1.1,
+    objectPosition: '44% 36%',
+    // Lifted warm highlight flare maximizing shock into cold pre-dawn P2
+    gradeShift: 'brightness(1.09) contrast(0.93) saturate(1.08) sepia(0.04)',
+  },
 ];
 const P2_STACK_IDS = P2_STACK_CONFIG.map((c) => c.id);
 
@@ -436,8 +492,8 @@ export function AboutFilmReel({
             localOffsetSec: 0,
             clipAudioScale: 0,
             clipPath: isBase ? 'url(#atrium-s8-gate)' : undefined,
-            extraFilter: undefined,
-            boxShadow: undefined,
+            extraFilter: cfg.gradeShift,
+            boxShadow: isBase ? undefined : '0 0 0 0.5px rgba(14,12,10,0.45)',
             feathered: false,
             isS8Base: isBase,
             loopInStack: true,
@@ -1037,6 +1093,18 @@ export function AboutFilmReel({
           }
         }
 
+        const isMemorialStack = beat.part === 'p2a' && beat.frameShape === 'nostalgic-8mm';
+        engine.setMemorialBedActive(isMemorialStack);
+        const memLayerIdx = P2_STACK_IDS.indexOf(beat.id);
+        if (isNewBeat && memLayerIdx >= 0) {
+          engine.fireOnce(`mem-gate-${beat.id}`, () => engine.playMemorialGateTick(memLayerIdx));
+        }
+
+        // Cold padlock J-cut creeping under the final 420ms of P2A L4 right before P2 pre-dawn lock
+        if (beat.id === 'p2-every-night' && localMs >= beat.durationMs - 420) {
+          engine.fireOnce('jcut-p2-lock', () => engine.playColdLockJCut());
+        }
+
         // P5 hinge: 0.9s total quiet -> 0.5s key-turn + subtle shop-door chime J-cut launching `Joy.`
         if (beat.id === 'p5-should-it-hold' && localMs >= 900) {
           engine.fireOnce('jcut-joy', () => engine.playDoorOpenChime());
@@ -1090,6 +1158,7 @@ export function AboutFilmReel({
         engine.updatePulse(Boolean(beat.pulse), clamped, beat.pulseVolume ?? 1);
       } else {
         engine?.setProjectorActive(false);
+        engine?.setMemorialBedActive(false);
         engine?.updateStressRiser(false, 0);
         engine?.updatePulse(false, clamped);
       }
@@ -2162,6 +2231,51 @@ export function AboutFilmReel({
                 />
               </div>
 
+              {/* Unified per-layer emulsion veil, chromatic edge fringe & vignette matching L0 on L1–L4 */}
+              {(() => {
+                const activeMemPos = P2_STACK_IDS.indexOf(beat.id);
+                if (activeMemPos < 1) return null;
+                return P2_STACK_CONFIG.slice(1, activeMemPos + 1).map((layer) => (
+                  <div
+                    key={`s8-opt-${layer.id}`}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute overflow-hidden"
+                    style={{
+                      left: layer.left,
+                      top: layer.top,
+                      width: layer.width,
+                      height: layer.height,
+                      zIndex: layer.zIndex,
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background:
+                          'linear-gradient(135deg, rgba(224,206,184,0.12) 0%, rgba(168,180,162,0.05) 48%, rgba(206,188,166,0.10) 100%)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background:
+                          'radial-gradient(ellipse 86% 82% at 50% 50%, rgba(0,0,0,0) 56%, rgba(8,6,5,0.42) 100%)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        boxShadow:
+                          'inset 3px 0 9px rgba(214,120,118,0.20), inset -3px 0 8px rgba(102,144,126,0.15), inset 0 0 24px rgba(18,22,18,0.24)',
+                      }}
+                    />
+                  </div>
+                ));
+              })()}
+
               {/* Unified highlight-visible multiply grain over ALL 5 stacked layers (zero effect on pure #000000 black borders) */}
               <div
                 aria-hidden="true"
@@ -2505,8 +2619,12 @@ export function AboutFilmReel({
       {/* Contained Frame Pinned Side Words (`RAW` / `HONEST` straddling feathered edges, progressive runner build, or 8mm whisper) */}
       {beat.kind === 'contained-clip' && (beat.textLeft || beat.textRight || beat.text) && (
         <div
-          className={`pointer-events-none absolute inset-0 z-[22] flex items-center justify-between ${
-            beat.id === 'a01-manager' ? 'px-[22%] sm:px-[23%]' : 'px-[3.5%]'
+          className={`pointer-events-none absolute inset-0 z-[22] flex justify-between ${
+            beat.frameShape === 'nostalgic-8mm'
+              ? 'items-end pb-[14%] sm:pb-[13.5%] px-[6%]'
+              : beat.id === 'a01-manager'
+                ? 'items-center px-[22%] sm:px-[23%]'
+                : 'items-center px-[3.5%]'
           }`}
         >
           {beat.text ? (
@@ -2514,12 +2632,20 @@ export function AboutFilmReel({
               <span
                 className={`relative inline-block ${
                   beat.frameShape === 'nostalgic-8mm'
-                    ? `${serifClass} text-[#F7F3E8] text-[clamp(1.2rem,2.1vw,1.75rem)] max-w-xl text-balance leading-[1.35] px-4 py-1.5 rounded-[2px] bg-[#161C18]/36 backdrop-blur-[1px] [text-shadow:0_2px_16px_rgba(0,0,0,0.92)]`
+                    ? `${serifClass} text-[#F7F1E2] text-[clamp(1.18rem,2.0vw,1.68rem)] max-w-xl text-balance leading-[1.3] tracking-[0.01em] [text-shadow:0_2px_18px_rgba(0,0,0,0.92),0_1px_4px_rgba(0,0,0,0.85)]`
                     : beat.textStyle === 'serif-italic'
                       ? `${serifClass} text-[#FFFFFF] text-[clamp(1.25rem,2.2vw,1.85rem)] max-w-2xl text-balance leading-[1.35] [text-shadow:0_2px_18px_rgba(0,0,0,0.82)]`
                       : 'font-mono text-[11px] sm:text-[12px] tracking-[0.18em] uppercase text-[#F5F3EE]/95 [text-shadow:0_1px_12px_rgba(0,0,0,0.85)]'
                 }`}
-                style={{ opacity: clamp01((beatLocalMs - 60) / 160) }}
+                style={{
+                  opacity:
+                    beat.frameShape === 'nostalgic-8mm'
+                      ? Math.min(
+                          clamp01((beatLocalMs - 20) / 90),
+                          clamp01((beat.durationMs - beatLocalMs) / 110)
+                        )
+                      : clamp01((beatLocalMs - 60) / 160),
+                }}
               >
                 {t(beat.text, lang)}
                 {beat.id === 'p3-dont-quit' && (

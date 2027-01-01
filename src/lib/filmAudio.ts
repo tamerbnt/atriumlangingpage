@@ -29,6 +29,8 @@ export class FilmAudioEngine {
   private whiteNoise: AudioBuffer | null = null;
   private projGain: GainNode | null = null;
   private projActive = false;
+  private memBedGain: GainNode | null = null;
+  private memBedActive = false;
   private stressGain: GainNode | null = null;
   private stressOsc: OscillatorNode | null = null;
   private steamGain: GainNode | null = null;
@@ -81,6 +83,7 @@ export class FilmAudioEngine {
       this.masterGain.connect(this.ctx.destination);
       this.whiteNoise = createWhiteNoiseBuffer(this.ctx, 1.5);
       this.initProjectorBed();
+      this.initMemorialBed();
       this.initStressBed();
       void this.preloadSfxBuffers();
     }
@@ -126,6 +129,7 @@ export class FilmAudioEngine {
     this.stressNextBeatAt = 0;
     this.stressStep = 0;
     this.setProjectorActive(false);
+    this.setMemorialBedActive(false);
     this.updateStressRiser(false, 0);
   }
 
@@ -133,6 +137,7 @@ export class FilmAudioEngine {
     this.firedCues.clear();
     this.lastPulseStep = -1;
     this.projActive = false;
+    this.memBedActive = false;
     this.stressNextBeatAt = 0;
     if (this.ctx) {
       void this.ctx.close().catch(() => undefined);
@@ -142,6 +147,7 @@ export class FilmAudioEngine {
     this.limiter = null;
     this.whiteNoise = null;
     this.projGain = null;
+    this.memBedGain = null;
     this.stressGain = null;
     this.stressOsc = null;
     this.steamGain = null;
@@ -259,6 +265,62 @@ export class FilmAudioEngine {
     const target = active && !this.muted ? dbfsToGain(-21.5) : 0;
     this.projGain.gain.cancelScheduledValues(now);
     this.projGain.gain.setTargetAtTime(target, now, active ? 0.06 : 0.035);
+  }
+
+  /** Warm, whisper-quiet Super-8 room tone & magnetic tape hiss exclusively under P2A Memorial. */
+  private initMemorialBed(): void {
+    if (!this.ctx || !this.limiter || !this.whiteNoise || this.memBedGain) return;
+    const ctx = this.ctx;
+    this.memBedGain = ctx.createGain();
+    this.memBedGain.gain.value = 0;
+
+    // Soft filtered analog tape hiss (zero harshness, pure warm presence)
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = this.whiteNoise;
+    hiss.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 180;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1150;
+    const hissG = ctx.createGain();
+    hissG.gain.value = 0.28;
+    hiss.connect(hp);
+    hp.connect(lp);
+    lp.connect(hissG);
+    hissG.connect(this.memBedGain);
+
+    // Subtle warm 18fps home-movie projector whisper (gentle low hum + faint pulse)
+    const hum = ctx.createOscillator();
+    hum.type = 'sine';
+    hum.frequency.value = 82;
+    const humG = ctx.createGain();
+    humG.gain.value = 0.14;
+    const pulseLfo = ctx.createOscillator();
+    pulseLfo.type = 'sine';
+    pulseLfo.frequency.value = 18;
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 0.05;
+    pulseLfo.connect(lfoDepth);
+    lfoDepth.connect(humG.gain);
+    hum.connect(humG);
+    humG.connect(this.memBedGain);
+
+    this.memBedGain.connect(this.limiter);
+    hiss.start();
+    hum.start();
+    pulseLfo.start();
+  }
+
+  public setMemorialBedActive(active: boolean): void {
+    if (this.memBedActive === active) return;
+    this.memBedActive = active;
+    if (!this.ctx || !this.memBedGain) return;
+    const now = this.ctx.currentTime;
+    const target = active && !this.muted ? dbfsToGain(-27.5) : 0;
+    this.memBedGain.gain.cancelScheduledValues(now);
+    this.memBedGain.gain.setTargetAtTime(target, now, active ? 0.14 : 0.045);
   }
 
   /** Authentic Academy leader 1000 Hz optical pop + mechanical gate relay click. */
@@ -799,5 +861,82 @@ export class FilmAudioEngine {
   public playBuzzSting(): void {
     if (!this.ready() || !this.ctx || !this.limiter) return;
     this.playSfxSample('buzz', -4, 1.04);
+  }
+
+  /** Intimate Super-8 splice/gate click as each P2A memory print lands into the stack. */
+  public playMemorialGateTick(layerIdx: number): void {
+    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const idx = Math.max(0, Math.min(4, layerIdx));
+
+    // Dry paper/celluloid micro-snap (warmer and softer than the harsh P4 shutter click)
+    const src = ctx.createBufferSource();
+    src.buffer = this.whiteNoise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1120 + idx * 145;
+    bp.Q.value = 2.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(dbfsToGain(-18.5 + idx * 0.45), now + 0.0018);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.limiter);
+    src.start(now, Math.random() * 0.5, 0.045);
+
+    // Subtle wooden projector-gate body thump
+    const body = ctx.createOscillator();
+    body.type = 'sine';
+    body.frequency.setValueAtTime(118 + idx * 8, now);
+    body.frequency.exponentialRampToValueAtTime(48, now + 0.052);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0001, now);
+    bg.gain.linearRampToValueAtTime(dbfsToGain(-19.5 + idx * 0.5), now + 0.0025);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
+    body.connect(bg);
+    bg.connect(this.limiter);
+    body.start(now);
+    body.stop(now + 0.075);
+  }
+
+  /** Cold metal key/padlock J-cut creeping under the final tail of P2A L4 right before P2 pre-dawn lock. */
+  public playColdLockJCut(): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const lockBuf = this.sfxBuffers.lock;
+    if (lockBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = lockBuf;
+      src.playbackRate.value = 0.94;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 260;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(dbfsToGain(-12.5), now + 0.03);
+      g.gain.setValueAtTime(dbfsToGain(-12.5), now + Math.min(lockBuf.duration, 0.34));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(lockBuf.duration, 0.52));
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.limiter);
+      src.start(now, 0, Math.min(lockBuf.duration, 0.55));
+      return;
+    }
+    // Clean metallic transient fallback if sample buffer isn't decoded yet
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(dbfsToGain(-18), now + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    osc.connect(g);
+    g.connect(this.limiter);
+    osc.start(now);
+    osc.stop(now + 0.085);
   }
 }

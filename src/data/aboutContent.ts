@@ -694,11 +694,11 @@ export const FILM_PARTS: ReadonlyArray<{
     label: 'Memorial',
     rules: {
       script: '"A first spark." through "The first yes."',
-      framing: 'Persistent 5-layer Super-8 stack matching reference 89 -> 85 -> 86 -> 87 -> 88 inside locked black rails.',
-      cuts: '1.00s pause then 1.05s / 0.95s / 0.85s / 0.95s / 0.80s stack entries (5.60s total).',
-      sound: 'Quiet room warmth; zero hype music or harsh transitions.',
+      framing: 'Persistent 5-layer Super-8 stack (89 -> 85 -> 86 -> 87 -> 88) with unified edge vignette, chromatic fringe & unboxed lower-third serif.',
+      cuts: '1.00s pause then sculpted 1.22s / 0.88s / 0.72s / 1.08s / 0.70s cadence (5.60s total).',
+      sound: 'Warm Super-8 room tone, intimate gate tick per layer entry, and a cold padlock J-cut bridging into P2.',
       locked: [
-        'Unified faded Super-8 print stock (`memorial-16mm`) across all 5 layers.',
+        'Unified `memorial-16mm` stock + per-memory shoebox exposure/color shift across L0–L4.',
         'Bold rounded left sprocket ear + peeking strips locked to L0 (75.7% width).',
         'Rock-steady frame (zero gate-weave vibration) with highlight-visible grain.',
       ],
@@ -1067,7 +1067,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     id: 'p2-second-cup',
     part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 1050,
+    durationMs: 1220,
     clip: {
       src: FILM_CLIPS.mMem0Spark,
       trimStart: 0.7,
@@ -1092,7 +1092,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     id: 'p2-missed-dinner',
     part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 950,
+    durationMs: 880,
     clip: {
       src: FILM_CLIPS.mMem1People,
       trimStart: 0.25,
@@ -1117,7 +1117,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     id: 'p2-late-again',
     part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 850,
+    durationMs: 720,
     clip: {
       src: FILM_CLIPS.mMem2Win,
       trimStart: 1.0,
@@ -1142,7 +1142,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     id: 'p2-silent-drive',
     part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 950,
+    durationMs: 1080,
     clip: {
       src: FILM_CLIPS.mMem3Hands,
       trimStart: 0.55,
@@ -1167,7 +1167,7 @@ export const ATRIUM_MONTAGE_BEATS: FilmMontageBeat[] = [
     id: 'p2-every-night',
     part: 'p2a',
     kind: 'contained-clip',
-    durationMs: 800,
+    durationMs: 700,
     clip: {
       src: FILM_CLIPS.mMem4FirstYes,
       trimStart: 0.72,
