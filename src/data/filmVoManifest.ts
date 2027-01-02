@@ -1,7 +1,7 @@
 /**
  * Atrium Manifesto Film — English (UK) Narrator Voiceover Manifest.
  *
- * Single consistent voice persona locked across all 27 spoken beats:
+ * Single consistent voice persona locked across all 25 spoken beats:
  * Warm, restrained British (UK RP / soft London) male narrator, early 40s,
  * close-mic studio intimacy, quiet lived-in weariness, zero hype.
  *
@@ -37,259 +37,217 @@ export function getFilmVoUrl(beatId: string): string {
 }
 
 export const FILM_VO_BEATS_EN: ReadonlyArray<FilmVoCueSpec> = [
-  // ── P1 · OPEN ────────────────────────────────────────────────────────────
+  // ── P2 · HOOK & CAMERA LOAD ──────────────────────────────────────────────
   {
-    beatId: 'open-book-question',
+    beatId: 'p2-question',
     spokenText: 'What’s in a business?',
     tone: 'WHISPER',
     direction:
-      'Barely above a whisper, intimate and genuinely curious, soft breathy close-mic stillness as if asking yourself in a quiet room.',
-    delayMs: 320,
+      'Barely above a whisper, intimate and genuinely curious, soft breathy close-mic stillness.',
+    delayMs: 260,
     gainDb: -2.0,
+  },
+  {
+    beatId: 'p2-counter',
+    spokenText: 'It’s never just numbers.',
+    tone: 'HOOK',
+    direction:
+      'Calm, quiet certainty landing right as the analog film counter locks onto 365.',
+    delayMs: 180,
+    gainDb: -1.5,
   },
 
-  // ── P2A · MEMORIAL (short, warm super-8 flashes) ─────────────────────────
+  // ── P3 · MEMORY (12 words across 5.4s = 2.22 w/s) ────────────────────────
   {
-    beatId: 'p2-second-cup',
-    spokenText: 'A first spark.',
+    beatId: 'p3-mem-0',
+    spokenText: 'It’s the spark.',
     tone: 'WARM',
-    direction:
-      'Gentle, warm half-smile in the voice, crisp and concise to fit a brief glowing memory frame.',
-    delayMs: 40,
-    gainDb: -1.5,
-  },
-  {
-    beatId: 'p2-missed-dinner',
-    spokenText: 'The people who stayed.',
-    tone: 'WARM',
-    direction:
-      'Tender, appreciative, slightly quicker but unforced, grounded warmth.',
-    delayMs: 30,
-    gainDb: -1.5,
-  },
-  {
-    beatId: 'p2-late-again',
-    spokenText: 'One quiet win.',
-    tone: 'SOFT',
-    direction:
-      'Soft, understated, brief and fond, zero triumphalism.',
+    direction: 'Warm half-smile in the voice, crisp and intimate over Super-8 film.',
     delayMs: 20,
-    gainDb: -2.0,
+    gainDb: -1.5,
   },
   {
-    beatId: 'p2-silent-drive',
-    spokenText: 'Hands that built it.',
-    tone: 'PROUD',
-    direction:
-      'Quietly proud, respectful, steady warmth, concise cadence.',
-    delayMs: 30,
-    gainDb: -1.0,
+    beatId: 'p3-mem-2',
+    spokenText: 'The hands that built it.',
+    tone: 'WARM',
+    direction: 'Quietly proud, unhurried warmth flowing smoothly over the memory stack.',
+    delayMs: 380,
+    gainDb: -1.2,
   },
   {
-    beatId: 'p2-every-night',
-    spokenText: 'The first yes.',
+    beatId: 'p3-mem-4',
+    spokenText: 'And the first yes.',
     tone: 'BRIGHT',
-    direction:
-      'Lightest, warmest moment in the opening half, gentle lift on "yes", quick and clean.',
-    delayMs: 20,
+    direction: 'Lightest, warmest exhale before the film turns heavy.',
+    delayMs: 1660,
     gainDb: -1.0,
   },
 
-  // ── P2 · THE DAY (shock hinge + tightening vice + hollow car) ────────────
+  // ── P4 · THE WEIGHT ──────────────────────────────────────────────────────
   {
-    beatId: 'p2-then-it-grew',
-    spokenText: 'Then... <breath> it grew.',
-    tone: 'SHOCK',
-    direction:
-      'Dead flat, startlingly calm after the warm memories. Deliver "Then" quietly, pause briefly, then drop lower and heavier on "it grew." like a sobering fact.',
-    delayMs: 40,
+    beatId: 'p4-beam',
+    spokenText: 'Then it grew. <breath> And nobody warned you.',
+    tone: 'HEAVY',
+    direction: 'Dead flat, startlingly calm after the warm memories. Heavy drop on "nobody warned you."',
+    delayMs: 180,
     gainDb: -0.5,
   },
   {
-    beatId: 'p2-late-nights',
-    spokenText: 'Late nights.',
+    beatId: 'p4-tide',
+    spokenText: 'Some days it’s quiet.',
     tone: 'COLD',
-    direction:
-      'Cooler, drier, clipped and matter-of-fact, stripped of nostalgia.',
-    delayMs: 40,
-    gainDb: -1.5,
+    direction: 'Cool, still, understated.',
+    delayMs: 120,
+    gainDb: -1.2,
   },
   {
-    beatId: 'p2-cold-coffee',
-    spokenText: 'Cold coffee.',
-    tone: 'COLD',
-    direction:
-      'Flat, brisk, exhausted understatement, exact quiet cadence.',
-    delayMs: 30,
-    gainDb: -1.5,
+    beatId: 'p4-iron',
+    spokenText: 'Some days it takes everything.',
+    tone: 'IMPACT',
+    direction: 'Tight, grounded weight on "everything." Zero shouting.',
+    delayMs: 100,
+    gainDb: -0.5,
   },
   {
-    beatId: 'p2-missed-dinners',
-    spokenText: 'Missed dinners.',
-    tone: 'COLD',
-    direction:
-      'Slightly slower, quiet sting beneath the flat tone, holding back emotion.',
-    delayMs: 60,
+    beatId: 'p4-storm',
+    spokenText: 'Some days it follows you home —',
+    tone: 'TIGHT',
+    direction: 'Low, relentless, hanging on the dash into the water shot.',
+    delayMs: 120,
+    gainDb: -0.8,
+  },
+  {
+    beatId: 'p4-water',
+    spokenText: 'even when you swear you left it at the door.',
+    tone: 'HOLLOW',
+    direction: 'Tired honesty, quiet close-mic ache, unhurried.',
+    delayMs: 140,
     gainDb: -1.0,
   },
   {
-    beatId: 'p2-forgot-yourself',
-    spokenText: 'And somewhere along the way… <breath> you forgot yourself.',
-    tone: 'HOLLOW',
-    direction:
-      'Hollow, deeply tired, reflective quiet ache. Let a small silent beat sit at the ellipsis, then whisper "you forgot yourself" gently with zero self-pity.',
+    beatId: 'p4-carry',
+    spokenText: 'You just carry it.',
+    tone: 'PEAK',
+    direction: 'Deepest gravity of the first half — quiet, steady, devastating.',
+    delayMs: 160,
+    gainDb: 0.0,
+  },
+
+  // ── P6 · HELP & TURN ─────────────────────────────────────────────────────
+  {
+    beatId: 'p6-hinge',
+    spokenText: 'Stop for a second. <breath> Look at you.',
+    tone: 'HINGE',
+    direction: 'Tender, direct, like a trusted friend speaking across a quiet table.',
     delayMs: 420,
     gainDb: -1.0,
   },
   {
-    beatId: 'p2-still-open',
-    spokenText: 'Still, you open it.',
-    tone: 'QUIET',
-    direction:
-      'Quiet stubborn honesty, soft recognition, warm gravel in the throat.',
-    delayMs: 180,
-    gainDb: -1.0,
+    beatId: 'p6-hands',
+    spokenText: 'You built it.',
+    tone: 'WARM',
+    direction: 'Grounded warmth and quiet respect.',
+    delayMs: 100,
+    gainDb: -0.8,
   },
   {
-    beatId: 'p2-dont-you',
-    spokenText: 'Don’t you?',
-    tone: 'WHISPER',
-    direction:
-      'Intimate close-mic half-whisper, tender knowing question—like a friend looking straight into your eyes.',
-    delayMs: 160,
-    gainDb: -2.0,
-  },
-
-  // ── P3 · THE WEIGHT ──────────────────────────────────────────────────────
-  {
-    beatId: 'p3-people-wait',
-    spokenText: 'People wait on you.',
-    tone: 'HEAVY',
-    direction:
-      'Low, heavy, steady weight on every syllable. No rush, no anger—pure responsibility.',
+    beatId: 'p6-lake',
+    spokenText: 'You don’t have to disappear inside it.',
+    tone: 'OPEN',
+    direction: 'Clear daylight relief entering the voice.',
     delayMs: 140,
     gainDb: -0.5,
   },
   {
-    beatId: 'p3-one-call',
-    spokenText: 'One call.',
-    tone: 'TIGHT',
-    direction:
-      'Tight, low, crisp, controlled tension.',
-    delayMs: 60,
-    gainDb: -0.5,
-  },
-  {
-    beatId: 'p3-whole-week',
-    spokenText: 'Whole week gone.',
-    tone: 'TIGHT',
-    direction:
-      'Clipped, weary disbelief, descending pitch on "gone."',
-    delayMs: 60,
-    gainDb: -0.5,
-  },
-  {
-    beatId: 'p3-dont-quit',
-    spokenText: 'You don’t quit.',
-    tone: 'STEADY',
-    direction:
-      'Calm, immovable grit, quiet respect.',
+    beatId: 'p6-curtain',
+    spokenText: 'It shouldn’t break when you rest.',
+    tone: 'HONEST',
+    direction: 'Candid, calm, deeply reassuring.',
     delayMs: 120,
     gainDb: -0.5,
   },
   {
-    beatId: 'p3-2am-3am',
-    spokenText: 'Two A.M. ... Three A.M.',
-    tone: 'TIGHT',
-    direction:
-      'Bleary, hushed, close to the ear, flat sleepless cadence.',
-    delayMs: 80,
-    gainDb: -1.5,
+    beatId: 'p6-should-it',
+    spokenText: 'Should it?',
+    tone: 'SMILE',
+    direction: 'Soft knowing smile right before the door chime.',
+    delayMs: 40,
+    gainDb: -1.2,
   },
   {
-    beatId: 'p3-dont-sleep',
-    spokenText: 'You don’t sleep.',
-    tone: 'HEAVY',
-    direction:
-      'Heavy exhale beneath the words, quiet, numb exhaustion.',
-    delayMs: 100,
-    gainDb: -1.0,
-  },
-  {
-    beatId: 'p3-carry-it',
-    spokenText: 'You just carry it.',
-    tone: 'PEAK',
-    direction:
-      'Deepest emotional gravity in the first half—quietly devastating, firm, never shouted, raw stillness.',
-    delayMs: 180,
-    gainDb: 0.0,
-  },
-
-  // ── P5 · TURN & PROOF ────────────────────────────────────────────────────
-  {
-    beatId: 'p5-not-just-you-a',
-    spokenText: 'It doesn’t have to be just you.',
-    tone: 'WARM',
-    direction:
-      'Warm daylight relief entering the room after total silence. Gentle, clear, deeply reassuring.',
-    delayMs: 260,
-    gainDb: -0.5,
-  },
-  {
-    beatId: 'p5-not-just-you-b',
-    spokenText:
-      'You started it. That doesn’t mean you carry it alone. And it shouldn’t fall apart the moment you let someone help. <breath> Should it?',
-    tone: 'HONEST',
-    direction:
-      'Conversational, calm, candid British honesty. Let each short sentence breathe naturally, slight knowing smile before a soft "Should it?"',
-    delayMs: 160,
-    gainDb: -0.5,
-  },
-  {
-    beatId: 'p5-joy',
+    beatId: 'p6-joy',
     spokenText: 'Joy.',
     tone: 'OPEN',
-    direction:
-      'Simple, open, luminous single word—genuine breath behind it, zero hype.',
-    delayMs: 220,
+    direction: 'Simple, open, luminous single word.',
+    delayMs: 100,
     gainDb: -0.5,
   },
   {
-    beatId: 'p5-relief',
+    beatId: 'p6-relief',
     spokenText: 'Relief.',
     tone: 'OPEN',
-    direction:
-      'An exhale made audible—shoulders dropping, soft warmth.',
-    delayMs: 220,
+    direction: 'An audible exhale — shoulders dropping.',
+    delayMs: 100,
     gainDb: -0.5,
   },
   {
-    beatId: 'p5-pride',
+    beatId: 'p6-pride',
     spokenText: 'Pride.',
     tone: 'OPEN',
-    direction:
-      'Grounded, calm, earned dignity—warm and sure.',
-    delayMs: 220,
+    direction: 'Grounded, earned dignity.',
+    delayMs: 100,
     gainDb: -0.5,
   },
-
-  // ── P6 · RETURN & BOOK ───────────────────────────────────────────────────
   {
-    beatId: 'p6-return',
-    spokenText: 'We built something you can always return to.',
+    beatId: 'p6-eyes',
+    spokenText: '…and your own name back.',
     tone: 'RESOLVE',
-    direction:
-      'Warmest, clearest resolve in the entire film—the sole "we" spoken humbly, like handing someone their own keys back.',
-    delayMs: 260,
+    direction: 'Intimate, eye-to-eye stillness starting slightly early as a J-cut.',
+    delayMs: 0,
+    gainDb: -0.2,
+  },
+
+  // ── P7 · WE (sole "we") ──────────────────────────────────────────────────
+  {
+    beatId: 'p7-wall',
+    spokenText: 'That’s what we fight for.',
+    tone: 'SNAP',
+    direction: 'Crisp, humble resolve — the sole "we" in the entire film.',
+    delayMs: 100,
     gainDb: 0.0,
   },
+  {
+    beatId: 'p7-hold',
+    spokenText: 'Systems that hold.',
+    tone: 'STEADY',
+    direction: 'Calm, dependable strength.',
+    delayMs: 140,
+    gainDb: -0.5,
+  },
+  {
+    beatId: 'p7-stay',
+    spokenText: 'Teams that stay.',
+    tone: 'WARM',
+    direction: 'Warm, loyal clarity.',
+    delayMs: 140,
+    gainDb: -0.5,
+  },
+  {
+    beatId: 'p7-life',
+    spokenText: 'A life that’s yours.',
+    tone: 'EXHALE',
+    direction: 'Soft, spacious, quiet completion.',
+    delayMs: 180,
+    gainDb: -0.8,
+  },
+
+  // ── P8 · END ─────────────────────────────────────────────────────────────
   {
     beatId: 'e2-ledger-finale',
     spokenText: 'Now… <breath> remember yourself.',
     tone: 'WHISPER',
-    direction:
-      'Intimate closing whisper, tender and unhurried, echoing the opening stillness before fading into pure silence.',
-    delayMs: 260,
+    direction: 'Intimate closing whisper echoing the opening stillness before pure silence.',
+    delayMs: 1500,
     gainDb: -1.5,
   },
 ];

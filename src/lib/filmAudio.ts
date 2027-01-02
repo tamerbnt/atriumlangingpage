@@ -25,6 +25,7 @@ function createWhiteNoiseBuffer(ctx: AudioContext, seconds = 1.5): AudioBuffer {
 export class FilmAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private hushGain: GainNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
   private whiteNoise: AudioBuffer | null = null;
   private projGain: GainNode | null = null;
@@ -37,6 +38,8 @@ export class FilmAudioEngine {
   private steamFilter: BiquadFilterNode | null = null;
   private stressNextBeatAt = 0;
   private stressStep = 0;
+  private hushTimeoutId: number | null = null;
+  private activeOneShotNodes: Array<AudioScheduledSourceNode> = [];
   private sfxBuffers: Partial<Record<'lock' | 'buzz' | 'phonedrop' | 'espresso', AudioBuffer>> = {};
   private sfxLoadingStarted = false;
   private voBuffers = new Map<string, AudioBuffer>();
@@ -77,6 +80,9 @@ export class FilmAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : 1;
 
+      this.hushGain = this.ctx.createGain();
+      this.hushGain.gain.value = 1;
+
       this.limiter = this.ctx.createDynamicsCompressor();
       this.limiter.threshold.value = -8;
       this.limiter.knee.value = 6;
@@ -84,7 +90,8 @@ export class FilmAudioEngine {
       this.limiter.attack.value = 0.002;
       this.limiter.release.value = 0.12;
 
-      this.limiter.connect(this.masterGain);
+      this.limiter.connect(this.hushGain);
+      this.hushGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
       this.whiteNoise = createWhiteNoiseBuffer(this.ctx, 1.5);
       this.initProjectorBed();
@@ -128,11 +135,33 @@ export class FilmAudioEngine {
     );
   }
 
+  private stopScheduledOneShots(): void {
+    if (this.hushTimeoutId !== null) {
+      window.clearTimeout(this.hushTimeoutId);
+      this.hushTimeoutId = null;
+    }
+    for (const node of this.activeOneShotNodes) {
+      try {
+        node.stop();
+        node.disconnect();
+      } catch {
+        // Ignore already-stopped nodes
+      }
+    }
+    this.activeOneShotNodes = [];
+    if (this.ctx && this.hushGain) {
+      const now = this.ctx.currentTime;
+      this.hushGain.gain.cancelScheduledValues(now);
+      this.hushGain.gain.setTargetAtTime(1, now, 0.025);
+    }
+  }
+
   public resetTimeline(): void {
     this.firedCues.clear();
     this.lastPulseStep = -1;
     this.stressNextBeatAt = 0;
     this.stressStep = 0;
+    this.stopScheduledOneShots();
     this.stopVo();
     this.setProjectorActive(false);
     this.setMemorialBedActive(false);
@@ -145,12 +174,14 @@ export class FilmAudioEngine {
     this.projActive = false;
     this.memBedActive = false;
     this.stressNextBeatAt = 0;
+    this.stopScheduledOneShots();
     this.stopVo();
     if (this.ctx) {
       void this.ctx.close().catch(() => undefined);
     }
     this.ctx = null;
     this.masterGain = null;
+    this.hushGain = null;
     this.limiter = null;
     this.whiteNoise = null;
     this.projGain = null;
@@ -949,6 +980,328 @@ export class FilmAudioEngine {
     osc.stop(now + 0.085);
   }
 
+  // ── Final Shot Bible Dynamic Cues ────────────────────────────────────────
+
+  /** Tracks scheduled source nodes so resetTimeline()/dispose() stops long swells cleanly. */
+  private trackOneShot(node: AudioScheduledSourceNode): void {
+    this.activeOneShotNodes.push(node);
+    node.onended = () => {
+      const idx = this.activeOneShotNodes.indexOf(node);
+      if (idx >= 0) this.activeOneShotNodes.splice(idx, 1);
+    };
+  }
+
+  /**
+   * 0.30s dynamic hush dip (-38 dB) on the SFX/bed bus right before key impacts
+   * (23.8s EVERYTHING, 35.1s thermal-rage, 46.3s heart thump, 64.5s steady eyes).
+   * Never touches masterGain mute state or the close-mic VO stream.
+   */
+  public playHush(durationSec = 0.3): void {
+    if (!this.ready() || !this.ctx || !this.hushGain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const dur = Math.max(0.08, durationSec);
+    this.hushGain.gain.cancelScheduledValues(now);
+    this.hushGain.gain.setTargetAtTime(dbfsToGain(-38), now, 0.018);
+    if (this.hushTimeoutId !== null) window.clearTimeout(this.hushTimeoutId);
+    this.hushTimeoutId = window.setTimeout(() => {
+      this.hushTimeoutId = null;
+      if (!this.ctx || !this.hushGain) return;
+      this.hushGain.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.hushGain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.035);
+    }, Math.round(dur * 1000));
+  }
+
+  /** Super-8 camera latch click -> short sprocketed whir -> firm gate lock synced to 000 -> 365. */
+  public playCameraLoad(): void {
+    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // 1. Initial brass latch click
+    const latch = ctx.createBufferSource();
+    latch.buffer = this.whiteNoise;
+    const lBp = ctx.createBiquadFilter();
+    lBp.type = 'bandpass';
+    lBp.frequency.value = 1650;
+    lBp.Q.value = 2.8;
+    const lGain = ctx.createGain();
+    lGain.gain.setValueAtTime(0.0001, now);
+    lGain.gain.linearRampToValueAtTime(dbfsToGain(-13.5), now + 0.002);
+    lGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    latch.connect(lBp);
+    lBp.connect(lGain);
+    lGain.connect(this.limiter);
+    latch.start(now, 0.1, 0.055);
+    this.trackOneShot(latch);
+
+    // 2. Short sprocketed whir across the counter roll (~1.9s)
+    const whir = ctx.createBufferSource();
+    whir.buffer = this.whiteNoise;
+    whir.loop = true;
+    const wBp = ctx.createBiquadFilter();
+    wBp.type = 'bandpass';
+    wBp.frequency.setValueAtTime(420, now + 0.06);
+    wBp.frequency.linearRampToValueAtTime(760, now + 1.5);
+    wBp.frequency.linearRampToValueAtTime(320, now + 2.02);
+    wBp.Q.value = 2.1;
+
+    const wGain = ctx.createGain();
+    wGain.gain.setValueAtTime(0.0001, now + 0.06);
+    wGain.gain.linearRampToValueAtTime(dbfsToGain(-21.5), now + 0.18);
+    wGain.gain.setValueAtTime(dbfsToGain(-20), now + 1.65);
+    wGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.04);
+
+    const sprock = ctx.createOscillator();
+    sprock.type = 'square';
+    sprock.frequency.setValueAtTime(14, now + 0.06);
+    sprock.frequency.linearRampToValueAtTime(24, now + 1.5);
+    const spLp = ctx.createBiquadFilter();
+    spLp.type = 'lowpass';
+    spLp.frequency.value = 45;
+    const spDepth = ctx.createGain();
+    spDepth.gain.value = 0.032;
+    sprock.connect(spLp);
+    spLp.connect(spDepth);
+    spDepth.connect(wGain.gain);
+
+    whir.connect(wBp);
+    wBp.connect(wGain);
+    wGain.connect(this.limiter);
+    whir.start(now + 0.06);
+    whir.stop(now + 2.08);
+    sprock.start(now + 0.06);
+    sprock.stop(now + 2.08);
+    this.trackOneShot(whir);
+    this.trackOneShot(sprock);
+
+    // 3. Firm gate lock clack at 365 (~2.02s)
+    const tLock = now + 2.02;
+    const lockOsc = ctx.createOscillator();
+    lockOsc.type = 'triangle';
+    lockOsc.frequency.setValueAtTime(210, tLock);
+    lockOsc.frequency.exponentialRampToValueAtTime(58, tLock + 0.06);
+    const lockG = ctx.createGain();
+    lockG.gain.setValueAtTime(0.0001, tLock);
+    lockG.gain.linearRampToValueAtTime(dbfsToGain(-12.5), tLock + 0.002);
+    lockG.gain.exponentialRampToValueAtTime(0.0001, tLock + 0.085);
+    lockOsc.connect(lockG);
+    lockG.connect(this.limiter);
+    lockOsc.start(tLock);
+    lockOsc.stop(tLock + 0.095);
+    this.trackOneShot(lockOsc);
+  }
+
+  /** Soft filtered rain hiss creeping in early as a J-cut before `p4-storm` (26.3s). */
+  public playRainJCut(): void {
+    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.whiteNoise;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(920, now);
+    bp.frequency.linearRampToValueAtTime(1480, now + 0.9);
+    bp.Q.value = 0.7;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(dbfsToGain(-23), now + 0.55);
+    g.gain.setValueAtTime(dbfsToGain(-22), now + 1.8);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 2.9);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.limiter);
+    src.start(now);
+    src.stop(now + 2.95);
+    this.trackOneShot(src);
+  }
+
+  /** Soft tactile parchment slide + subtle low tension string bed synced to the #F5F2EC `control` card (33.1s). */
+  public playPaperSlide(): void {
+    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.whiteNoise;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1600, now);
+    bp.frequency.exponentialRampToValueAtTime(720, now + 1.45);
+    bp.Q.value = 1.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(dbfsToGain(-26), now + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.limiter);
+    src.start(now);
+    src.stop(now + 1.56);
+    this.trackOneShot(src);
+
+    // Subtle low tension string underneath while `control` slips off the page (-24 -> -34 dB)
+    const strOsc = ctx.createOscillator();
+    strOsc.type = 'triangle';
+    strOsc.frequency.setValueAtTime(110, now);
+    strOsc.frequency.linearRampToValueAtTime(103.8, now + 1.9);
+    const strLp = ctx.createBiquadFilter();
+    strLp.type = 'lowpass';
+    strLp.frequency.value = 340;
+    const strG = ctx.createGain();
+    strG.gain.setValueAtTime(0.0001, now);
+    strG.gain.linearRampToValueAtTime(dbfsToGain(-24.5), now + 0.22);
+    strG.gain.exponentialRampToValueAtTime(dbfsToGain(-38), now + 1.85);
+    strG.gain.linearRampToValueAtTime(0.0001, now + 1.98);
+    strOsc.connect(strLp);
+    strLp.connect(strG);
+    strG.connect(this.limiter);
+    strOsc.start(now);
+    strOsc.stop(now + 2.02);
+    this.trackOneShot(strOsc);
+  }
+
+  /**
+   * -13 dB sub-bass thump + low-pass EQ sweep (~1000Hz -> 220Hz) driving
+   * `STILL AWAKE x4` on `b22_heart.mp4` (46.3s–47.5s).
+   */
+  public playLowPassHeart(durationSec = 1.2): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1000, now);
+    lp.frequency.exponentialRampToValueAtTime(220, now + Math.max(0.4, durationSec));
+    lp.Q.value = 1.4;
+    lp.connect(this.limiter);
+
+    const beats = [0, 0.24, 0.56, 0.80];
+    beats.forEach((off, i) => {
+      const t = now + off;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(i % 2 === 0 ? 112 : 84, t);
+      osc.frequency.exponentialRampToValueAtTime(34, t + 0.22);
+      const g = ctx.createGain();
+      const db = i === 0 ? -11.5 : i % 2 === 0 ? -13 : -16.5;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(dbfsToGain(db), t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      osc.connect(g);
+      g.connect(lp);
+      osc.start(t);
+      osc.stop(t + 0.28);
+      this.trackOneShot(osc);
+    });
+  }
+
+  /** 1.5s warm analog bass/guitar riser (-33 -> -15.8 dB) from 51.3s into 52.8s. */
+  public playBassRiser(durationSec = 1.5): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const dur = Math.max(0.6, durationSec);
+
+    [82.41, 123.47, 164.81].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(160, now);
+      lp.frequency.exponentialRampToValueAtTime(680, now + dur);
+
+      const g = ctx.createGain();
+      const startG = dbfsToGain(-33 - idx * 3);
+      const endG = dbfsToGain(-15.8 - idx * 3.5);
+      g.gain.setValueAtTime(startG, now);
+      g.gain.exponentialRampToValueAtTime(endG, now + dur);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.08);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.limiter!);
+      osc.start(now);
+      osc.stop(now + dur + 0.1);
+      this.trackOneShot(osc);
+    });
+  }
+
+  /** 0.15s inhale dip -> crisp full-spectrum percussion snap returning on `p7-wall` (66.9s). */
+  public playSnapGroove(): void {
+    if (!this.ready() || !this.ctx || !this.limiter || !this.whiteNoise) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Crisp rim/snare transient
+    const src = ctx.createBufferSource();
+    src.buffer = this.whiteNoise;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1400;
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.0001, now);
+    sg.gain.linearRampToValueAtTime(dbfsToGain(-14), now + 0.002);
+    sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    src.connect(hp);
+    hp.connect(sg);
+    sg.connect(this.limiter);
+    src.start(now, 0.2, 0.12);
+    this.trackOneShot(src);
+
+    // Warm kick body underneath
+    const kick = ctx.createOscillator();
+    kick.type = 'sine';
+    kick.frequency.setValueAtTime(128, now);
+    kick.frequency.exponentialRampToValueAtTime(46, now + 0.14);
+    const kg = ctx.createGain();
+    kg.gain.setValueAtTime(0.0001, now);
+    kg.gain.linearRampToValueAtTime(dbfsToGain(-11.5), now + 0.004);
+    kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    kick.connect(kg);
+    kg.connect(this.limiter);
+    kick.start(now);
+    kick.stop(now + 0.22);
+    this.trackOneShot(kick);
+  }
+
+  /** One fading warm chord (-20 -> -50 dB -> silence) underneath Part 8 (75.8s). */
+  public playEndingChord(durationSec = 9.4): void {
+    if (!this.ready() || !this.ctx || !this.limiter) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const dur = Math.max(2, durationSec);
+
+    [110.0, 164.81, 220.0, 277.18].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(520, now);
+      lp.frequency.exponentialRampToValueAtTime(190, now + dur);
+
+      const g = ctx.createGain();
+      const peak = dbfsToGain(-20 - idx * 3.5);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(dbfsToGain(-50), now + dur * 0.92);
+      g.gain.linearRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.limiter!);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+      this.trackOneShot(osc);
+    });
+  }
+
   // ── English (UK) Narrator Voiceover Playback ─────────────────────────────
 
   public setVoEnabled(enabled: boolean): void {
@@ -992,14 +1345,15 @@ export class FilmAudioEngine {
 
   public stopVo(): void {
     if (this.voSource) {
+      const src = this.voSource;
+      this.voSource = null;
       try {
-        this.voSource.onended = null;
-        this.voSource.stop();
-        this.voSource.disconnect();
+        src.onended = null;
+        src.stop();
+        src.disconnect();
       } catch {
         // Ignore already-stopped source nodes
       }
-      this.voSource = null;
     }
     this.voActiveBeatId = null;
   }
