@@ -6,6 +6,8 @@ import {
   ChevronDown,
   Lock,
   Maximize2,
+  Mic,
+  MicOff,
   Minimize2,
   Pause,
   Play,
@@ -25,6 +27,7 @@ import {
   PROOF_COLLAGE_IMAGES,
   SCRIPT_VO_CUES,
 } from '../data/aboutContent';
+import { FILM_VO_BEATS_EN, FILM_VO_MAP_EN } from '../data/filmVoManifest';
 import { t } from '../data/content';
 import { FilmAudioEngine } from '../lib/filmAudio';
 import { Language } from '../types';
@@ -293,6 +296,21 @@ export function AboutFilmReel({
   const [soundMuted, setSoundMuted] = useState<boolean>(false);
   const [audioUnlocked, setAudioUnlocked] = useState<boolean>(false);
   const [showScript, setShowScript] = useState<boolean>(true);
+  const [voEnabled, setVoEnabled] = useState<boolean>(true);
+  const [voStatus, setVoStatus] = useState<{
+    configured: boolean;
+    total: number;
+    generated: string[];
+    missing: string[];
+  }>({
+    configured: false,
+    total: FILM_VO_BEATS_EN.length,
+    generated: [],
+    missing: FILM_VO_BEATS_EN.map((c) => c.beatId),
+  });
+  const [voGenerating, setVoGenerating] = useState<boolean>(false);
+  const [voGenProgress, setVoGenProgress] = useState<{ done: number; total: number } | null>(null);
+  const [voError, setVoError] = useState<string | null>(null);
   const [rulesOpen, setRulesOpen] = useState<boolean>(false);
   const [inspectedRulePart, setInspectedRulePart] = useState<FilmPartId>('p1');
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -311,6 +329,8 @@ export function AboutFilmReel({
   const rulesOpenRef = useRef<boolean>(false);
   const rulesNavRef = useRef<HTMLElement | null>(null);
   rulesOpenRef.current = rulesOpen;
+  const voEnabledRef = useRef<boolean>(true);
+  voEnabledRef.current = voEnabled;
   const audioRef = useRef<FilmAudioEngine | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const videoSlotRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -1110,6 +1130,18 @@ export function AboutFilmReel({
           engine.fireOnce('jcut-joy', () => engine.playDoorOpenChime());
         }
 
+        // English (UK) close-mic narrator voiceover synced to exact beat cues
+        const voSpec = lang === 'en' ? FILM_VO_MAP_EN[beat.id] : undefined;
+        if (voSpec && voEnabledRef.current && localMs >= voSpec.delayMs) {
+          engine.fireOnce(`vo-${beat.id}`, () => {
+            engine.playVoClip(
+              beat.id,
+              Math.max(0, (localMs - voSpec.delayMs) / 1000),
+              voSpec.gainDb
+            );
+          });
+        }
+
         // Exact reference typewriter ticks (0.0s–0.7s clicks -> silence)
         if (beat.kind === 'ref-question') {
           if (localMs < 760) {
@@ -1167,7 +1199,13 @@ export function AboutFilmReel({
       if (grainRef.current) {
         let gOpacity = 0.24;
         let gTick = 92;
-        if (beat.id === 'dead-stop-silence' || beat.id === 'p5-should-it-hold' || beat.id === 'open-book-breath') {
+        if (
+          beat.id === 'dead-stop-silence' ||
+          beat.id === 'p5-should-it-hold' ||
+          beat.id === 'open-book-breath' ||
+          beat.id === 'p2-guillotine' ||
+          beat.id === 'p2-then-it-grew'
+        ) {
           gOpacity = 0;
           gTick = 200;
         } else if (beat.id === 'epilogue-exhale' || beat.id === 'question-pause') {
@@ -1340,6 +1378,7 @@ export function AboutFilmReel({
           setPlaying(false);
           setFinished(true);
           setHudVisible(true);
+          audioRef.current?.stopVo();
           audioRef.current?.updateStressRiser(false, 0);
           audioRef.current?.updatePulse(false, timeline.totalMs);
           onFilmComplete();
@@ -1418,12 +1457,90 @@ export function AboutFilmReel({
     } else {
       engine.setMuted(true);
       setSoundMuted(true);
+      engine.stopVo();
       engine.setProjectorActive(false);
       engine.updateStressRiser(false, 0);
       engine.updatePulse(false, elapsedRef.current);
     }
     wakeHud();
   }, [audioUnlocked, beats, soundMuted, wakeHud]);
+
+  // Fetch cached UK voiceover status once on mount
+  useEffect(() => {
+    let active = true;
+    void fetch('/api/film-vo/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.ok) return;
+        setVoStatus({
+          configured: Boolean(data.configured),
+          total: Number(data.total) || FILM_VO_BEATS_EN.length,
+          generated: Array.isArray(data.generated) ? data.generated : [],
+          missing: Array.isArray(data.missing) ? data.missing : [],
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Preload cached UK narrator clips once audio is unlocked in English
+  useEffect(() => {
+    const engine = audioRef.current;
+    if (!engine) return;
+    engine.setVoEnabled(voEnabled && lang === 'en');
+    if (!playing || finished || lang !== 'en' || !voEnabled || soundMuted) {
+      engine.stopVo();
+      return;
+    }
+    if (audioUnlocked && voStatus.generated.length > 0) {
+      engine.preloadVoClips(voStatus.generated);
+    }
+  }, [audioUnlocked, finished, lang, playing, soundMuted, voEnabled, voStatus.generated]);
+
+  const handleGenerateVo = useCallback(async () => {
+    if (voGenerating) return;
+    const queue = voStatus.missing.length > 0 ? [...voStatus.missing] : FILM_VO_BEATS_EN.map((c) => c.beatId);
+    setVoError(null);
+    setVoGenerating(true);
+    setVoGenProgress({ done: 0, total: queue.length });
+
+    try {
+      const doneIds = new Set(voStatus.generated);
+      for (let i = 0; i < queue.length; i++) {
+        const beatId = queue[i];
+        const res = await fetch('/api/film-vo/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ beatId }),
+        });
+        const payload = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          url?: string;
+          message?: string;
+        } | null;
+
+        if (!res.ok || !payload?.ok) {
+          throw new Error(payload?.message || 'Unable to generate UK narrator voiceover.');
+        }
+
+        doneIds.add(beatId);
+        if (payload.url) {
+          void audioRef.current?.loadVoClip(beatId, payload.url);
+        }
+        const generated = Array.from(doneIds);
+        const missing = FILM_VO_BEATS_EN.map((c) => c.beatId).filter((id) => !doneIds.has(id));
+        setVoStatus((prev) => ({ ...prev, configured: true, generated, missing }));
+        setVoGenProgress({ done: i + 1, total: queue.length });
+      }
+      setVoEnabled(true);
+    } catch (err) {
+      setVoError(err instanceof Error ? err.message : 'Voiceover generation failed.');
+    } finally {
+      setVoGenerating(false);
+    }
+  }, [voGenerating, voStatus.generated, voStatus.missing]);
 
   const seekToBeat = useCallback(
     (targetIdx: number) => {
@@ -2961,7 +3078,12 @@ export function AboutFilmReel({
               <div className="flex flex-col items-center gap-3">
                 <span
                   className={`${serifClass} text-[#FFFFFF] text-[clamp(1.3rem,2.3vw,2rem)] max-w-3xl text-balance leading-[1.38] [text-shadow:0_2px_18px_rgba(0,0,0,0.78)]`}
-                  style={{ opacity: clamp01((beatLocalMs - 70) / 180) }}
+                  style={{
+                    opacity:
+                      beat.id === 'p2-forgot-yourself'
+                        ? clamp01((beatLocalMs - 520) / 420)
+                        : clamp01((beatLocalMs - 70) / 180),
+                  }}
                 >
                   {t(beat.text, lang)}
                 </span>
@@ -3289,22 +3411,55 @@ export function AboutFilmReel({
         </div>
       )}
 
-      {/* Hard Cut to Pure Black (with optional quiet centered wordmark on `end-black`) */}
+      {/* Hard Cut to Pure Black (staged "Then / it grew." card or quiet centered wordmark on `end-black`) */}
       {beat.kind === 'black-out' && (
         <div
           aria-hidden={!beat.text}
           className="pointer-events-none absolute inset-0 z-20 bg-[#000000] flex items-center justify-center px-6 text-center"
         >
-          {beat.text && (
-            <div
-              className="flex flex-col items-center gap-4"
-              style={{ opacity: clamp01((beatLocalMs - 300) / 600) }}
-            >
-              <span className="font-brand-wordmark text-[#F5F3EE] text-[clamp(1.6rem,3.6vw,2.8rem)] tracking-[0.34em] uppercase">
-                {t(beat.text, lang)}
-              </span>
-              <span aria-hidden="true" className="block h-[1.5px] w-11 bg-[#B8471E]" />
-            </div>
+          {beat.id === 'p2-then-it-grew' && beat.textLeft && beat.textRight ? (
+            (() => {
+              const thenOpacity = clamp01(beatLocalMs / 160);
+              const grewRaw = clamp01((beatLocalMs - 760) / 1450);
+              const grewEase = 1 - Math.pow(1 - grewRaw, 3);
+              const grewOpacity = clamp01((beatLocalMs - 760) / 280);
+              const thenRecede = 1 - grewOpacity * 0.42;
+              const grewScale = 0.82 + grewEase * 0.46;
+              const grewY = (1 - grewEase) * 12;
+              const grewTracking = 0.005 + grewEase * 0.045;
+              return (
+                <div className="flex flex-col items-center justify-center gap-3 sm:gap-4 select-none">
+                  <span
+                    className={`${serifClass} text-[#F5F3EE] text-[clamp(1.15rem,2vw,1.65rem)] tracking-[0.02em] leading-none`}
+                    style={{ opacity: thenOpacity * thenRecede }}
+                  >
+                    {t(beat.textLeft, lang)}
+                  </span>
+                  <span
+                    className={`${serifClass} inline-block origin-center text-[#FFFFFF] text-[clamp(1.55rem,3.4vw,2.75rem)] leading-none will-change-transform`}
+                    style={{
+                      opacity: grewOpacity,
+                      transform: `translate3d(0, ${grewY.toFixed(2)}px, 0) scale(${grewScale.toFixed(4)})`,
+                      letterSpacing: `${grewTracking.toFixed(4)}em`,
+                    }}
+                  >
+                    {t(beat.textRight, lang)}
+                  </span>
+                </div>
+              );
+            })()
+          ) : (
+            beat.text && (
+              <div
+                className="flex flex-col items-center gap-4"
+                style={{ opacity: clamp01((beatLocalMs - 300) / 600) }}
+              >
+                <span className="font-brand-wordmark text-[#F5F3EE] text-[clamp(1.6rem,3.6vw,2.8rem)] tracking-[0.34em] uppercase">
+                  {t(beat.text, lang)}
+                </span>
+                <span aria-hidden="true" className="block h-[1.5px] w-11 bg-[#B8471E]" />
+              </div>
+            )
           )}
         </div>
       )}
@@ -3806,6 +3961,59 @@ export function AboutFilmReel({
           </div>
 
           <div className="flex items-center gap-4 sm:gap-5">
+            {lang === 'en' && (voStatus.generated.length > 0 || voStatus.configured) && (
+              <>
+                {voStatus.generated.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoEnabled((prev) => {
+                        const next = !prev;
+                        if (!next) audioRef.current?.stopVo();
+                        return next;
+                      });
+                      wakeHud();
+                    }}
+                    aria-pressed={voEnabled}
+                    title="Toggle UK Narrator Voiceover"
+                    className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+                      voEnabled
+                        ? 'text-[#FF8C66] font-semibold'
+                        : 'text-white/75 hover:text-white'
+                    }`}
+                  >
+                    {voEnabled ? (
+                      <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <MicOff className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">{voEnabled ? 'UK VO ON' : 'UK VO'}</span>
+                  </button>
+                )}
+
+                {voStatus.configured && voStatus.missing.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleGenerateVo();
+                      wakeHud();
+                    }}
+                    disabled={voGenerating}
+                    title="Generate studio British (UK) narrator WAV clips"
+                    className={`inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-[0.14em] transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+                      voGenerating ? 'text-[#FF8C66]' : 'text-white/70 hover:text-white'
+                    }`}
+                  >
+                    <span className="hidden sm:inline">
+                      {voGenerating && voGenProgress
+                        ? `GEN ${voGenProgress.done}/${voGenProgress.total}`
+                        : 'GEN UK VO'}
+                    </span>
+                  </button>
+                )}
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -3823,6 +4031,25 @@ export function AboutFilmReel({
               <Captions className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">{showScript ? 'SCRIPT ON' : 'SCRIPT'}</span>
             </button>
+
+            {voError && lang === 'en' && (
+              <div
+                role="status"
+                className="fixed bottom-16 right-4 z-[60] max-w-xs bg-[#141414]/95 border border-[#B8471E]/60 px-3.5 py-2.5 text-[11px] font-mono-tabular leading-snug text-[#F5F3EE] shadow-xl"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span>{voError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setVoError(null)}
+                    className="text-white/60 hover:text-white cursor-pointer"
+                    aria-label="Dismiss notice"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            )}
 
             {!finished && (
               <button

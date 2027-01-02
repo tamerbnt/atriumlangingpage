@@ -26,6 +26,10 @@ import {
   loginUser,
   registerUser,
 } from './src/server/authEngine.ts';
+import {
+  generateFilmVoBeat,
+  getFilmVoStatus,
+} from './src/server/filmVoEngine.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,6 +99,7 @@ const bookingRateBuckets = new Map<string, RateBucket>();
 const analyticsRateBuckets = new Map<string, RateBucket>();
 const authRateBuckets = new Map<string, RateBucket>();
 const indexRateBuckets = new Map<string, RateBucket>();
+const voRateBuckets = new Map<string, RateBucket>();
 
 interface StoredIndexSubscriber {
   id: string;
@@ -1123,6 +1128,42 @@ async function startServer() {
       authIdentity.accountId
     );
     res.status(claimed ? 200 : 404).json({ ok: claimed });
+  });
+
+  // ── Atrium Film UK Narrator Voiceover API (/api/film-vo/*) ───────────────
+  app.get('/api/film-vo/status', (_req: Request, res: Response) => {
+    res.status(200).json({ ok: true, ...getFilmVoStatus() });
+  });
+
+  app.post('/api/film-vo/generate', async (req: Request, res: Response) => {
+    const clientIp = getClientIp(req);
+    if (isRateLimited(voRateBuckets, clientIp, 60, 10 * 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'RATE_LIMITED', message: 'Too many generation requests. Please wait a moment.' });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const beatId = cleanString(body.beatId, 80);
+    const force = body.force === true;
+
+    if (!beatId) {
+      res.status(400).json({ ok: false, error: 'MISSING_BEAT_ID', message: 'beatId is required.' });
+      return;
+    }
+
+    try {
+      const result = await generateFilmVoBeat(beatId, force);
+      res.status(200).json(result);
+    } catch (err) {
+      const typed = err as { status?: number; code?: string; message?: string };
+      const status = typeof typed.status === 'number' ? typed.status : 500;
+      console.error('[film-vo]', beatId, typed.code || status, typed.message);
+      res.status(status).json({
+        ok: false,
+        error: typed.code || 'VO_GENERATION_FAILED',
+        message: typed.message || 'Failed to generate voiceover clip.',
+      });
+    }
   });
 
   if (!IS_PRODUCTION) {

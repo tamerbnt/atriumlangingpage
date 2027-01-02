@@ -39,6 +39,11 @@ export class FilmAudioEngine {
   private stressStep = 0;
   private sfxBuffers: Partial<Record<'lock' | 'buzz' | 'phonedrop' | 'espresso', AudioBuffer>> = {};
   private sfxLoadingStarted = false;
+  private voBuffers = new Map<string, AudioBuffer>();
+  private voLoading = new Set<string>();
+  private voSource: AudioBufferSourceNode | null = null;
+  private voActiveBeatId: string | null = null;
+  private voEnabled = true;
 
   private muted = false;
   private lastPulseStep = -1;
@@ -128,6 +133,7 @@ export class FilmAudioEngine {
     this.lastPulseStep = -1;
     this.stressNextBeatAt = 0;
     this.stressStep = 0;
+    this.stopVo();
     this.setProjectorActive(false);
     this.setMemorialBedActive(false);
     this.updateStressRiser(false, 0);
@@ -139,6 +145,7 @@ export class FilmAudioEngine {
     this.projActive = false;
     this.memBedActive = false;
     this.stressNextBeatAt = 0;
+    this.stopVo();
     if (this.ctx) {
       void this.ctx.close().catch(() => undefined);
     }
@@ -153,6 +160,8 @@ export class FilmAudioEngine {
     this.steamGain = null;
     this.steamFilter = null;
     this.sfxBuffers = {};
+    this.voBuffers.clear();
+    this.voLoading.clear();
     this.sfxLoadingStarted = false;
   }
 
@@ -938,5 +947,102 @@ export class FilmAudioEngine {
     g.connect(this.limiter);
     osc.start(now);
     osc.stop(now + 0.085);
+  }
+
+  // ── English (UK) Narrator Voiceover Playback ─────────────────────────────
+
+  public setVoEnabled(enabled: boolean): void {
+    this.voEnabled = enabled;
+    if (!enabled) this.stopVo();
+  }
+
+  public hasVoBuffer(beatId: string): boolean {
+    return this.voBuffers.has(beatId);
+  }
+
+  public async loadVoClip(beatId: string, url: string, force = false): Promise<boolean> {
+    if (!this.ctx || typeof fetch === 'undefined') return false;
+    if (!force && this.voBuffers.has(beatId)) return true;
+    if (this.voLoading.has(beatId)) return false;
+    this.voLoading.add(beatId);
+    try {
+      const cacheBust = force ? `?t=${Date.now()}` : '';
+      const res = await fetch(`${url}${cacheBust}`);
+      if (!res.ok || !this.ctx) return false;
+      const arr = await res.arrayBuffer();
+      if (!this.ctx) return false;
+      const decoded = await this.ctx.decodeAudioData(arr);
+      this.voBuffers.set(beatId, decoded);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.voLoading.delete(beatId);
+    }
+  }
+
+  public preloadVoClips(beatIds: ReadonlyArray<string>): void {
+    if (!this.ctx) return;
+    for (const beatId of beatIds) {
+      if (!this.voBuffers.has(beatId) && !this.voLoading.has(beatId)) {
+        void this.loadVoClip(beatId, `/film/vo/en/${encodeURIComponent(beatId)}.wav`);
+      }
+    }
+  }
+
+  public stopVo(): void {
+    if (this.voSource) {
+      try {
+        this.voSource.onended = null;
+        this.voSource.stop();
+        this.voSource.disconnect();
+      } catch {
+        // Ignore already-stopped source nodes
+      }
+      this.voSource = null;
+    }
+    this.voActiveBeatId = null;
+  }
+
+  public playVoClip(beatId: string, offsetSec = 0, gainDb = -1): boolean {
+    if (!this.voEnabled || !this.ready() || !this.ctx || !this.masterGain) return false;
+    const buf = this.voBuffers.get(beatId);
+    if (!buf) return false;
+    if (offsetSec >= buf.duration - 0.04) return false;
+
+    if (this.voActiveBeatId === beatId && this.voSource) return true;
+    this.stopVo();
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const g = ctx.createGain();
+    const targetGain = dbfsToGain(gainDb);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(targetGain, now + 0.018);
+
+    // Subtle close-mic warmth bypassing the aggressive SFX limiter.
+    src.connect(g);
+    g.connect(this.masterGain);
+
+    src.onended = () => {
+      if (this.voSource === src) {
+        this.voSource = null;
+        this.voActiveBeatId = null;
+      }
+      try {
+        g.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+    };
+
+    const safeOffset = Math.max(0, Math.min(buf.duration - 0.04, offsetSec));
+    src.start(now, safeOffset);
+    this.voSource = src;
+    this.voActiveBeatId = beatId;
+    return true;
   }
 }
